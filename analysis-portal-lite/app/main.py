@@ -11,21 +11,24 @@ Routes:
   GET  /api/jobs/{id}                 → Job status
   GET  /api/jobs                      → All jobs (for page reload recovery)
   GET  /api/download/{id}/{filename}  → Download a result file
+  POST /api/usage                     → The page's usage counts, passed on to the R&D broker
 """
 
 import hmac
+import json
 import os
 import uuid
 import shutil
 import time
 import traceback
 import threading
+import urllib.request
 from datetime import datetime
 from pathlib import Path
 from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
 
-from fastapi import FastAPI, UploadFile, File, Form, Query, HTTPException
-from fastapi.responses import HTMLResponse, FileResponse, JSONResponse, StreamingResponse
+from fastapi import FastAPI, UploadFile, File, Form, Query, HTTPException, Request
+from fastapi.responses import HTMLResponse, FileResponse, JSONResponse, StreamingResponse, Response
 
 # ═══════════════════════════════════════════════════════════════════
 # Config
@@ -1542,3 +1545,56 @@ async def upload_multi(
         raise HTTPException(400, "No files matched any sample folders")
 
     return {"jobs": job_results}
+
+
+# ═══════════════════════════════════════════════════════════════════
+# Usage counts — passed on to the R&D broker (December 1, 2026)
+# ═══════════════════════════════════════════════════════════════════
+# The page counts its own use for the CTO's Usage page (PortalUsage in index.html) and posts the counts here, a
+# minute's worth at a time. They go on to the R&D broker's usage store, which keeps them; nothing is kept here.
+# USAGE_URL is the broker (https://web-production-b17a2.up.railway.app) and USAGE_TOKEN the broker's
+# USAGE_POST_TOKEN, which adds the portal's counts and can do nothing else. Either unset (the test portal): the
+# counts are dropped. The page gets 204 at once; the batch goes on afterwards, one at a time, and one that fails
+# is dropped. Nothing on the page waits on it.
+
+USAGE_URL = os.getenv("USAGE_URL", "").strip().rstrip("/")
+USAGE_TOKEN = os.getenv("USAGE_TOKEN", "").strip()
+USAGE_MAX_BYTES = 64 * 1024          # 200 counts are about 20 KB
+usage_executor = ThreadPoolExecutor(max_workers=1, thread_name_prefix="usage")
+
+
+def _usage_batch(raw: bytes):
+    """The page's batch as the broker takes it, or None. Always as the portal's own counts: the broker checks
+    the rest (the person, the days, the names, how many)."""
+    try:
+        body = json.loads(raw)
+    except ValueError:
+        return None
+    if not isinstance(body, dict) or not isinstance(body.get("counts"), list):
+        return None
+    return {"client": "portal-1", "email": body.get("email") or "", "app": "portal",
+            "src": body.get("src"), "dev": body.get("dev"), "counts": body["counts"]}
+
+
+def _pass_on_usage(batch: dict) -> None:
+    try:
+        req = urllib.request.Request(
+            USAGE_URL + "/usage", data=json.dumps(batch).encode("utf-8"), method="POST",
+            headers={"Authorization": "Bearer " + USAGE_TOKEN, "Content-Type": "application/json"})
+        with urllib.request.urlopen(req, timeout=10) as r:
+            r.read()
+    except Exception as e:  # the broker away or refusing: the counts are dropped, as the page would drop them
+        print(f"[usage] counts not passed on: {type(e).__name__} {getattr(e, 'code', '')}".rstrip(), flush=True)
+
+
+@app.post("/api/usage", status_code=204)
+async def usage(request: Request):
+    raw = b""
+    async for chunk in request.stream():
+        raw += chunk
+        if len(raw) > USAGE_MAX_BYTES:
+            return Response(status_code=204)
+    batch = _usage_batch(raw)
+    if batch and USAGE_URL and USAGE_TOKEN:
+        usage_executor.submit(_pass_on_usage, batch)
+    return Response(status_code=204)

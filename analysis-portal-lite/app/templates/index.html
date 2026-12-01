@@ -2946,6 +2946,109 @@
     } catch (e) { /* localStorage unavailable — fall back to OS default */ }
   })();
 </script>
+<script>
+/* ═══ Usage counts (December 1, 2026) ═══════════════════════════════════════════════════════════════════
+   The page counts its own use for the CTO's Usage page (rd-gantt-v2, usage_app.html), as the R&D apps do:
+   per day, its opening, each tab chosen, the actions in ACTIONS, and each minute with a click, key, wheel,
+   touch or scroll while the page shows. Never file names, sample names, values or anything typed. The counts
+   go to this server (POST /api/usage) a minute after the first, at 200 different counts, and when the page is
+   hidden or left; the server passes them on to the R&D broker when it is set up to (USAGE_URL, USAGE_TOKEN),
+   and drops them otherwise (the test portal). Fire and forget: nothing on the page waits on them or changes.
+   Who: the Hub's portal tile adds the Hub sign-in to the address (#hub=, base64 of {email, expiresAt}); the
+   page keeps it in this browser until that sign-in ends, and takes it out of the address at once. Without one
+   (a Confluence embed, or a browser that hasn't come through the tile) the counts carry no name. */
+const PortalUsage = (function () {
+  const FLUSH_MS = 60000, MAX = 200, SEP = '\u0001', WHO = 'portal_hub_v1';
+  const EVENTS = ['pointerdown', 'keydown', 'wheel', 'touchstart', 'scroll'];
+  const TABS = ['analysis', 'view', 'compare', 'trends'];
+  /* the actions counted, as portal.<name>; the Usage page names each one (calm/apps/usage/engine.js, SHEETS) */
+  const ACTIONS = ['run', 'compare', 'recall', 'plot', 'overlay', 'export', 'download', 'view', 'admin'];
+  let on = false, q = {}, n = 0, timer = null, tab = '', lastMin = -1;
+  function store() { try { return window.localStorage; } catch (e) { return null; } }
+  /* a sign-in as the Hub keeps it: an email, and an end still to come (the Hub's own test, rdcore.js
+     hubSessionEmail). Anything else throws here, and both callers take that as no sign-in. */
+  function signin(s) {
+    const em = s.email.trim().toLowerCase();
+    return em.indexOf('@') >= 1 && typeof s.expiresAt === 'number' && s.expiresAt > Date.now() ? { email: em, expiresAt: s.expiresAt } : null;
+  }
+  /* the Hub's tile says who opened the page: kept in this browser, and taken out of the address */
+  function arrived() {
+    const h = String(window.location.hash || '');
+    if (h.indexOf('#hub=') !== 0) return;
+    let s = null;
+    try { s = signin(JSON.parse(window.atob(h.slice(5)))); } catch (e) { s = null; }
+    const st = store();
+    if (s && st) { try { st.setItem(WHO, JSON.stringify(s)); } catch (e) { /* storage full or turned off */ } }
+    try { window.history.replaceState(window.history.state, '', window.location.pathname + window.location.search); } catch (e) { /* left as it is */ }
+  }
+  function who() {
+    const st = store();
+    let s = null;
+    try { s = signin(JSON.parse((st && st.getItem(WHO)) || 'null')); } catch (e) { s = null; }
+    return s ? s.email : '';
+  }
+  function day() { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+  function showing() { return document.visibilityState !== 'hidden'; }
+  function where() { try { return window.self && window.top && window.self !== window.top ? 'embed' : 'direct'; } catch (e) { return 'embed'; } }
+  function device() {
+    try {
+      const coarse = !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
+      const s = window.screen || {};
+      return coarse && Math.min(s.width || 9999, s.height || 9999) < 768 ? 'phone' : 'desktop';
+    } catch (e) { return 'desktop'; }
+  }
+  function add(kind, key) {
+    if (!on) return;
+    const k = day() + SEP + kind + SEP + key + SEP + tab;
+    if (!(k in q)) n++;
+    q[k] = (q[k] || 0) + 1;
+    if (n >= MAX) send(false);
+    else if (timer == null) timer = setTimeout(() => { timer = null; send(false); }, FLUSH_MS);
+  }
+  function send(keepalive) {
+    if (timer != null) { clearTimeout(timer); timer = null; }
+    if (!n) return Promise.resolve(false);
+    const counts = Object.keys(q).map((k) => { const p = k.split(SEP); return [p[0], p[1], p[2], p[3], q[k]]; });
+    q = {}; n = 0;
+    const body = { client: 'portal-1', email: who(), app: 'portal', src: where(), dev: device(), counts: counts };
+    return Promise.resolve(fetch('/api/usage', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body), cache: 'no-store', keepalive: !!keepalive })).then((r) => !!(r && r.ok), () => false);
+  }
+  function activity() {
+    if (!showing()) return;
+    const m = Math.floor(Date.now() / 60000);
+    if (m === lastMin) return;
+    lastMin = m;
+    add('active', '');
+  }
+  function hidden() { if (!showing()) send(true); }
+  return {
+    /* once, as the page starts */
+    start() {
+      if (on) return;
+      on = true;
+      arrived();
+      EVENTS.forEach((t) => document.addEventListener(t, activity, { capture: true, passive: true }));
+      document.addEventListener('visibilitychange', hidden);
+      window.addEventListener('pagehide', () => send(true));
+      tab = 'analysis';
+      add('open', '');
+      add('tab', 'analysis');
+    },
+    tab(name) {
+      if (!on || name === tab || TABS.indexOf(name) < 0) return;
+      tab = name;
+      add('tab', name);
+    },
+    action(name) { if (ACTIONS.indexOf(name) >= 0) add('sheet', 'portal.' + name); },
+    send: send,
+    /* for the tests: who the counts would name, and what waits to go */
+    peek() { return { on: on, tab: tab, n: n, who: who(), counts: Object.keys(q).map((k) => k.split(SEP).slice(1, 4).concat([q[k]])) }; },
+    ACTIONS: ACTIONS.slice(), TABS: TABS.slice()
+  };
+})();
+PortalUsage.start();
+</script>
 <div class="shell">
 
   <header>
@@ -3615,6 +3718,7 @@ function runFamilies(run) {
 const inFamily = (run, fam) => !fam || runFamilies(run).has(fam);
 
 function switchTab(name) {
+  PortalUsage.tab(name);
   document.getElementById('tab-analysis').classList.toggle('active', name === 'analysis');
   document.getElementById('tab-view').classList.toggle('active', name === 'view');
   document.getElementById('view-analysis').classList.toggle('active', name === 'analysis');
@@ -4848,6 +4952,7 @@ async function openRunDetail(jobId) {
   // Only one detail open at a time.
   document.querySelectorAll('tr.detail-row').forEach(r => r.remove());
   _openDetailJob = jobId;
+  PortalUsage.action('recall');
 
   const colspan = row.children.length;
   const dr = document.createElement('tr');
@@ -5893,6 +5998,7 @@ function rdPlotRow(detail, p, bucketHasPlots, key) {
 // Navigating to the URL lets the browser handle the save dialog and the
 // Content-Disposition filename, which a fetch+Blob round trip would discard.
 function downloadXlsx(key, analysis, plot) {
+  PortalUsage.action('export');
   const q = new URLSearchParams({ key });
   if (analysis) q.set('analysis', analysis);
   if (plot) q.set('plot', plot);
@@ -6010,6 +6116,7 @@ function thumbUrl(jobId, plot) {
 
 // Reuse the existing lightbox for a full-size historical plot.
 async function openHistoricalPlot(jobId, plot) {
+  PortalUsage.action('plot');
   try {
     const url = await thumbUrl(jobId, plot);
     openLightbox(url, plot);
@@ -6162,6 +6269,7 @@ async function submitViewComparison(groupingMode) {
         selections, title, grouping_mode: groupingMode, image_format: 'png' })
     });
     if (!r.ok) throw new Error((await r.text()) || `HTTP ${r.status}`);
+    PortalUsage.action('overlay');
     const d = await r.json();
     // Clear selection and surface the job before rendering, so a rendering
     // hiccup can't strand the modal open or leave selections behind. The
@@ -12989,6 +13097,7 @@ function trSaveView() {
   };
   trWriteViews(views);
   trRefreshViewSel(name);
+  PortalUsage.action('view');
 }
 
 function trLoadView(name) {
@@ -13190,6 +13299,7 @@ function trWireChart() {
 
 async function trExport() {
   if (!TR_ACTIVE) return;
+  PortalUsage.action('export');
   const { a, u } = trParts(TR_ACTIVE);
   const stamp = new Date().toISOString().replace(/[-:]/g, '').slice(0, 15) + 'Z';
   const btn = document.getElementById('trExport');
@@ -13739,6 +13849,7 @@ async function cmpDownloadPng(name, spec) {
 }
 
 async function exportComparison() {
+  PortalUsage.action('export');
   // A redraw waiting for the press on Export (a box's value kept as Export
   // took the focus) is drawn first: the PNG is the chart as kept.
   if (CMP_AFTER) cmpRender();
@@ -13907,6 +14018,7 @@ async function adminUnlock() {
   }
 }
 function adminShowModal() {
+  PortalUsage.action('admin');
   document.getElementById('admModal').classList.add('show');
   document.getElementById('admCount').textContent =
     `${ADM_SAMPLES.length} samples`;
@@ -16456,6 +16568,7 @@ document.getElementById('go').addEventListener('click', async () => {
       const r = await fetch('/api/upload-multi', { method: 'POST', body: fd });
       const d = await r.json();
       if (!r.ok) { alert(d.detail || 'Upload failed'); return; }
+      PortalUsage.action('run');
 
       (d.jobs || []).forEach(j => {
         saveJobId(j.job_id);
@@ -16500,6 +16613,7 @@ document.getElementById('go').addEventListener('click', async () => {
       const r = await fetch('/api/upload', { method: 'POST', body: fd });
       const d = await r.json();
       if (!r.ok) { alert(d.detail || 'Upload failed'); return; }
+      PortalUsage.action('run');
 
       saveJobId(d.job_id);
       renderJob(d.job_id, { status: 'running', message: `Running ${scriptDisplayName(script)}…` });
@@ -16533,6 +16647,7 @@ document.getElementById('go').addEventListener('click', async () => {
       const r = await fetch('/api/upload', { method: 'POST', body: fd });
       const d = await r.json();
       if (!r.ok) { alert(d.detail || 'Upload failed'); return; }
+      PortalUsage.action('run');
 
       saveJobId(d.job_id);
       renderJob(d.job_id, { status: 'running', message: `Running ${scriptDisplayName(script)}…` });
@@ -16620,12 +16735,12 @@ function renderFileLink(jobId, f) {
       : '';
     return `<span class="file-group">
       <button class="fg-view" onclick="openLightbox('${url}','${esc(name)}')">&#128200; ${esc(name)}</button>
-      <a class="fg-dl" href="${url}" download title="Download">&#8615;</a>
+      <a class="fg-dl" href="${url}" download title="Download" onclick="PortalUsage.action('download')">&#8615;</a>
       ${cmpBtn}
     </span>`;
   } else {
     const ico = /\.xlsx?$/i.test(f) ? '&#128202;' : '&#128196;';
-    return `<a class="dl-link" href="${url}" download>${ico} ${esc(name)}</a>`;
+    return `<a class="dl-link" href="${url}" download onclick="PortalUsage.action('download')">${ico} ${esc(name)}</a>`;
   }
 }
 
@@ -16675,7 +16790,7 @@ function renderJob(id, d) {
         ${countSpan}
         ${batchBtn}
         <a class="dl-all" href="/api/download-zip/${id}?group=${encodeURIComponent(label)}" download
-           onclick="event.stopPropagation()" title="Download all as ZIP">&#8615; Download All</a>
+           onclick="event.stopPropagation(); PortalUsage.action('download')" title="Download all as ZIP">&#8615; Download All</a>
       </div>`;
       const links = `<div class="dl-row${isCollapsed ? ' collapsed' : ''}">` +
                     filesInGroup.map(f => renderFileLink(id, f)).join('') + '</div>';
@@ -16696,7 +16811,7 @@ function renderJob(id, d) {
   let dlAllHtml = '';
   if (d.output_files && d.output_files.length > 0 && d.status === 'complete') {
     dlAllHtml = `<div class="dl-all-job">
-      <a class="dl-all-btn" href="/api/download-zip/${id}" download>&#8615; Download All Results</a>
+      <a class="dl-all-btn" href="/api/download-zip/${id}" download onclick="PortalUsage.action('download')">&#8615; Download All Results</a>
     </div>`;
   }
 
@@ -16969,6 +17084,7 @@ async function submitComparison(groupingMode) {
       const txt = await r.text();
       throw new Error(txt || `HTTP ${r.status}`);
     }
+    PortalUsage.action('compare');
     const d = await r.json();
     saveJobId(d.job_id);
     const modeLabel = groupingMode === 'plot_type_conditions'

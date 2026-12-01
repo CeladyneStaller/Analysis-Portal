@@ -84,6 +84,26 @@ Environment variables (all optional):
 | `MAX_WORKERS`  | `3`     | Concurrent analysis jobs             |
 | `MAX_UPLOAD_MB`| `100`   | Per-file upload size limit           |
 | `JOB_TTL_HOURS`| `24`    | Hours before results are cleaned up  |
+| `USAGE_URL`    | (unset) | The R&D broker, for the page's usage counts |
+| `USAGE_TOKEN`  | (unset) | The broker's `USAGE_POST_TOKEN`: adds the portal's counts, nothing else |
+
+## Usage counts
+
+Since December 1, 2026 the page counts its own use for the CTO's Usage page (the R&D apps' `usage_app.html`),
+as the R&D apps do (`PortalUsage` in `app/templates/index.html`): per day and person, its opening, the tab
+chosen, each active minute, and its actions (`run`, `compare`, `recall`, `plot`, `overlay`, `export`,
+`download`, `view`, `admin`). Never what anyone typed, uploaded or opened, and the page says nothing about it.
+It posts the counts to this server (`POST /api/usage`), a minute after the first, at 200 and when the page is
+hidden; the server passes them on to the broker with `USAGE_TOKEN` and keeps nothing. With `USAGE_URL` or
+`USAGE_TOKEN` unset, as on the test portal, the counts are dropped.
+
+Who: the Hub's portal tile opens this address with the Hub sign-in after `#hub=` (base64 of
+`{email, expiresAt}`), a part of the address that never reaches a server. The page keeps it in that browser
+until the sign-in ends and takes it out of the address at once, so later visits from a bookmark count by name
+too. Embedded in Confluence, or in a browser that hasn't come through the tile, the counts carry no name.
+
+Tests (offline): `node scripts/helpers/test_page_usage.js` (the counter, who it names, and the page's hooks) and
+`python3 scripts/helpers/test_usage_relay.py` (what this server passes on, and when).
 
 ## Project Structure
 
