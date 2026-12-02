@@ -1559,7 +1559,7 @@ async def upload_multi(
 
 USAGE_URL = os.getenv("USAGE_URL", "").strip().rstrip("/")
 USAGE_TOKEN = os.getenv("USAGE_TOKEN", "").strip()
-USAGE_MAX_BYTES = 64 * 1024          # 200 counts are about 20 KB
+USAGE_MAX_BYTES = 64 * 1024          # 200 counts and their quarter hours are about 40 KB
 usage_executor = ThreadPoolExecutor(max_workers=1, thread_name_prefix="usage")
 
 
@@ -1572,8 +1572,12 @@ def _usage_batch(raw: bytes):
         return None
     if not isinstance(body, dict) or not isinstance(body.get("counts"), list):
         return None
-    return {"client": "portal-1", "email": body.get("email") or "", "app": "portal",
-            "src": body.get("src"), "dev": body.get("dev"), "counts": body["counts"]}
+    batch = {"client": "portal-1", "email": body.get("email") or "", "app": "portal",
+             "src": body.get("src"), "dev": body.get("dev"), "counts": body["counts"]}
+    # the same counts by the quarter hour (December 1), when they're a list; the day counts go either way
+    if isinstance(body.get("slots"), list):
+        batch["slots"] = body["slots"]
+    return batch
 
 
 def _pass_on_usage(batch: dict) -> None:

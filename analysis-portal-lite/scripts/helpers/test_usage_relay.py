@@ -111,7 +111,8 @@ def configure(url=None, token=None):
 
 
 B = {"client": "portal-1", "email": "toru@celadyne.com", "app": "portal", "src": "direct", "dev": "desktop",
-     "counts": [["2026-12-01", "open", "", "analysis", 1], ["2026-12-01", "sheet", "portal.run", "analysis", 2]]}
+     "counts": [["2026-12-01", "open", "", "analysis", 1], ["2026-12-01", "sheet", "portal.run", "analysis", 2]],
+     "slots": [[1964868, "open", "", "analysis", 1], [1964868, "sheet", "portal.run", "analysis", 2]]}
 
 log = io.StringIO()
 with contextlib.redirect_stdout(log):
@@ -135,6 +136,14 @@ with contextlib.redirect_stdout(log):
     post({"counts": [], "src": "embed", "dev": "phone"})
     settled()
     as_portal = [(x["body"]["app"], x["body"]["client"], x["body"]["email"], sorted(x["body"])) for x in BROKER["seen"]]
+    BROKER["seen"].clear()
+
+    # ── by the quarter hour (December 1): a list goes on as it came; anything else is left out, the day counts kept ──
+    post(dict(B, slots={"q": 1}))
+    post(dict(B, slots="many"))
+    post({k: v for k, v in B.items() if k != "slots"})
+    settled()
+    no_slots = [("slots" in x["body"], x["body"]["counts"]) for x in BROKER["seen"]]
     BROKER["seen"].clear()
 
     # ── what isn't a batch is dropped, still with a 204 ────────────────────────────────────────────────────────
@@ -166,10 +175,11 @@ check("not set up: 204, nothing passed on", unset, (204, b"", 0))
 check("only one of USAGE_URL and USAGE_TOKEN: nothing passed on either", half, 0)
 check("set up: 204, and the batch reaches the broker's POST /usage", (st, body, first and first["path"]), (204, b"", "/usage"))
 check("with the usage token, as JSON", (first and first["auth"], first and first["type"]), ("Bearer " + TOKEN, "application/json"))
-check("as the page sent it", first and first["body"], B)
+check("as the page sent it, its quarter hours too", first and first["body"], B)
 check("always as the portal's counts, its client, no name for none, nothing else the page added",
-      as_portal, [("portal", "portal-1", "", ["app", "client", "counts", "dev", "email", "src"]),
+      as_portal, [("portal", "portal-1", "", ["app", "client", "counts", "dev", "email", "slots", "src"]),
                   ("portal", "portal-1", "", ["app", "client", "counts", "dev", "email", "src"])])
+check("quarter hours that aren't a list, or none (a page from before): left out, the day counts passed on", no_slots, [(False, B["counts"])] * 3)
 check("not JSON, not an object, counts that aren't a list or none, a body past 64 KB: 204, and dropped", (junk_status, junk_seen), ([204] * len(junk), 0))
 check("a slow broker: the page has its 204 at once", (st_slow, secs < 0.5), (204, True))
 check("a broker that refuses, or isn't there: the page still has 204", (st_refused, st_away), (204, 204))

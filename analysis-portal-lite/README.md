@@ -92,7 +92,8 @@ Environment variables (all optional):
 Since December 1, 2026 the page counts its own use for the CTO's Usage page (the R&D apps' `usage_app.html`),
 as the R&D apps do (`PortalUsage` in `app/templates/index.html`): per day and person, its opening, the tab
 chosen, each active minute, and its actions (`run`, `compare`, `recall`, `plot`, `overlay`, `export`,
-`download`, `view`, `admin`). Never what anyone typed, uploaded or opened, and the page says nothing about it.
+`download`, `view`, `admin`), each also by the quarter hour it came in (for the Usage page's finer time
+resolutions). Never what anyone typed, uploaded or opened, and the page says nothing about it.
 It posts the counts to this server (`POST /api/usage`), a minute after the first, at 200 and when the page is
 hidden; the server passes them on to the broker with `USAGE_TOKEN` and keeps nothing. With `USAGE_URL` or
 `USAGE_TOKEN` unset, as on the test portal, the counts are dropped.

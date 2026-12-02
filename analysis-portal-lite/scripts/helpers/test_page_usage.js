@@ -1,6 +1,7 @@
 /* Offline harness for the page's usage counts (app/templates/index.html, PortalUsage; December 1, 2026):
    the counter run headless against fakes (window, location, history, storage, document, fetch, timers, the
-   clock): who it names, from the Hub's tile (#hub=) and after; what it sends, where and when. Then the page
+   clock): who it names, from the Hub's tile (#hub=) and after; what it sends, where and when, by the day and by the
+   quarter hour. Then the page
    around it, checked in its source: its hooks, and where the counter starts. Then small breaks of the counter
    and of the page that these checks must catch. The Usage page that shows the counts is rd-gantt-v2's
    (calm/apps/usage); its browser test runs this page for real.
@@ -103,6 +104,8 @@ async function checks(src) {
   /* two active minutes on Recall: 10:00 (the key and the scroll) and 10:01 (the wheel, 30 s on) */
   eq('the counts: today, kind, key, tab, n', p0.body.counts.map((c) => c.join(':')).sort(),
     [DAY + ':active::view:2', DAY + ':open::analysis:1', DAY + ':sheet:portal.recall:view:2', DAY + ':tab:analysis:analysis:1', DAY + ':tab:view:view:1']);
+  eq('the same counts by the quarter hour, all in 10:00 to 10:15 (as a number of quarter hours since 1970, UTC)', p0.body.slots.map((c) => c.join(':')).sort(),
+    p0.body.counts.map((c) => [Math.floor(T0 / 900000)].concat(c.slice(1)).join(':')).sort());
   eq('nothing left waiting', P.U.peek().n, 0);
   P.fire('pointerdown');
   eq('the same minute (10:01) as the last one sent: not again', P.U.peek().n, 0);
@@ -145,6 +148,22 @@ async function checks(src) {
   eq('199 different counts wait', [P.U.peek().n, P.posts.length], [199, 1]);
   P.now += 86400000; P.U.action('run'); await settle();
   eq('the 200th goes at once', [P.posts.length, P.posts[1].body.counts.length, P.U.peek().n], [2, 200, 0]);
+
+  /* across a quarter hour: the day's counts add up, each quarter hour keeps its own */
+  const T1 = Date.UTC(2026, 11, 1, 17, 14, 50), Q0 = Math.floor(T1 / 900000);
+  const DAY1 = (() => { const d = new Date(T1); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); })();
+  P = page(src, { now: T1 });
+  P.fire('keydown');
+  P.advance(20000); P.fire('keydown'); P.U.action('run');
+  eq('waiting: by the day, and by the quarter hour', [P.U.peek().counts.map((c) => c.join(':')).sort(), P.U.peek().slots.map((c) => c.join(':')).sort()],
+    [['active::analysis:2', 'open::analysis:1', 'sheet:portal.run:analysis:1', 'tab:analysis:analysis:1'],
+      [Q0 + ':active::analysis:1', Q0 + ':open::analysis:1', Q0 + ':tab:analysis:analysis:1', (Q0 + 1) + ':active::analysis:1', (Q0 + 1) + ':sheet:portal.run:analysis:1'].sort()]);
+  P.U.send(false); await settle();
+  const b1 = P.posts[0].body;
+  eq('sent: the day counts, two active minutes in one', b1.counts.map((c) => c.join(':')).sort(),
+    [DAY1 + ':active::analysis:2', DAY1 + ':open::analysis:1', DAY1 + ':sheet:portal.run:analysis:1', DAY1 + ':tab:analysis:analysis:1']);
+  eq('and the quarter hours: 10:14:50 in one, 10:15:10 in the next, as numbers', [b1.slots.map((c) => c.join(':')).sort(), b1.slots.every((c) => typeof c[0] === 'number')],
+    [[Q0 + ':active::analysis:1', Q0 + ':open::analysis:1', Q0 + ':tab:analysis:analysis:1', (Q0 + 1) + ':active::analysis:1', (Q0 + 1) + ':sheet:portal.run:analysis:1'].sort(), true]);
 
   /* who: the Hub's tile says, the page keeps it until that sign-in ends */
   const browser = {};
@@ -241,7 +260,15 @@ const MUTANTS = [
   ['the email not lowered', 'const em = s.email.trim().toLowerCase();', 'const em = s.email.trim();'],
   ['an email with nothing before the @', "return em.indexOf('@') >= 1 &&", "return em.indexOf('@') >= 0 &&"],
   ['a broken kept name stops counting', "    try { s = signin(JSON.parse((st && st.getItem(WHO)) || 'null')); } catch (e) { s = null; }", "    s = signin(JSON.parse((st && st.getItem(WHO)) || 'null'));"],
-  ['no storage, no page', "  function store() { try { return window.localStorage; } catch (e) { return null; } }", '  function store() { return window.localStorage; }']
+  ['no storage, no page', "  function store() { try { return window.localStorage; } catch (e) { return null; } }", '  function store() { return window.localStorage; }'],
+  /* by the quarter hour (December 1) */
+  ['no quarter hour in the key', "const k = day() + SEP + Math.floor(Date.now() / Q_MS) + SEP + kind", "const k = day() + SEP + 0 + SEP + kind"],
+  ['quarter hours of a minute', "WHO = 'portal_hub_v1', Q_MS = 900000;", "WHO = 'portal_hub_v1', Q_MS = 60000;"],
+  ['quarter hours as text', 'g = [at ? Number(p[1]) : p[0], p[2], p[3], p[4]]', 'g = [at ? p[1] : p[0], p[2], p[3], p[4]]'],
+  ['a count kept, not added', '      m[gk][4] += q[k];', '      m[gk][4] = q[k];'],
+  ['the day counts by the quarter hour', '    const counts = sums(0), slots = sums(1);', '    const counts = sums(1), slots = sums(1);'],
+  ['the quarter hours by the day', '    const counts = sums(0), slots = sums(1);', '    const counts = sums(0), slots = sums(0);'],
+  ['no quarter hours sent', 'dev: device(), counts: counts, slots: slots };', 'dev: device(), counts: counts };']
 ];
 
 /* small breaks of the page around the counter, each of which pageChecks must catch */
