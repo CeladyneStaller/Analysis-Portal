@@ -431,6 +431,538 @@ try:
 finally:
     shutil.rmtree(tmp)
 
+print("characterization bins")
+from scripts.helpers.record import (  # noqa: E402
+    attach_sidecars, decode_sidecars, encode_sidecars,
+)
+
+
+class BlockStore:
+    """Bins that persist, DELETE included, with failures on cue: `fail` maps
+    a method to how many more calls of it fail (-1: all), `fail_bins` names
+    bins whose reads fail, and `put_then_fail` applies a PUT and then raises,
+    as a write whose answer was lost."""
+
+    def __init__(self):
+        self.bins, self.calls, self.n = {}, [], 0
+        self.index = {'schema': 2, 'runs': []}
+        self.fail, self.fail_bins, self.put_then_fail = {}, set(), False
+
+    def _bid(self, url):
+        tail = url.rstrip('/').split('/')
+        return tail[-2] if tail[-1] == 'latest' else tail[-1]
+
+    def __call__(self, url, method='GET', body=None, extra_headers=None):
+        self.calls.append((method, url, body, dict(extra_headers or {})))
+        left = self.fail.get(method, 0)
+        if left:
+            self.fail[method] = left - 1 if left > 0 else -1
+            raise RuntimeError(f'simulated {method} failure')
+        cp = lambda x: json.loads(json.dumps(x))
+        if method == 'POST':
+            self.n += 1
+            bid = f'B{self.n}'
+            self.bins[bid] = cp(body)
+            return {'record': body, 'metadata': {'id': bid}}
+        bid = self._bid(url)
+        if bid == 'INDEX456':
+            if method == 'GET':
+                return {'record': cp(self.index)}
+            self.index = cp(body)
+            return {'record': body}
+        if bid not in self.bins or (method == 'GET' and bid in self.fail_bins):
+            raise RuntimeError(f'JSONBin HTTP 404 on {method} {url}')
+        if method == 'GET':
+            return {'record': cp(self.bins[bid])}
+        if method == 'PUT':
+            self.bins[bid] = cp(body)
+            if self.put_then_fail:
+                self.put_then_fail = False
+                raise RuntimeError('simulated lost answer')
+            return {'record': body}
+        if method == 'DELETE':
+            del self.bins[bid]
+            return {}
+        raise AssertionError(method)
+
+    def count(self, method):
+        return sum(1 for c in self.calls if c[0] == method)
+
+    def blocks(self):
+        return sorted(b for b, r in self.bins.items() if r.get('kind') == jsonbin.BLOCK_KIND)
+
+
+def msc(step=None, n=40, pt='polcurve', seed=0):
+    """A sidecar of some weight, its step declared when given."""
+    sc = {'plot_type': pt, 'data': {'axes': [{'texts': [], 'axhlines': [], 'axvlines': [],
+                                              'lines': [{'x': [seed + i * 0.37 for i in range(n)],
+                                                         'y': [(seed * 7 + i) ** 0.5 for i in range(n)]}]}]}}
+    if step:
+        sc['metadata'] = {'conditions': {'step': step}}
+    return sc
+
+
+OWN = {'S-FCDurability-fcdur_timeline': msc(pt='fcdur_timeline'),
+       'S-FCDurability-polcurve_batch_overlay': msc(pt='polcurve_overlay', seed=3)}
+CHARS = {'S-FCDurability-polcurve_a6_bol_X': msc('bol-a6', seed=1),
+         'S-FCDurability-eis_a5_bol_X': msc('bol-a5', pt='eis', seed=2),
+         'S-FCDurability-polcurve_c5_2h_X': msc('2h-c5', seed=4),
+         'S-FCDurability-crossover_c2_2h-2_X': msc('2h-c2-2', pt='crossover', seed=5)}
+
+
+def rec_with(sidecars, **extra):
+    """A record filing each plot, as a pushed one does: a metrics entry for
+    every plot, under the step its plot data declares."""
+    from scripts.helpers.record import plot_bucket
+    metrics = {}
+    for n_, sc_ in sidecars.items():
+        metrics.setdefault(plot_bucket(sc_['plot_type']), {})[n_] = {
+            'conditions': dict((sc_.get('metadata') or {}).get('conditions') or {}), 'values': {}}
+    r = {'schema': 2, 'sample_name': '260601_DUR-1', 'script': 'FC Durability', 'job_id': 'j',
+         'timestamp': 't', 'metrics': metrics, **extra}
+    attach_sidecars(r, dict(sidecars))
+    return r
+
+
+bs = BlockStore(); install(bs)
+r0 = rec_with({**OWN, **CHARS})
+bid = jsonbin.create_detail_bin(r0, name='260601_DUR-1-FCDurability')
+main = bs.bins[bid]
+refs = main.get(jsonbin.BLOCKS_KEY) or []
+check('create: the record keeps its own plot data; each characterization goes to a bin of its own',
+      (sorted(decode_sidecars(main)), [(r['block'], r['part'], r['plots']) for r in refs]),
+      (sorted(OWN), [('2h', 1, ['S-FCDurability-crossover_c2_2h-2_X', 'S-FCDurability-polcurve_c5_2h_X']),
+                     ('bol', 1, ['S-FCDurability-eis_a5_bol_X', 'S-FCDurability-polcurve_a6_bol_X'])]))
+blk = bs.bins[refs[1]['bin']]
+check('... a characterization bin: its kind, sample, block and plot data',
+      (blk['kind'], blk['sample_name'], blk['block'], blk['part'], sorted(decode_sidecars(blk))),
+      (jsonbin.BLOCK_KIND, '260601_DUR-1', 'bol', 1, ['S-FCDurability-eis_a5_bol_X',
+                                                       'S-FCDurability-polcurve_a6_bol_X']))
+check('... named after the record, private, in the collection',
+      [(c[3].get('X-Bin-Name'), c[3].get('X-Bin-Private'), c[3].get('X-Collection-Id'))
+       for c in bs.calls if c[0] == 'POST'],
+      [('260601_DUR-1-FCDurability-plot-data-2h', 'true', 'COLL123'),
+       ('260601_DUR-1-FCDurability-plot-data-bol', 'true', 'COLL123'),
+       ('260601_DUR-1-FCDurability', 'true', 'COLL123')])
+check('... the record says what its plot data weighs, wherever it is kept',
+      sorted(main.get('sidecar_bytes_by_bucket') or {}),
+      ['crossover', 'eis', 'fc_durability', 'polcurve'])
+check('... and the caller\'s record lists the bins', r0.get(jsonbin.BLOCKS_KEY), refs)
+
+jsonbin._block_cache.clear()
+got = jsonbin.fetch_detail_bin(bid)
+check('fetch: the record whole again, every plot as written',
+      decode_sidecars(got), {**OWN, **CHARS})
+n_get = bs.count('GET')
+jsonbin.fetch_detail_bin(bid)
+check('... a characterization bin is read once: it never changes', bs.count('GET') - n_get, 1)
+
+# Written back unchanged: nothing created, nothing deleted.
+calls0 = len(bs.calls)
+jsonbin.update_detail_bin(bid, got)
+check('update unchanged: the record read for its bins, then written; no bin made or deleted',
+      [c[0] for c in bs.calls[calls0:]], ['GET', 'PUT'])
+check('... the same bins listed', bs.bins[bid][jsonbin.BLOCKS_KEY], refs)
+calls0 = len(bs.calls)
+jsonbin.update_detail_bin(bid, got, current_blocks=refs)
+check('... given them, not even read', [c[0] for c in bs.calls[calls0:]], ['PUT'])
+
+# One characterization's plot data changed and one gone: a new bin for it,
+# the old ones deleted once the record is written.
+changed = {**OWN, 'S-FCDurability-polcurve_a6_bol_X': msc('bol-a6', seed=9),
+           'S-FCDurability-eis_a5_bol_X': CHARS['S-FCDurability-eis_a5_bol_X']}
+old_bins = {r['block']: r['bin'] for r in refs}
+calls0 = len(bs.calls)
+jsonbin.update_detail_bin(bid, rec_with(changed))
+new_refs = bs.bins[bid][jsonbin.BLOCKS_KEY]
+check('update changed: the changed characterization in a new bin, written before the record, the '
+      'superseded and the dropped deleted after it',
+      ([c[0] for c in bs.calls[calls0:]], [r['block'] for r in new_refs],
+       old_bins['bol'] in bs.bins, old_bins['2h'] in bs.bins, bs.blocks()),
+      (['GET', 'POST', 'PUT', 'DELETE', 'DELETE'], ['bol'], False, False, [new_refs[0]['bin']]))
+jsonbin._block_cache.clear()
+check('... read back as written', decode_sidecars(jsonbin.fetch_detail_bin(bid)), changed)
+
+# A record with no characterizations is written as it is.
+plain = rec_with(OWN)
+calls0 = len(bs.calls)
+jsonbin.update_detail_bin(bid, plain, current_blocks=new_refs)
+check('a record without characterizations: written as it is, its old bins deleted',
+      (bs.bins[bid] == {k: v for k, v in plain.items()}, bs.blocks(), [c[0] for c in bs.calls[calls0:]],
+       jsonbin.BLOCKS_KEY in plain),
+      (True, [], ['PUT', 'DELETE'], False))
+
+# The record's write fails: the bins made for it are deleted, the stored
+# record and its bins untouched.
+jsonbin.update_detail_bin(bid, rec_with({**OWN, **CHARS}))
+before = json.loads(json.dumps(bs.bins))
+bs.fail = {'PUT': -1}
+try:
+    jsonbin.update_detail_bin(bid, rec_with({**OWN, 'S-FCDurability-polcurve_c9_6h_X': msc('6h-c9', seed=6)}))
+    raised = False
+except RuntimeError:
+    raised = True
+bs.fail = {}
+check('a failed write raises, deletes the bin it made, and leaves the store as it was',
+      (raised, bs.bins == before), (True, True))
+# Written though its answer was lost: the bin it lists is kept.
+bs.put_then_fail = True
+try:
+    jsonbin.update_detail_bin(bid, rec_with({**OWN, 'S-FCDurability-polcurve_c9_6h_X': msc('6h-c9', seed=6)}))
+except RuntimeError:
+    pass
+listed = [r['bin'] for r in bs.bins[bid].get(jsonbin.BLOCKS_KEY) or []]
+check('... a write that went through though its answer was lost keeps the bin its record lists',
+      (len(listed), all(b in bs.bins for b in listed)), (1, True))
+# ... and when the record cannot be read to tell, the bin is kept: a bin left
+# over costs less than a record listing one that is gone.
+cur = bs.bins[bid][jsonbin.BLOCKS_KEY]
+bs.put_then_fail = True
+bs.fail_bins = {bid}
+try:
+    jsonbin.update_detail_bin(bid, rec_with({**OWN, 'S-FCDurability-polcurve_c9_8h_X': msc('8h-c9', seed=8)}),
+                              current_blocks=cur)
+except RuntimeError:
+    pass
+bs.fail_bins = set()
+check('... and one whose record cannot then be read to tell keeps the bin it made',
+      [r['block'] for r in bs.bins[bid].get(jsonbin.BLOCKS_KEY) or []
+       if r['bin'] in bs.bins], ['8h'])
+# A characterization's bin fails to be made: none left behind.
+n_bins = len(bs.bins)
+bs.fail = {'POST': 0}
+calls0 = len(bs.calls)
+
+
+class FailSecondPost:
+    def __init__(self, inner):
+        self.inner, self.posts = inner, 0
+
+    def __call__(self, url, method='GET', body=None, extra_headers=None):
+        if method == 'POST':
+            self.posts += 1
+            if self.posts == 2:
+                raise RuntimeError('simulated POST failure')
+        return self.inner(url, method, body, extra_headers)
+
+
+install(FailSecondPost(bs))
+try:
+    jsonbin.create_detail_bin(rec_with({**OWN, **CHARS}), name='x')
+    raised = False
+except RuntimeError:
+    raised = True
+install(bs)
+check('a characterization bin that cannot be made: the create raises, and the one made is deleted',
+      (raised, len(bs.bins)), (True, n_bins))
+fp = FailSecondPost(bs)
+fp.posts = -1                       # the third POST, the record's own, fails
+install(fp)
+try:
+    jsonbin.create_detail_bin(rec_with({**OWN, **CHARS}), name='x')
+    raised = False
+except RuntimeError:
+    raised = True
+install(bs)
+check('... and when the record itself cannot be made, the bins made for it are deleted',
+      (raised, len(bs.bins)), (True, n_bins))
+
+# Reading: a characterization bin that cannot be read fails a read to write
+# back; the views get the rest, with what is missing named.
+bid2 = jsonbin.create_detail_bin(rec_with({**OWN, **CHARS}), name='y')
+refs2 = bs.bins[bid2][jsonbin.BLOCKS_KEY]
+jsonbin._block_cache.clear()
+bs.fail_bins = {refs2[0]['bin']}
+try:
+    jsonbin.fetch_detail_bin(bid2)
+    strict_raised = False
+except RuntimeError as e:
+    strict_raised = refs2[0]['bin'] in str(e)
+loose = jsonbin.fetch_detail_bin(bid2, strict=False)
+bs.fail_bins = set()
+check('fetch: an unreadable characterization fails a strict read, naming its bin; a loose one '
+      'gets the rest and names what is missing',
+      (strict_raised, sorted(decode_sidecars(loose)), [m['block'] for m in loose.get('sidecars_missing', [])]),
+      (True, sorted([*OWN, 'S-FCDurability-eis_a5_bol_X', 'S-FCDurability-polcurve_a6_bol_X']), ['2h']))
+# A record read loosely and written back never carries the note.
+jsonbin.update_detail_bin(bid2, loose)
+check('... written back, the note is not, and the bin it could not read is kept as it was, still '
+      'listed, the rest as before',
+      ('sidecars_missing' in bs.bins[bid2], refs2[0] in bs.bins[bid2][jsonbin.BLOCKS_KEY],
+       refs2[0]['bin'] in bs.bins, [r['bin'] for r in bs.bins[bid2][jsonbin.BLOCKS_KEY]]
+       == [r['bin'] for r in refs2]),
+      (False, True, True, True))
+jsonbin._block_cache.clear()
+check('... and the record reads whole again once it can be', decode_sidecars(jsonbin.fetch_detail_bin(bid2)),
+      {**OWN, **CHARS})
+# A record read without its characterizations, written back: none of them
+# read, every one kept as it is.
+raw = jsonbin.fetch_detail_bin(bid2, hydrate=False)
+calls0 = len(bs.calls)
+raw['stand'] = 'FCTS 2'
+jsonbin.update_detail_bin(bid2, raw, current_blocks=raw.get(jsonbin.BLOCKS_KEY))
+check('read without its characterizations and written back: only the record read and written, '
+      'every bin kept as it is',
+      ([c[0] + (' block' if c[1].rstrip('/').split('/')[-2 if c[1].endswith('latest') else -1]
+                in {r['bin'] for r in refs2} else '') for c in bs.calls[calls0:]],
+       [r['bin'] for r in bs.bins[bid2][jsonbin.BLOCKS_KEY]] == [r['bin'] for r in refs2],
+       bs.bins[bid2].get('stand')),
+      (['PUT'], True, 'FCTS 2'))
+# Unless the list itself cannot be read: then nothing is written.
+bs.fail_bins = {bid2}
+try:
+    jsonbin.update_detail_bin(bid2, rec_with(OWN))
+    raised = False
+except RuntimeError:
+    raised = True
+bs.fail_bins = set()
+check('... and a write that cannot read the list it would keep or replace is refused',
+      (raised, [r['bin'] for r in bs.bins[bid2][jsonbin.BLOCKS_KEY]] == [r['bin'] for r in refs2]),
+      (True, True))
+
+# Deleting a record deletes its characterization bins; one whose list cannot
+# be read is not deleted.
+bs.fail_bins = {bid2}
+try:
+    jsonbin.delete_detail_bin(bid2)
+    raised = False
+except RuntimeError:
+    raised = True
+bs.fail_bins = set()
+check('delete: a record whose list of bins cannot be read is left whole', (raised, bid2 in bs.bins,
+      all(r['bin'] in bs.bins for r in refs2)), (True, True, True))
+bid3 = jsonbin.create_detail_bin(rec_with({**OWN, **CHARS}), name='z')
+blocks3 = [r['bin'] for r in bs.bins[bid3][jsonbin.BLOCKS_KEY]]
+jsonbin.delete_detail_bin(bid3)
+check('delete: the record and its characterization bins gone',
+      (bid3 in bs.bins, [b for b in blocks3 if b in bs.bins]), (False, []))
+bid4 = jsonbin.create_detail_bin(rec_with({**OWN, **CHARS}), name='w')
+blocks4 = [r['bin'] for r in bs.bins[bid4][jsonbin.BLOCKS_KEY]]
+
+
+class FailDelete:
+    def __init__(self, inner, which):
+        self.inner, self.which = inner, which
+
+    def __call__(self, url, method='GET', body=None, extra_headers=None):
+        if method == 'DELETE' and url.endswith('/' + self.which):
+            raise RuntimeError('simulated DELETE failure')
+        return self.inner(url, method, body, extra_headers)
+
+
+install(FailDelete(bs, blocks4[0]))
+jsonbin.delete_detail_bin(bid4)
+check('... a characterization bin that cannot be deleted is left, the rest go',
+      (bid4 in bs.bins, blocks4[0] in bs.bins, blocks4[1] in bs.bins), (False, True, False))
+bid5 = jsonbin.create_detail_bin(rec_with({**OWN, **CHARS}), name='v')
+blocks5 = [r['bin'] for r in bs.bins[bid5][jsonbin.BLOCKS_KEY]]
+install(FailDelete(bs, bid5))
+try:
+    jsonbin.delete_detail_bin(bid5)
+    raised = False
+except RuntimeError:
+    raised = True
+install(bs)
+check('... the record that cannot be deleted raises, its bins kept',
+      (raised, bid5 in bs.bins, all(b in bs.bins for b in blocks5)), (True, True, True))
+
+# A characterization too large for one bin is stored in parts; a plot too
+# large even alone is left out, and said to be.
+orig_max = jsonbin.MAX_BODY_BYTES
+jsonbin.MAX_BODY_BYTES = 9000
+big = {f'S-FCDurability-polcurve_c{k}_bol_X': msc(f'bol-c{k}', n=150, seed=k) for k in range(1, 7)}
+huge = {'S-FCDurability-polcurve_c99_bol_X': msc('bol-c99', n=9000, seed=99)}
+bid6 = jsonbin.create_detail_bin(rec_with({**big, **huge}), name='u')
+refs6 = bs.bins[bid6][jsonbin.BLOCKS_KEY]
+sizes6 = [len(json.dumps(bs.bins[r['bin']])) for r in refs6]
+jsonbin._block_cache.clear()
+back6 = decode_sidecars(jsonbin.fetch_detail_bin(bid6))
+jsonbin.MAX_BODY_BYTES = orig_max
+check('parts: a characterization past the limit split until each part fits, none lost but the '
+      'plot too large alone, which is said to be left out',
+      (len(refs6) > 1, all(sz <= 9000 for sz in sizes6), [r['part'] for r in refs6] == list(range(1, len(refs6) + 1)),
+       back6 == big, 'too large' in (bs.bins[bid6].get('sidecars_omitted') or '')),
+      (True, True, True, True, True))
+
+# The budget: measurements take none of the record's room.
+orig_excl = jsonbin.SIDECAR_EXCLUDE_BUCKETS
+jsonbin.SIDECAR_EXCLUDE_BUCKETS = {'cleaning'}
+heavy_chars = {f'S-FCDurability-polcurve_c{k}_{k * 10}h_X': msc(f'{k * 10}h-c{k}', n=3000, seed=k)
+               for k in range(1, 9)}
+cleaning_char = {'S-FCDurability-cleaning_c50_bol_X': msc('bol-c50', pt='cleaning_cycles', seed=50)}
+jsonbin.MAX_BODY_BYTES = 20000
+fitted, kept, dropped, body = jsonbin.fit_record_to_budget(
+    rec_with({}), {**OWN, **heavy_chars, **cleaning_char})
+out_, refs_, created_ = jsonbin._split_for_write(fitted, [], 'fit')
+jsonbin.MAX_BODY_BYTES = orig_max
+check('fit: every measurement kept whatever its weight, an excluded bucket\'s left out, the record\'s '
+      'own fitted in the room the list of bins leaves',
+      (sorted(kept) == sorted({**OWN, **heavy_chars}), dropped, body <= 20000,
+       len(json.dumps(out_)) <= body, sorted(decode_sidecars(fitted)) == sorted(kept)),
+      (True, ['S-FCDurability-cleaning_c50_bol_X'], True, True, True))
+for bid_ in created_:
+    jsonbin._delete_bin(bid_)
+jsonbin.MAX_BODY_BYTES = 2500
+fitted, kept, dropped, body = jsonbin.fit_record_to_budget(rec_with({}), {**OWN, **heavy_chars})
+jsonbin.MAX_BODY_BYTES = orig_max
+check('... and when not even the record\'s own fit, the measurements are still all there',
+      (sorted(dropped), sorted(decode_sidecars(fitted)) == sorted(heavy_chars),
+       'transport limit' in (fitted.get('sidecars_omitted') or '')),
+      (sorted(OWN), True, True))
+# A measured kind excluded while the record's own plot data has to be fitted:
+# nothing looked up that is not there.
+big_own = {'S-FCDurability-fcdur_ocv_vs_time': msc(pt='fcdur_ocv_vs_time', n=6000, seed=77)}
+jsonbin.SIDECAR_EXCLUDE_BUCKETS = {'cleaning', 'eis'}
+jsonbin.MAX_BODY_BYTES = 20000
+try:
+    fitted, kept, dropped, body = jsonbin.fit_record_to_budget(rec_with({}), {**OWN, **big_own, **CHARS})
+    fit_ok = (sorted(dropped), body <= 20000, sorted(n for n in kept if n in CHARS))
+except Exception as e:
+    fit_ok = f'{type(e).__name__}: {e}'
+jsonbin.MAX_BODY_BYTES = orig_max
+check("... an excluded measured kind and the record's own fitted by eviction: the excluded left out, "
+      'the heavy own plot evicted, the rest kept',
+      fit_ok, (['S-FCDurability-eis_a5_bol_X', 'S-FCDurability-fcdur_ocv_vs_time'], True,
+               sorted(n for n in CHARS if 'eis' not in n)))
+jsonbin.SIDECAR_EXCLUDE_BUCKETS = orig_excl
+# A write that files no measurement of its own but carries the stored record's
+# bins forward (a Full Analysis pushed to a durability sample, say): the list
+# of those bins is counted in the budget as well.
+carry_refs = [{'block': f'{k}h', 'part': 1, 'bin': f'CARRY{k}', 'hash': f'{k:016d}',
+               'plots': [f'S-FCDurability-polcurve_c{k}_{k}h_X{j}' for j in range(8)]} for k in range(1, 22)]
+carry_rec = rec_with({**OWN, **big_own})
+for ref in carry_refs:          # filed by the record, their plot data in those bins
+    for n_ in ref['plots']:
+        carry_rec['metrics'].setdefault('polcurve', {})[n_] = {
+            'conditions': {'step': f"{ref['block']}-c1"}, 'values': {}}
+jsonbin.MAX_BODY_BYTES = 60000
+fitted, kept, dropped, body = jsonbin.fit_record_to_budget(carry_rec, decode_sidecars(carry_rec),
+                                                           current_blocks=carry_refs)
+out_, refs_, created_ = jsonbin._split_for_write(fitted, carry_refs, 'fit')
+sent = len(json.dumps(out_, ensure_ascii=False).encode())
+jsonbin.MAX_BODY_BYTES = orig_max
+check('... the bins a write carries forward counted in the budget: what is sent within it, and no more '
+      'than the fit says',
+      (len(refs_), created_, sent <= 60000, sent <= body, 'S-FCDurability-fcdur_ocv_vs_time' in dropped),
+      (21, [], True, True, True))
+
+# A bin kept for a plot the record still files can hold one a later analysis
+# displaced: read back, only what the record files comes with it, and a write
+# of what was read stores the displaced plot no more.
+bid7 = jsonbin.create_detail_bin(rec_with({**OWN, **CHARS}), name='t')
+raw7 = jsonbin.fetch_detail_bin(bid7, hydrate=False)
+gone7 = 'S-FCDurability-polcurve_a6_bol_X'
+del raw7['metrics']['polcurve'][gone7]
+jsonbin.update_detail_bin(bid7, raw7, current_blocks=raw7.get(jsonbin.BLOCKS_KEY))
+kept7 = [r['bin'] for r in bs.bins[bid7][jsonbin.BLOCKS_KEY]]
+held7 = any(gone7 in decode_sidecars(bs.bins[b_]) for b_ in kept7)
+jsonbin._block_cache.clear()
+whole7 = jsonbin.fetch_detail_bin(bid7)
+back7 = decode_sidecars(whole7)
+jsonbin.update_detail_bin(bid7, whole7)
+jsonbin._block_cache.clear()
+check('fetch: a displaced plot left in a kept bin is not read back; written back, no bin holds it',
+      (held7, sorted(back7),
+       [b_ for b_ in kept7 if b_ in bs.bins and gone7 in decode_sidecars(bs.bins[b_])],
+       any(gone7 in decode_sidecars(bs.bins[r['bin']]) for r in bs.bins[bid7][jsonbin.BLOCKS_KEY]),
+       sorted(decode_sidecars(jsonbin.fetch_detail_bin(bid7)))),
+      (True, sorted(n for n in {**OWN, **CHARS} if n != gone7), [], False,
+       sorted(n for n in {**OWN, **CHARS} if n != gone7)))
+
+# Through a push: an FC Durability run's measurements in their bins, the
+# record's own in it; a re-run of the same plots changes no bin.
+tmp = tempfile.mkdtemp()
+try:
+    bs = BlockStore(); install(bs)
+    d = Path(tmp) / 'o' / '_plot_data'
+    d.mkdir(parents=True)
+    for n_, sc_ in {**OWN, **CHARS}.items():
+        (d / f'{n_}.json').write_text(json.dumps(sc_))
+    r1 = jsonbin.push_job_metrics(job_id='jd1', sample_name='260601_DUR-1', script='FC Durability',
+                                  output_dir=Path(tmp) / 'o', input_files=['a.csv'], script_short='FCDurability')
+    e1 = bs.index['runs'][0]
+    check('push: stored, the measurements in their characterizations\' bins',
+          (r1['pushed'], r1['sidecars_kept'], [r['block'] for r in bs.bins[e1['bin_id']][jsonbin.BLOCKS_KEY]],
+           sorted(decode_sidecars(bs.bins[e1['bin_id']]))),
+          (True, 6, ['2h', 'bol'], sorted(OWN)))
+    check('... the push says how large the index now is, as written', r1['index_bytes'],
+          len(json.dumps(bs.index).encode()))
+    blocks_before = bs.blocks()
+    posts = bs.count('POST')
+    r2 = jsonbin.push_job_metrics(job_id='jd2', sample_name='260601_DUR-1', script='FC Durability',
+                                  output_dir=Path(tmp) / 'o', input_files=['a.csv'], script_short='FCDurability')
+    check('... pushed again unchanged: merged, no bin made or deleted',
+          (r2['merged'], bs.count('POST') - posts, bs.count('DELETE'), bs.blocks() == blocks_before),
+          (True, 0, 0, True))
+    (d / 'S-FCDurability-crossover_c2_2h-2_X.json').unlink()
+    jsonbin.push_job_metrics(job_id='jd3', sample_name='260601_DUR-1', script='FC Durability',
+                             output_dir=Path(tmp) / 'o', input_files=['a.csv'], script_short='FCDurability')
+    whole = jsonbin.fetch_detail_bin(bs.index['runs'][0]['bin_id'])
+    check('... re-run without one measurement: its plot and its plot data gone, its bin with them',
+          (sorted(decode_sidecars(whole)), sorted(n for p_ in whole['metrics'].values() for n in p_),
+           [r['block'] for r in whole[jsonbin.BLOCKS_KEY]], len(bs.blocks())),
+          (sorted([*OWN, 'S-FCDurability-eis_a5_bol_X', 'S-FCDurability-polcurve_a6_bol_X',
+                   'S-FCDurability-polcurve_c5_2h_X']),
+           sorted([*OWN, 'S-FCDurability-eis_a5_bol_X', 'S-FCDurability-polcurve_a6_bol_X',
+                   'S-FCDurability-polcurve_c5_2h_X']), ['2h', 'bol'], 2))
+    # A characterization bin that cannot be read costs a push nothing: the
+    # record's own bin is all it reads. A Full Analysis pushed then leaves the
+    # measurements, their bins kept as they are.
+    e_bin = bs.index['runs'][0]['bin_id']
+    refs_now = bs.bins[e_bin][jsonbin.BLOCKS_KEY]
+    bs.fail_bins = {refs_now[0]['bin']}
+    fa = Path(tmp) / 'fa' / '_plot_data'
+    fa.mkdir(parents=True)
+    (fa / 'S-FCAnalysis-polcurve_c40_S_X.json').write_text(json.dumps(msc(None, seed=40)))
+    n_calls = len(bs.calls)
+    r4 = jsonbin.push_job_metrics(job_id='jf4', sample_name='260601_DUR-1', script='Fuel Cell Full Analysis',
+                                  output_dir=Path(tmp) / 'fa', input_files=['c40.csv'], script_short='FCAnalysis')
+    block_reads = [c[1] for c in bs.calls[n_calls:]
+                   if c[0] == 'GET' and any(f"/{r['bin']}/" in c[1] for r in refs_now)]
+    rec4 = bs.bins[e_bin]
+    MEAS = ['S-FCDurability-eis_a5_bol_X', 'S-FCDurability-polcurve_a6_bol_X', 'S-FCDurability-polcurve_c5_2h_X']
+    check('a push while a characterization bin cannot be read: merged into the sample, none of its bins '
+          'read, each kept and listed as it was; the body it says it sent no smaller than the one it did',
+          (r4['pushed'], r4['merged'], len(bs.index['runs']), block_reads,
+           [r['bin'] for r in rec4[jsonbin.BLOCKS_KEY]] == [r['bin'] for r in refs_now],
+           sorted(n for p_ in rec4['metrics'].values() for n in p_),
+           r4['body_bytes'] >= len(json.dumps(rec4, ensure_ascii=False).encode())),
+          (True, True, 1, [], True, sorted([*OWN, *MEAS, 'S-FCAnalysis-polcurve_c40_S_X']), True))
+    # A durability re-run then, the bin still unreadable: merged as well, its
+    # measurements' bins kept where their plot data is unchanged.
+    r5 = jsonbin.push_job_metrics(job_id='jd5', sample_name='260601_DUR-1', script='FC Durability',
+                                  output_dir=Path(tmp) / 'o', input_files=['a.csv'], script_short='FCDurability')
+    bs.fail_bins = set()
+    jsonbin._block_cache.clear()
+    whole5 = jsonbin.fetch_detail_bin(e_bin)
+    check('... and a durability re-run: merged, the Full Analysis kept, the sample read whole once the '
+          'bin can be',
+          (r5['pushed'], r5['merged'], len(bs.index['runs']), sorted(decode_sidecars(whole5)),
+           sorted((u['Analysis'], u['step']) for u in bs.index['runs'][0]['Data'])),
+          (True, True, 1, sorted([*OWN, *MEAS, 'S-FCAnalysis-polcurve_c40_S_X']),
+           [('eis', 'bol-a5'), ('fc_durability', ''), ('polcurve', '2h-c5'), ('polcurve', 'bol-a6'),
+            ('polcurve', 'c40')]))
+    # Past 80% of the transport limit, a push says how large the index has
+    # grown; short of it, nothing.
+    import contextlib as _cl
+    import io as _io
+    _max = jsonbin.MAX_BODY_BYTES
+    said = []
+    for share in (0.85, 0.75):
+        size = jsonbin.index_bytes(bs.index)
+        jsonbin.MAX_BODY_BYTES = int(size / share)
+        with _cl.redirect_stdout(_io.StringIO()) as out_:
+            jsonbin.push_job_metrics(job_id='jf6', sample_name='260601_DUR-1', script='Fuel Cell Full Analysis',
+                                     output_dir=Path(tmp) / 'fa', input_files=['c40.csv'],
+                                     script_short='FCAnalysis')
+        said.append('% of the' in out_.getvalue())
+    jsonbin.MAX_BODY_BYTES = _max
+    check('... and past 80% of the transport limit a push says how large the index has grown, not before',
+          said, [True, False])
+finally:
+    shutil.rmtree(tmp)
+install(Mock())
+
 print("nothing to push")
 tmp = tempfile.mkdtemp()
 try:

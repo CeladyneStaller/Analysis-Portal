@@ -348,9 +348,10 @@ for r in selected:
         failed.append((r.get('sample_name'), 'no bin_id'))
         continue
     try:
-        rec = jsonbin.fetch_detail_bin(bid)
+        # The record's own bin: its characterizations' bins are kept as they are.
+        rec = jsonbin.fetch_detail_bin(bid, hydrate=False)
         rec['stand'] = TO
-        jsonbin.update_detail_bin(bid, rec)
+        jsonbin.update_detail_bin(bid, rec, current_blocks=rec.get(jsonbin.BLOCKS_KEY) or [])
         updated_bins += 1
     except Exception as e:
         failed.append((r.get('sample_name'), str(e)[:70]))

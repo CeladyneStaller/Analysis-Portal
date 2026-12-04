@@ -243,11 +243,12 @@ def fetch_detail(key: str) -> Dict[str, Any]:
             _detail_cache.move_to_end(cache_key)
             return _detail_cache[cache_key]
 
-    payload = jsonbin._request(
-        f'{jsonbin._JSONBIN_BASE}/{bin_id}/latest', method='GET')
-    record = payload.get('record') if isinstance(payload, dict) else None
-    if not isinstance(record, dict):
-        raise RuntimeError(f'detail bin {bin_id} returned no usable record')
+    # With its characterizations' plot data, from their own bins. One that
+    # cannot be read is named in the record and its plots go undrawn; such a
+    # record is not kept, so the next read tries again.
+    record = jsonbin.fetch_detail_bin(bin_id, strict=False)
+    if record.get('sidecars_missing'):
+        return record
 
     with _cache_lock:
         _detail_cache[cache_key] = record

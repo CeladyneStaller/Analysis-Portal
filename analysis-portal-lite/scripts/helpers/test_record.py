@@ -999,6 +999,207 @@ check('n_jobs increments again', ma['n_jobs'], 3)
 first_entry = merge_index_entry(None, e1)
 check('first entry gets n_jobs 1', first_entry['n_jobs'], 1)
 
+print("durability measurements: steps, characterization blocks, displacement")
+from scripts.helpers.record import (  # noqa: E402
+    CHAR_STEP_RE, bare_step, char_block, char_token, displaced_by, split_sidecars, stored_key,
+    stored_plot_keys,
+)
+
+check('char_block: the characterization of a measurement step, else nothing',
+      [char_block(x) for x in ('bol-a4', '150h-c40', '20_84h-c22-2', 'bol-b21b', 'c22', '', None,
+                               'bol', '150h-', '150hc40', 'BOL-a4', '150h-c40-x', 'fcdur')],
+      ['bol', '150h', '20_84h', 'bol', '', '', '', '', '', '', '', '', ''])
+check('char_token: the protocol step inside it',
+      [char_token(x) for x in ('150h-c40', 'bol-b21b-2', '20_84h-ab3', 'c40', '')],
+      ['c40', 'b21b', 'ab3', '', ''])
+check('bare_step: a plain step as a measurement names it, leading zeros dropped',
+      [bare_step(x) for x in ('c03', 'A01', 'b21b', 'c40', 'ab007c', 'fcdur', '150h-c3', '', None, 'c')],
+      ['c3', 'a1', 'b21b', 'c40', 'ab7c', '', '', '', '', ''])
+
+
+def _dsc(pt, step=None, txt=None):
+    """A sidecar, its step declared when given (as FC Durability declares a
+    measurement's)."""
+    sc = sidecar(pt, [txt] if txt else [])
+    if step is not None:
+        sc['metadata'] = {'conditions': {'step': step}}
+    return sc
+
+
+own, blocks = split_sidecars({
+    'S-FCDurability-polcurve_bol_a6_S_PolarizationCurve_80C': _dsc('polcurve', 'bol-a6'),
+    'S-FCDurability-crossover_150h_c41_S_H2X_80C': _dsc('crossover', '150h-c41'),
+    'S-FCDurability-eis_150h-2_c43_S_GEIS_80C': _dsc('eis', '150h-c43-2'),
+    'S-FCDurability-fcdur_timeline': _dsc('fcdur_timeline'),
+    'S-FCDurability-polcurve_batch_overlay': _dsc('polcurve_overlay'),
+    'S-FCAnalysis-polcurve_c40_S_PolarizationCurve_80C': _dsc('polcurve'),
+})
+check('split_sidecars: each measurement with its characterization; the rest stay with the record',
+      (sorted(own), {b: sorted(v) for b, v in blocks.items()}),
+      (['S-FCAnalysis-polcurve_c40_S_PolarizationCurve_80C', 'S-FCDurability-fcdur_timeline',
+        'S-FCDurability-polcurve_batch_overlay'],
+       {'bol': ['S-FCDurability-polcurve_bol_a6_S_PolarizationCurve_80C'],
+        '150h': ['S-FCDurability-crossover_150h_c41_S_H2X_80C',
+                 'S-FCDurability-eis_150h-2_c43_S_GEIS_80C']}))
+check('... none for nothing', split_sidecars(None), ({}, {}))
+
+dur_in = {'script': 'FC Durability', 'metrics': {
+    'polcurve': {'p': {'conditions': {'step': '150h-c22'}}},
+    'fc_durability': {'f': {'conditions': {}}}}}
+gone = displaced_by(dur_in)
+check('a durability run displaces what it covers, every earlier measurement, and a Full Analysis '
+      'of the same files under the bare step (zero-padded or not)',
+      [gone(k) for k in (('polcurve', '150h-c22'), ('fc_durability', ''), ('polcurve', 'bol-a6'),
+                         ('eis', '300h-c50-2'), ('polcurve', 'c22'), ('polcurve', 'c022'))],
+      [True] * 6)
+check('... but not another analysis\'s step, another step, an OCV or a stepless overlay',
+      [gone(k) for k in (('eis', 'c22'), ('polcurve', 'c2'), ('ocv', 'c22'), ('polcurve', ''),
+                         ('polcurve', 'c22b'), ('polcurve', 'b22'))],
+      [False] * 6)
+fa_in = {'script': 'Fuel Cell Full Analysis', 'metrics': {
+    'polcurve': {'p': {'conditions': {'step': 'c22'}}}}}
+gone_fa = displaced_by(fa_in)
+check('a Full Analysis displaces its own steps only, never a durability measurement',
+      [gone_fa(k) for k in (('polcurve', 'c22'), ('polcurve', '150h-c22'), ('polcurve', 'bol-a6'))],
+      [True, False, False])
+stored_dur = dict(dur_in, script='Fuel Cell Full Analysis')
+check('a stored record holding a durability run\'s measurements is that account whoever wrote it last: '
+      'merged, it displaces an earlier one\'s',
+      [displaced_by(stored_dur)(k) for k in (('polcurve', '150h-c22'), ('polcurve', 'bol-a6'),
+                                              ('polcurve', 'c22'), ('eis', '300h-c50'), ('eis', 'c50'))],
+      [True, True, True, True, False])
+# A kind whose Full Analysis batch failed in the run is spared: its earlier
+# measurements stay; the others go as before.
+from scripts.helpers.record import FA_FAILED_KEY, keep_filed_units  # noqa: E402
+failed_in = dict(dur_in, summary=[{'Analysis': 'fc_durability', 'Label': 'fcdur',
+                                   FA_FAILED_KEY: 'eis, ecsa'}])
+gone_f = displaced_by(failed_in)
+check('... but for a kind whose Full Analysis batch failed in the run, named in its durability row',
+      [gone_f(k) for k in (('eis', 'bol-a5'), ('ecsa', '150h-c36'), ('polcurve', 'bol-a6'),
+                           ('crossover', '300h-c41'), ('polcurve', '150h-c22'))],
+      [False, False, True, True, True])
+check('... named in no other row', [displaced_by(dict(dur_in, summary=[
+    {'Analysis': 'polcurve', 'Label': 'x', FA_FAILED_KEY: 'eis'}]))(('eis', 'bol-a5'))], [True])
+# An index entry kept to the units its record files.
+ent = {'Data': [{'Analysis': 'polcurve', 'step': 'bol-a6'}, {'Analysis': 'polcurve', 'step': '2h-c5'},
+                {'Analysis': 'fc_durability', 'step': ''}]}
+rec_f = {'metrics': {'polcurve': {'p': {'conditions': {'step': 'bol-a6'}}},
+                     'fc_durability': {'f': {'conditions': {}}}}}
+check('keep_filed_units: an entry\'s units those its record files, in place',
+      (keep_filed_units(ent, rec_f) is ent, [(u['Analysis'], u['step']) for u in ent['Data']]),
+      (True, [('polcurve', 'bol-a6'), ('fc_durability', '')]))
+
+# A measurement's plot is keyed by the step its plot data declares; any other
+# fuel-cell plot by its name, as always.
+rec_k = {'metrics': {'polcurve': {
+    'S-FCDurability-polcurve_bol_a6_S_PolarizationCurve_80C': {'conditions': {'step': 'bol-a6'}},
+    'S-FCAnalysis-polcurve_c40_S_PolarizationCurve_80C': {'conditions': {'step': 'c40'}}}}}
+sc_k = {'S-FCDurability-polcurve_bol_a6_S_PolarizationCurve_80C': _dsc('polcurve', 'bol-a6'),
+        'S-FCAnalysis-polcurve_c40_S_PolarizationCurve_80C': _dsc('polcurve')}
+keys_k = stored_plot_keys(rec_k, sc_k)
+check('stored_key: a measurement by its declared step, another plot by its name',
+      [stored_key(n, ('polcurve', parse_conditions(n).get('step') or ''), keys_k) for n in sorted(sc_k)],
+      [('polcurve', 'c40'), ('polcurve', 'bol-a6')])
+
+
+def _mkd(plots, job, ts, script='FC Durability', sample='260601_DUR-9'):
+    """A detail record from (plot_name, plot_type, readout, declared step)."""
+    tmp = tempfile.mkdtemp()
+    try:
+        d = Path(tmp) / 'o' / '_plot_data'
+        d.mkdir(parents=True)
+        for name, pt, txt, step in plots:
+            (d / f'{name}.json').write_text(json.dumps(_dsc(pt, step, txt)))
+        return build_detail_record(job_id=job, sample_name=sample, script=script, timestamp=ts,
+                                   input_files=[f'{job}.csv'], output_dir=Path(tmp) / 'o')
+    finally:
+        shutil.rmtree(tmp)
+
+
+S9 = '260601_DUR-9'
+# A measurement as FC Durability names it: the file's step, then when it was
+# taken, then the rest of the file's name (fc_durability_analysis.
+# measurement_labels).
+M = lambda kind, pt, block, st, txt: (f'{S9}-FCDurability-{kind}_{st}_{block}_S_{kind.upper()}_80.3Cell-100RH',
+                                       pt, txt, f"{block.replace('_', '-')}-{st}" if block else None)
+FDT = (f'{S9}-FCDurability-fcdur_timeline', 'fcdur_timeline', None, None)
+fa = _mkd([(f'{S9}-FCAnalysis-polcurve_c40_S_POLCURVE_80.3Cell-100RH', 'polcurve', 'OCV = 0.95 V', None),
+           (f'{S9}-FCAnalysis-ocv_c10_S_OCV_80.3Cell-100RH', 'ocv', None, None),
+           (f'{S9}-FCAnalysis-eis_c43_S_EIS_80.3Cell-100RH', 'eis', None, None)],
+          'job-fa', '2026-08-01T00:00:00Z', script='Fuel Cell Full Analysis')
+fa['summary'] = [{'Analysis': 'polcurve', 'Label': 'c40_S_POLCURVE_80.3Cell-100RH', 'OCV': 0.95},
+                 {'Analysis': 'eis', 'Label': 'c43_S_EIS_80.3Cell-100RH', 'HFR': 0.05}]
+d1 = _mkd([FDT, M('ecsa', 'ecsa_hupd', 'bol', 'a4', 'RF = 60'),
+           M('polcurve', 'polcurve', '150h', 'c40', 'OCV = 0.94 V'),
+           M('crossover', 'crossover', '150h', 'c41', '|j_xover| = 3.0 mA/cm2')],
+          'job-d1', '2026-08-02T00:00:00Z')
+d1['summary'] = [{'Analysis': 'fc_durability', 'Label': 'fcdur', 'Verdict': 'alive'},
+                 {'Analysis': 'ecsa', 'Label': 'a4_bol_S_ECSA_80.3Cell-100RH', 'average_RF': 60.0},
+                 {'Analysis': 'polcurve', 'Label': 'c40_150h_S_POLCURVE_80.3Cell-100RH', 'OCV': 0.94},
+                 {'Analysis': 'crossover', 'Label': 'c41_150h_S_CROSSOVER_80.3Cell-100RH',
+                  'j_xover_mA_cm2': 3.0}]
+check('a durability record: each measurement under its step, the trend plots stepless',
+      sorted(touched_units(d1)),
+      [('crossover', '150h-c41'), ('ecsa', 'bol-a4'), ('fc_durability', ''), ('polcurve', '150h-c40')])
+m1 = merge_detail_record(fa, d1)
+check('a durability run after a Full Analysis of its files: the measurements it files replace that '
+      'analysis\'s, which it does not have stay (an OCV step, an EIS it did not file)',
+      sorted(touched_units(m1)),
+      [('crossover', '150h-c41'), ('ecsa', 'bol-a4'), ('eis', 'c43'), ('fc_durability', ''),
+       ('ocv', 'c10'), ('polcurve', '150h-c40')])
+check('... rows likewise', sorted((r['Analysis'], r['Label']) for r in m1['summary']),
+      [('crossover', 'c41_150h_S_CROSSOVER_80.3Cell-100RH'), ('ecsa', 'a4_bol_S_ECSA_80.3Cell-100RH'),
+       ('eis', 'c43_S_EIS_80.3Cell-100RH'), ('fc_durability', 'fcdur'),
+       ('polcurve', 'c40_150h_S_POLCURVE_80.3Cell-100RH')])
+check('... and plot data', sorted(decode_sidecars(m1)), sorted(
+    [n for n in decode_sidecars(d1)] + [f'{S9}-FCAnalysis-ocv_c10_S_OCV_80.3Cell-100RH',
+                                        f'{S9}-FCAnalysis-eis_c43_S_EIS_80.3Cell-100RH']))
+# Re-run with the hours moved (a folder left out, say) and one crossover gone:
+# the run is the test's whole account, so nothing of the first one's stays.
+d2 = _mkd([FDT, M('ecsa', 'ecsa_hupd', 'bol', 'a4', 'RF = 61'),
+           M('polcurve', 'polcurve', '148h', 'c40', 'OCV = 0.93 V')],
+          'job-d2', '2026-08-03T00:00:00Z')
+d2['summary'] = [{'Analysis': 'fc_durability', 'Label': 'fcdur', 'Verdict': 'dead'},
+                 {'Analysis': 'ecsa', 'Label': 'a4_bol_S_ECSA_80.3Cell-100RH', 'average_RF': 61.0},
+                 {'Analysis': 'polcurve', 'Label': 'c40_148h_S_POLCURVE_80.3Cell-100RH', 'OCV': 0.93}]
+m2 = merge_detail_record(m1, d2)
+check('a durability re-run replaces every measurement the first one filed, whatever its hours',
+      sorted(touched_units(m2)),
+      [('ecsa', 'bol-a4'), ('eis', 'c43'), ('fc_durability', ''), ('ocv', 'c10'),
+       ('polcurve', '148h-c40')])
+check('... rows', sorted((r['Analysis'], r['Label'], r.get('Verdict') or r.get('OCV') or r.get('average_RF')
+                          or r.get('HFR')) for r in m2['summary']),
+      [('ecsa', 'a4_bol_S_ECSA_80.3Cell-100RH', 61.0), ('eis', 'c43_S_EIS_80.3Cell-100RH', 0.05),
+       ('fc_durability', 'fcdur', 'dead'), ('polcurve', 'c40_148h_S_POLCURVE_80.3Cell-100RH', 0.93)])
+check('... plot data', sorted(decode_sidecars(m2)), sorted(
+    [n for n in decode_sidecars(d2)] + [f'{S9}-FCAnalysis-ocv_c10_S_OCV_80.3Cell-100RH',
+                                        f'{S9}-FCAnalysis-eis_c43_S_EIS_80.3Cell-100RH']))
+# A Full Analysis after it keeps the measurements: its own steps are bare.
+fa2 = _mkd([(f'{S9}-FCAnalysis-polcurve_c40_S_POLCURVE_80.3Cell-100RH', 'polcurve', 'OCV = 0.92 V', None)],
+           'job-fa2', '2026-08-04T00:00:00Z', script='Fuel Cell Full Analysis')
+fa2['summary'] = [{'Analysis': 'polcurve', 'Label': 'c40_S_POLCURVE_80.3Cell-100RH', 'OCV': 0.92}]
+m3 = merge_detail_record(m2, fa2)
+check('a Full Analysis after a durability run leaves its measurements',
+      sorted(touched_units(m3)),
+      [('ecsa', 'bol-a4'), ('eis', 'c43'), ('fc_durability', ''), ('ocv', 'c10'),
+       ('polcurve', '148h-c40'), ('polcurve', 'c40')])
+# The file measured twice: the durability's row and the Full Analysis's each
+# go with their own plot -- neither label is in the other's plot name -- so a
+# Full Analysis run again replaces its own row and only its own.
+fa3 = _mkd([(f'{S9}-FCAnalysis-polcurve_c40_S_POLCURVE_80.3Cell-100RH', 'polcurve', 'OCV = 0.91 V', None)],
+           'job-fa3', '2026-08-05T00:00:00Z', script='Fuel Cell Full Analysis')
+fa3['summary'] = [{'Analysis': 'polcurve', 'Label': 'c40_S_POLCURVE_80.3Cell-100RH', 'OCV': 0.91}]
+m4 = merge_detail_record(m3, fa3)
+check('... and run again replaces its own row, not the measurement\'s',
+      sorted((r['Label'], r.get('OCV')) for r in m4['summary'] if r['Analysis'] == 'polcurve'),
+      [('c40_148h_S_POLCURVE_80.3Cell-100RH', 0.93), ('c40_S_POLCURVE_80.3Cell-100RH', 0.91)])
+kv4 = {u['step']: (u.get('key_values') or {}).get('OCV') for u in build_index_entry(m4, 'B')['Data']
+       if u['Analysis'] == 'polcurve'}
+check('... each unit with its own row\'s values', kv4, {'148h-c40': 0.93, 'c40': 0.91})
+check('every measurement step a durability run writes is one the store reads as one',
+      all(CHAR_STEP_RE.match(x) for x in ('bol-a4', '150h-c40', '20_84h-c22-2', '0_5h-ab12c', '1000h-z9')),
+      True)
+
 print("xlsx export")
 from scripts.helpers import xlsx_export as _X
 from openpyxl import load_workbook as _lw

@@ -85,6 +85,10 @@ except Exception as e:
 runs = index.get('runs', [])
 print(f"{OK}index readable — schema {index.get('schema')}, "
       f"{len(runs)} run(s)")
+_size = jsonbin.index_bytes(index)
+print(f"{OK if _size <= jsonbin.INDEX_WARN_SHARE * jsonbin.MAX_BODY_BYTES else BAD}index body "
+      f"{_size:,} B of the {jsonbin.MAX_BODY_BYTES:,} B transport limit "
+      f"({_size / jsonbin.MAX_BODY_BYTES:.0%}); every push and admin write sends it whole")
 
 if not runs:
     print(f"{INFO}The index is EMPTY. If analyses reported pushed=true, they")
@@ -121,11 +125,20 @@ else:
                 f"{jsonbin._JSONBIN_BASE}/{bid}/latest", method='GET')
             rec = payload.get('record') or {}
             n_plots = sum(len(v) for v in (rec.get('metrics') or {}).values())
-            has_sc = 'sidecars' in rec
+            blocks = rec.get(jsonbin.BLOCKS_KEY) or []
+            has_sc = 'sidecars' in rec or bool(blocks)
             print(f"{OK}{bid}  schema={rec.get('schema')}  plots={n_plots}  "
-                  f"sidecars={'yes' if has_sc else 'no'}")
+                  f"sidecars={'yes' if has_sc else 'no'}"
+                  + (f"  in {len(blocks)} characterization bin(s)" if blocks else ''))
         except Exception as e:
             print(f"{BAD}{bid} unreachable: {str(e)[:90]}")
+            continue
+        if blocks:
+            try:
+                jsonbin.fetch_detail_bin(bid)      # every one of them, or it raises
+                print(f"{OK}  its characterization bins all read")
+            except Exception as e:
+                print(f"{BAD}  {str(e)[:120]}")
     if len(runs) > 5:
         print(f"{INFO}(checked the most recent 5)")
 

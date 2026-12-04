@@ -903,5 +903,5 @@ def stored_dismissals(sample_name: str) -> List[Dict[str, Any]]:
     summ = (entry or {}).get('ocv_deaths') or {}
     if not entry or not entry.get('bin_id') or not (summ.get('found') or summ.get('dismissals')):
         return []
-    record = jsonbin.fetch_detail_bin(entry['bin_id'])
+    record = jsonbin.fetch_detail_bin(entry['bin_id'], hydrate=False)
     return clean_dismissals(record.get('ocv_dismissals') or [])

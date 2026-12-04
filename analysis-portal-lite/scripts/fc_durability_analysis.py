@@ -83,12 +83,15 @@ and every other step between holds. The portal runs this as "FC Durability".
 
 import contextlib
 import io
+import json
 import math
 import os
 import re
+import shutil
+import tempfile
 from dataclasses import dataclass, field, replace as dc_replace
 from pathlib import Path
-from typing import Any, Callable, Dict, List, NamedTuple, Optional, Tuple
+from typing import Any, Callable, Dict, List, NamedTuple, Optional, Set, Tuple
 
 import numpy as np
 import pandas as pd
@@ -102,6 +105,7 @@ from matplotlib.patches import Patch
 from scripts.helpers.plot_compare import save_with_sidecar, BAND_LOW, BAND_HIGH, BAND_ALPHA
 # Dismissing a false OCV death: the rules the store applies to a record too.
 from scripts.helpers import deaths as DEATHS
+from scripts.helpers.record import FA_FAILED_KEY
 
 
 # ═══════════════════════════════════════════════════════════════════
@@ -4390,6 +4394,345 @@ XOVER_MIN_WINDOW_V = 0.05    # a narrower window averages too few points to judg
 LEFT_OUT_MAX = 50            # folder names kept from skipped_folders
 
 
+# ═══════════════════════════════════════════════════════════════════
+#  Every measurement as Fuel Cell Full Analysis reports it (Dec 2026)
+# ═══════════════════════════════════════════════════════════════════
+#
+# Beside the durability results, the run's characterization files go through
+# Full Analysis's own batches, one per kind as Full Analysis runs them, so a
+# durability run gives what a Full Analysis of those files would: each pol
+# curve, crossover, EIS, ECSA and break-in with its plot, its plot data and its
+# summary row, for Recall, Comparisons and the run detail, and each kind's
+# overlay and data files, under the same folders, with Full Analysis's
+# workbook. Each measurement is filed under a step saying when it was taken
+# (record.CHAR_STEP_RE): 'bol-a4' before the first hold, '150h-c40' after 150
+# hold hours. The store keeps each characterization's plot data in bins of its
+# own, so a long test never outgrows one record (jsonbin, "Characterization
+# bins"). The overlays are output files only: the durability's own evolution
+# plots draw the curves across the test, and stored they would be one
+# step-less plot per kind, displacing a Full Analysis's own. The OCV steps are
+# not filed: the holds are this script's own OCV plot, and the short OCV steps
+# between them carry no values. Electrode cleaning is not either: Full
+# Analysis has no cleaning analysis deployed.
+
+# role -> Full Analysis's results bucket, which is also the folder its outputs
+# go in and the word its batch starts a file's plot name with.
+FULL_ANALYSIS = {
+    'polcurve': 'polcurve',
+    'crossover': 'crossover',
+    'eis': 'eis',
+    'ecsa': 'ecsa',
+    'breakin': 'activation',
+}
+FULL_ANALYSIS_WORKBOOK = 'fuelcell_summary.xlsx'    # Full Analysis's own name for it
+_LABEL_MAX = 80                  # an activation batch cuts a plot's label here
+_LABEL_UNSAFE = re.compile(r'[\s/\\]+')
+# Scan rates a CV is commonly set to (mV/s); a log's own wanders a little off them.
+_SET_RATES_MVS = (1, 2, 2.5, 5, 10, 15, 20, 25, 30, 40, 50, 60, 75, 80, 100, 150, 200, 250, 300,
+                  400, 500)
+_RATE_CLUSTER = 0.05             # logged rates this close were set alike
+# A batch's log, per file: '[i/n] label', then 'ERROR: …' or 'Skipped: …' if
+# it gave nothing for it.
+_FILE_HEAD = re.compile(r'^\s*\[\d+/\d+\]\s+(\S.*?)\s*$')
+_FILE_WHY = re.compile(r'^\s*(?:ERROR|Skipped|Plot failed):\s*(\S.*?)\s*$')
+
+
+def set_scan_rate(logged_mv_s: Any) -> float:
+    """The scan rate a CV was set to (V/s), from the one its log shows (mV/s;
+    ECSA's 'scan_rate'): the nearest common setting within 3 %, else the log's
+    to two significant figures; Full Analysis's nominal rate when the log
+    shows none. The log's 50.03 mV/s is 50."""
+    if not isinstance(logged_mv_s, (int, float)) or not math.isfinite(logged_mv_s) \
+            or logged_mv_s <= 0:
+        return ECSA_NOMINAL_RATE
+    near = min(_SET_RATES_MVS, key=lambda r: abs(r - logged_mv_s))
+    if abs(near - logged_mv_s) <= 0.03 * near:
+        return near / 1000.0
+    return float(f'{logged_mv_s:.2g}') / 1000.0
+
+
+def ecsa_batch_rates(logged: Dict[str, Any]) -> Dict[str, float]:
+    """The rate (V/s) each ECSA file is read at, by path. Files were set alike
+    when their logged rates (mV/s), in order, each lie within 5 % of the one
+    before: they go through one batch, read at the setting their median gives
+    (set_scan_rate), so a log's wobble about a setting never parts them (48,
+    50 and 52 mV/s are one batch at 50). A file whose log shows no rate is
+    read at Full Analysis's 50 mV/s."""
+    out = {p: ECSA_NOMINAL_RATE for p in logged}
+    shown = sorted((float(v), p) for p, v in logged.items()
+                   if isinstance(v, (int, float)) and math.isfinite(v) and v > 0)
+    groups: List[List[Tuple[float, str]]] = []
+    for v, p in shown:
+        if groups and v <= groups[-1][-1][0] * (1 + _RATE_CLUSTER):
+            groups[-1].append((v, p))
+        else:
+            groups.append([(v, p)])
+    for group in groups:
+        rate = set_scan_rate(float(np.median([v for v, _ in group])))
+        out.update({p: rate for _, p in group})
+    return out
+
+
+def _hours_key(H: float) -> str:
+    """Hold hours as a step keeps them: '150h', '20_84h' (two decimals at most)."""
+    return f'{H:.2f}'.rstrip('0').rstrip('.').replace('.', '_') + 'h'
+
+
+def measurement_steps(files: List[StepFile]) -> Dict[str, str]:
+    """Each measurement file's step, by path: its characterization ('bol'
+    before the first hold, else the hold hours before it), then its own step,
+    in lower case; '-2', '-3' after a step that would otherwise repeat. An FCTS
+    run's 40 h folders reuse step names, which the hours tell apart, unless two
+    folders come with no hold between them."""
+    out: Dict[str, str] = {}
+    seen: Dict[str, int] = {}
+    for f in files:
+        base = f"{'bol' if f.interval == 0 else _hours_key(f.H_start_h)}-{f.step.lower()}"
+        seen[base] = seen.get(base, 0) + 1
+        out[f.path] = base if seen[base] == 1 else f'{base}-{seen[base]}'
+    return out
+
+
+def measurement_labels(files: List[StepFile], steps: Dict[str, str]) -> Dict[str, str]:
+    """The label Full Analysis names each measurement's plot and summary row
+    by, by path: the file's name with its characterization (and any repeat
+    count) after its step, 'c22_150h_Synth-A_PolarizationCurve_80.3Cell-95RH_...'.
+    So the file's step and conditions read off it as off a Full Analysis
+    label, and neither label is found inside the other's plot names: a Full
+    Analysis of the same file labels it 'c22_Synth-A_...', and a summary row
+    goes with the plot whose name holds its label (record._rows_for_unit).
+    Written as a file name writes it (no spaces or slashes), so every batch
+    names a file's plot '<bucket>_<label>', an activation batch cutting it at
+    _LABEL_MAX characters. Unique well inside them: a step file's name starts
+    with its step, and no two files share a step and when they were taken
+    (measurement_steps numbers a repeat), so each plot is told to its file."""
+    out: Dict[str, str] = {}
+    for f in files:
+        block, _, rest = steps[f.path].partition('-')
+        repeat = rest.rpartition('-')[2] if '-' in rest else ''
+        first, sep, tail = Path(f.name).stem.partition('_')
+        when = f"{block}{'-' + repeat if repeat else ''}"
+        out[f.path] = _LABEL_UNSAFE.sub('_', f'{first}_{when}_{tail}' if sep else f'{first}_{when}')
+    return out
+
+
+@dataclass
+class Measurements:
+    """What Full Analysis made of a durability run's measurement files."""
+    steps: Dict[str, str] = field(default_factory=dict)        # path -> step
+    labels: Dict[str, str] = field(default_factory=dict)       # path -> label
+    results: Dict[str, List[Any]] = field(default_factory=dict)
+    rows: List[Dict[str, Any]] = field(default_factory=list)
+    failed: Set[str] = field(default_factory=set)             # buckets none of whose files is filed
+    notes: List[str] = field(default_factory=list)
+
+
+def _declare_step(sidecar: Path, step: str) -> None:
+    """Declare a measurement's step in its plot data: the store files the plot,
+    its values and its summary row by it (record.plot_conditions)."""
+    with open(sidecar) as fh:
+        payload = json.load(fh)
+    meta = payload.setdefault('metadata', {})
+    meta['conditions'] = dict(meta.get('conditions') or {}, step=step)
+    with open(sidecar, 'w') as fh:
+        json.dump(payload, fh, indent=2, allow_nan=False, default=str)
+
+
+def _full_batch(role: str, files: List[Tuple[str, str]], save_dir: str, cs: CharSettings,
+                image_ext: Optional[str], stand: int, ecsa_rate: float) -> List[Any]:
+    """One kind's files through Full Analysis's batch for it, as Full Analysis
+    runs it."""
+    import scripts.fuelcell_analysis as FA
+    if role == 'polcurve':
+        return FA.run_polcurve_batch(files, cs.geo_area, save_dir, stand, image_ext=image_ext)
+    if role == 'crossover':
+        return FA.run_crossover_batch(files, cs.geo_area, None, save_dir, stand, image_ext=image_ext)
+    if role == 'eis':
+        return FA.run_eis_batch(files, cs.geo_area, save_dir, stand, image_ext=image_ext)
+    if role == 'ecsa':
+        return FA.run_ecsa_batch(files, cs.geo_area, cs.loading, save_dir, stand,
+                                 image_ext=image_ext, scan_rate=ecsa_rate)
+    return FA.run_activation_batch(files, save_dir, geo_area=cs.geo_area, image_ext=image_ext)
+
+
+def _result_label(r: Any) -> Optional[str]:
+    """The label a batch result is for: a result's own, or an activation
+    dataset's (time, j, V, label)."""
+    if isinstance(r, dict):
+        return r.get('label')
+    if isinstance(r, (tuple, list)) and len(r) >= 4 and isinstance(r[3], str):
+        return r[3]
+    return None
+
+
+def _batch_reasons(log: str) -> Dict[str, str]:
+    """Why a batch gave a file nothing, by label, as its log says: the first
+    'ERROR:' or 'Skipped:' line under the file's own '[i/n] label' line."""
+    out: Dict[str, str] = {}
+    label = None
+    for line in log.splitlines():
+        head = _FILE_HEAD.match(line)
+        if head:
+            label = head.group(1)
+            continue
+        why = _FILE_WHY.match(line)
+        if why and label is not None and label not in out:
+            out[label] = why.group(1)
+    return out
+
+
+def analyze_measurements(tl: Timeline, ca: Optional[CharAnalysis], cs: CharSettings,
+                         output_dir: str, image_ext: Optional[str]) -> Measurements:
+    """The measurement files through Full Analysis's batches, one per kind --
+    per source and, for ECSA, per scan rate, each file read at the rate it was
+    set to (ecsa_batch_rates) where Full Analysis assumes 50 mV/s -- and what
+    they write moved into the run's output under <bucket>/, each measurement's
+    plot with its step declared, the overlays without their plot data (they
+    are not stored); then the summary rows and the workbook Full Analysis
+    would write for them. A kind whose batch fails files nothing at all, its
+    other batches' files kept in the output and their values in the workbook,
+    each said; so does a kind, with plots drawn, none of whose files is filed.
+    Either is named (Measurements.failed) so the store keeps its earlier
+    measurements."""
+    import scripts.fuelcell_analysis as FA
+    out = Path(output_dir)
+    files = [f for f in tl.files if f.role in FULL_ANALYSIS]
+    m = Measurements(steps=measurement_steps(files))
+    if not files:
+        return m
+    out.mkdir(parents=True, exist_ok=True)
+    m.labels = measurement_labels(files, m.steps)
+    rates = ecsa_batch_rates({r.file.path: r.values.get('scan_rate')
+                              for r in (ca.results if ca else []) if r.kind == 'ecsa'})
+
+    def where(f: StepFile) -> str:
+        return (f"{'BOL' if f.interval == 0 else _hours_label(f.H_start_h)}: {f.step} "
+                f"({ROLE_LABELS[f.role]})")
+
+    # A file's plot, as its batch names it: '<bucket>_<label>'.
+    plot_of: Dict[str, StepFile] = {}
+    for f in files:
+        name = f'{FULL_ANALYSIS[f.role]}_{m.labels[f.path]}'
+        plot_of[name] = plot_of[name[:len(FULL_ANALYSIS[f.role]) + 1 + _LABEL_MAX]] = f
+
+    groups: Dict[Tuple[str, str, float], List[StepFile]] = {}
+    for f in files:
+        rate = rates.get(f.path, ECSA_NOMINAL_RATE) if f.role == 'ecsa' else 0.0
+        groups.setdefault((f.role, f.source, rate), []).append(f)
+    runs = []
+    try:
+        for (role, source, rate), group in groups.items():
+            bucket = FULL_ANALYSIS[role]
+            tmp = Path(tempfile.mkdtemp(prefix='fa-', dir=str(out)))
+            log = io.StringIO()
+            try:
+                with contextlib.redirect_stdout(log):
+                    results = _full_batch(role, [(f.path, m.labels[f.path]) for f in group],
+                                          str(tmp), cs, image_ext, 0 if source == 'fcd' else 1,
+                                          rate) or []
+            except Exception as e:                       # noqa: BLE001
+                m.notes.append(f"{', '.join(where(f) for f in group)}: Full Analysis could not "
+                               f"analyze {'it' if len(group) == 1 else 'them'}: {type(e).__name__}: {e}")
+                m.failed.add(bucket)
+                results = None
+            runs.append((role, source, rate, group, tmp, results, log.getvalue()))
+        filed: Set[str] = set()                   # labels whose plot data is filed
+        unread: Set[str] = set()                  # labels whose plot data could not be read back
+        drawn: Set[str] = set()                   # labels whose plot is in the output
+        for role, source, rate, group, tmp, results, log in runs:
+            if results is None:
+                continue                          # the batch raised: said above
+            bucket = FULL_ANALYSIS[role]
+            store = bucket not in m.failed        # nothing of a failed kind is filed
+            done = {_result_label(r) for r in results}
+            why = _batch_reasons(log)
+            for f in group:
+                if m.labels[f.path] not in done:
+                    reason = why.get(m.labels[f.path], '')
+                    m.notes.append(f'{where(f)}: Full Analysis gave no result for it'
+                                   + (f' ({reason[:160]})' if reason else ''))
+            m.results.setdefault(bucket, []).extend(results)
+            # A kind run in more than one batch names each batch's own files apart.
+            others = [k for k in groups if k[0] == role]
+            tag = ''.join(([f'_{source}'] if len({k[1] for k in others}) > 1 else [])
+                          + ([f'_{rate * 1000:g}mVs'] if len({k[2] for k in others}) > 1 else []))
+            for src in sorted(p for p in tmp.rglob('*') if p.is_file()):
+                rel = src.relative_to(tmp)
+                f = plot_of.get(src.stem)
+                is_data = rel.parts[0] == '_plot_data'
+                if is_data and (f is None or not store):
+                    continue                      # an overlay's plot data, or a failed kind's: not stored
+                name = src.name if f is not None or not tag else f'{src.stem}{tag}{src.suffix}'
+                target = out / bucket / rel.parent / name
+                if target.exists():          # labels are unique; never overwrite a file
+                    m.notes.append(f'Full Analysis output {bucket}/{rel} is named as another; left out')
+                    continue
+                target.parent.mkdir(parents=True, exist_ok=True)
+                shutil.move(str(src), str(target))
+                if f is not None and not is_data and image_ext and src.suffix == f'.{image_ext}':
+                    drawn.add(m.labels[f.path])
+                if f is not None and is_data and src.suffix == '.json':
+                    try:
+                        _declare_step(target, m.steps[f.path])
+                    except (OSError, ValueError) as e:
+                        # Left half-written (a value JSON cannot hold, say):
+                        # never stored, and the run goes on without it.
+                        target.unlink(missing_ok=True)
+                        unread.add(m.labels[f.path])
+                        m.notes.append(f'{where(f)}: its plot data could not be read back '
+                                       f'({type(e).__name__}: {str(e)[:120]}), so it is not stored; '
+                                       f'its values are in {FULL_ANALYSIS_WORKBOOK}')
+                        continue
+                    filed.add(m.labels[f.path])
+            for f in group:
+                label = m.labels[f.path]
+                if label not in done or label in unread:
+                    continue
+                if not store:
+                    # Where its plot is, if anywhere: none is drawn without
+                    # images, and one may fail to draw, as for a kind stored.
+                    reason = '' if label in drawn or not image_ext else why.get(label, '')
+                    m.notes.append(f'{where(f)}: analysed, but not stored, since Full Analysis could not '
+                                   f'analyze other {ROLE_LABELS[role]} files of this run (above); '
+                                   + (f'its plot is in the output and its values in {FULL_ANALYSIS_WORKBOOK}'
+                                      if label in drawn else
+                                      f'its values are in {FULL_ANALYSIS_WORKBOOK}'
+                                      + ('' if not image_ext else
+                                         '; its plot could not be drawn' + (f' ({reason[:160]})' if reason else ''))))
+                elif image_ext and label not in filed:
+                    reason = why.get(label, '')
+                    m.notes.append(f'{where(f)}: Full Analysis could not draw its plot, so it is not '
+                                   f'stored; its values are in {FULL_ANALYSIS_WORKBOOK}'
+                                   + (f' ({reason[:160]})' if reason else ''))
+    finally:
+        for run_ in runs:
+            shutil.rmtree(run_[4], ignore_errors=True)
+    if image_ext:
+        # A kind none of whose files is filed has nothing to stand for it: the
+        # store keeps what an earlier analysis filed of it, as for a batch that
+        # raised, rather than drop it for nothing.
+        for f in files:
+            kind_files = [g for g in files if g.role == f.role]
+            if not any(m.labels[g.path] in filed for g in kind_files):
+                m.failed.add(FULL_ANALYSIS[f.role])
+    for role in sorted({f.role for f in files if FULL_ANALYSIS[f.role] in m.failed}):
+        m.notes.append(f'{ROLE_LABELS[role]}: none stored from this analysis, so any stored by an '
+                       f'earlier one are kept ({FA_FAILED_KEY}: {FULL_ANALYSIS[role]})')
+    found = {b: [r for r in rs if isinstance(r, dict)] for b, rs in m.results.items()}
+    if any(found.values()):
+        # A row for each measurement whose plot is filed; one whose plot
+        # could not be drawn has nothing to go with, and stays in the workbook.
+        m.rows = FA._build_summary({'results': {
+            b: [r for r in rs if b not in m.failed and (not image_ext or _result_label(r) in filed)]
+            for b, rs in found.items()}})
+        try:
+            _quiet(FA.save_consolidated_excel, found, str(out / FULL_ANALYSIS_WORKBOOK),
+                   geo_area=cs.geo_area)
+        except Exception as e:                           # noqa: BLE001
+            m.notes.append(f'the Full Analysis workbook could not be written: {type(e).__name__}: {e}')
+    return m
+
+
 def run(input_dir: str, output_dir: str, params: dict = None) -> dict:
     """The FC durability analysis: timeline, OCV, characterizations, verdict."""
     p = params or {}
@@ -4514,8 +4857,14 @@ def run(input_dir: str, output_dir: str, params: dict = None) -> dict:
                 save(EVOLUTION[kind][0], lambda path, kind=kind: plot_evolution(
                     ca, kind, path, title=f'{EVOLUTION[kind][1]} — {sample}'))
     export_workbook(tl, str(out / 'fc_durability.xlsx'), settings, ocv, ca, verdict)
+    # Every measurement as Full Analysis reports it, filed by when it was taken.
+    measured = analyze_measurements(tl, ca, ca.settings, str(out), image_ext)
+    row = build_summary(tl, settings, ocv, ca, verdict)
+    if measured.failed:
+        # The store keeps these kinds' earlier measurements (record.displaced_by).
+        row[FA_FAILED_KEY] = ', '.join(sorted(measured.failed))
 
-    notes = tl.notes + ocv.notes + ca.notes
+    notes = tl.notes + ocv.notes + ca.notes + measured.notes
     for note in notes:
         print(f'  note: {note}')
     print(f'  verdict: {verdict.text}')
@@ -4525,8 +4874,9 @@ def run(input_dir: str, output_dir: str, params: dict = None) -> dict:
             'ocv_death_h': ocv.death_h,
             'verdict': verdict.text,
             'hours_to_death': verdict.hours if verdict.dead else None,
+            'measurements': len(measured.steps),
             'notes': notes,
-            'summary': [build_summary(tl, settings, ocv, ca, verdict)],
+            'summary': [row] + measured.rows,
             # What the store needs to apply a dismissal itself, and the
             # dismissals this was judged with (deaths.py).
             'fc_deaths': dict(table, dismissals=ocv.dismissals)}

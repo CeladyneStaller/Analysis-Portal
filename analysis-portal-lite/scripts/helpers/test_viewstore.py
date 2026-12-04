@@ -238,6 +238,83 @@ check_true('a merged bin is re-read rather than served stale',
 INDEX['runs'][0]['timestamp'] = '2026-05-01T10:00:00Z'
 reset()
 
+print("a durability record's characterizations, from their own bins")
+# A record that lists characterization bins is read whole: its own plots and
+# every measurement's. One whose bin cannot be read has its plots listed but
+# not drawn, and is not kept, so the next read tries again.
+DUR_MAIN = {
+    'schema': 2, 'job_id': 'job-D', 'sample_name': '260601_DUR-1', 'script': 'FC Durability',
+    'timestamp': '2026-08-02T00:00:00Z',
+    'metrics': {'fc_durability': {'260601_DUR-1-FCDurability-fcdur_timeline': {'conditions': {}, 'values': {}}},
+                'polcurve': {'260601_DUR-1-FCDurability-polcurve_a6_bol_S': {
+                    'conditions': {'step': 'bol-a6'}, 'values': {}},
+                             '260601_DUR-1-FCDurability-polcurve_c5_2h_S': {
+                    'conditions': {'step': '2h-c5'}, 'values': {}}}},
+    'sidecars': encode_sidecars({'260601_DUR-1-FCDurability-fcdur_timeline': sidecar('fcdur_timeline')}),
+    jsonbin.BLOCKS_KEY: [
+        {'block': '2h', 'part': 1, 'bin': 'BLK-2H', 'hash': 'h2', 'plots': ['260601_DUR-1-FCDurability-polcurve_c5_2h_S']},
+        {'block': 'bol', 'part': 1, 'bin': 'BLK-BOL', 'hash': 'hb', 'plots': ['260601_DUR-1-FCDurability-polcurve_a6_bol_S']}],
+}
+BLOCK_BINS = {
+    'BLK-2H': {'kind': jsonbin.BLOCK_KIND, 'block': '2h', 'part': 1,
+               'sidecars': encode_sidecars({'260601_DUR-1-FCDurability-polcurve_c5_2h_S': sidecar('polcurve', 'OCV = 0.93 V')})},
+    'BLK-BOL': {'kind': jsonbin.BLOCK_KIND, 'block': 'bol', 'part': 1,
+                'sidecars': encode_sidecars({'260601_DUR-1-FCDurability-polcurve_a6_bol_S': sidecar('polcurve', 'OCV = 0.95 V')})},
+}
+unreadable = set()
+
+
+def mock_with_blocks(url, method='GET', body=None, extra_headers=None):
+    for b, rec in BLOCK_BINS.items():
+        if f'/{b}/' in url:
+            _calls.append((method, url))
+            if b in unreadable:
+                raise RuntimeError(f'JSONBin HTTP 404 on GET {url}')
+            return {'record': rec, 'metadata': {}}
+    if '/BIN-D/' in url:
+        _calls.append((method, url))
+        return {'record': DUR_MAIN, 'metadata': {}}
+    return mock_request(url, method, body, extra_headers)
+
+
+INDEX['runs'].append({'job_id': 'job-D', 'sample_name': '260601_DUR-1', 'script': 'FC Durability',
+                      'timestamp': '2026-08-02T00:00:00Z', 'bin_id': 'BIN-D', 'Data': []})
+jsonbin._request = mock_with_blocks
+try:
+    reset()
+    jsonbin._block_cache.clear()
+    from scripts.helpers.record import decode_sidecars as _dec
+    whole = viewstore.fetch_detail('BIN-D')
+    check('read whole: the record\'s own plot data and each characterization\'s',
+          sorted(_dec(whole)), sorted(['260601_DUR-1-FCDurability-fcdur_timeline',
+                                       '260601_DUR-1-FCDurability-polcurve_a6_bol_S',
+                                       '260601_DUR-1-FCDurability-polcurve_c5_2h_S']))
+    check('... every plot drawable', [p_['renderable'] for p_ in viewstore.run_plots('BIN-D')], [True] * 3)
+    reset()
+    jsonbin._block_cache.clear()
+    unreadable.add('BLK-2H')
+    part = viewstore.fetch_detail('BIN-D')
+    n_part = len(_calls)
+    viewstore.fetch_detail('BIN-D')
+    check('a characterization that cannot be read: named, its plots listed but not drawn, '
+          'the record read again next time',
+          ([m['block'] for m in part.get('sidecars_missing') or []],
+           {p_['plot']: p_['renderable'] for p_ in viewstore.run_plots('BIN-D')}
+           ['260601_DUR-1-FCDurability-polcurve_c5_2h_S'],
+           len(_calls) > n_part, viewstore.cache_stats()['detail_cached']),
+          (['2h'], False, True, 0))
+    unreadable.clear()
+    viewstore.fetch_detail('BIN-D')
+    n_ok = len(_calls)
+    viewstore.fetch_detail('BIN-D')
+    check('... and kept once it is read whole', (len(_calls), viewstore.cache_stats()['detail_cached']),
+          (n_ok, 1))
+finally:
+    jsonbin._request = mock_request
+    INDEX['runs'].pop()
+    unreadable.clear()
+    reset()
+
 print("plot inventory")
 reset()
 plots = viewstore.run_plots('job-B')

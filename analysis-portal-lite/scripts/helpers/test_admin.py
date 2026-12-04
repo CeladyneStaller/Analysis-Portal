@@ -464,5 +464,173 @@ admin.build_backup = _real
 check('and the index is untouched', len(INDEX['runs']), 4)
 check_true('and the bin survives', 'B04' in BINS and DELETED == [])
 
+# ── characterization bins ────────────────────────────────────────────
+# An FC Durability record keeps each characterization's plot data in bins of
+# its own (jsonbin, "Characterization bins"): every admin path keeps them.
+print("characterization bins")
+from scripts.helpers.record import (attach_sidecars, build_index_entry, decode_sidecars,  # noqa: E402
+                                   touched_units)
+
+
+def dur_record(job, name, steps):
+    """A durability record filing a pol curve at each step, its plot data
+    declaring the step."""
+    plots = {f'{name}-FCDurability-polcurve_{st.split("-")[1]}_{st.split("-")[0]}_S': st for st in steps}
+    rec = {'schema': 2, 'job_id': job, 'sample_name': name, 'script': 'FC Durability',
+           'timestamp': f'2026-08-{job[-2:]}T10:00:00Z', 'input_files': [f'{job}.csv'],
+           'metrics': {'polcurve': {n: {'conditions': {'step': st}, 'values': {}} for n, st in plots.items()}}}
+    sc = {}
+    for n, st in plots.items():
+        sc[n] = copy.deepcopy(SC)
+        sc[n]['metadata'] = {'conditions': {'step': st}}
+    attach_sidecars(rec, sc)
+    return rec
+
+
+def store_dur(job, name, steps):
+    bid = jsonbin.create_detail_bin(dur_record(job, name, steps), name=name)
+    INDEX['runs'].append(build_index_entry(jsonbin.fetch_detail_bin(bid), bid))
+    return bid
+
+
+def blocks_of(bid):
+    return [r['bin'] for r in BINS[bid].get(jsonbin.BLOCKS_KEY) or []]
+
+
+reset()
+bd = store_dur('j05', '260822_Cell-D', ['bol-a1', '2h-c2'])
+check('a durability record stored with a bin per characterization', len(blocks_of(bd)), 2)
+bd_blocks = blocks_of(bd)
+admin.delete_samples([bd], purge=True, apply=True)
+check('purged: the record and its characterization bins destroyed', sorted(DELETED), sorted([bd] + bd_blocks))
+
+# Rename and set a stand with a characterization bin gone: done, the bin
+# still listed (its plots are filed), and the backup holds the rest.
+reset()
+bd = store_dur('j05', '260822_Cell-D', ['bol-a1', '2h-c2'])
+gone_bin = blocks_of(bd)[0]
+del BINS[gone_bin]
+jsonbin._block_cache.clear()          # a characterization bin read since stays cached
+res = admin.rename_sample(bd, '260822_Cell-D2', apply=True)
+check('renamed with a characterization bin unreadable: the bin still listed, the backup taken',
+      (BINS[bd]['sample_name'], blocks_of(bd)[0], [p_.get('bin_id') for p_ in res['backup']['purged']],
+       [m['bin'] for m in res['backup']['purged'][0]['record'].get('sidecars_missing') or []]),
+      ('260822_Cell-D2', gone_bin, [bd], [gone_bin]))
+admin.set_stand([bd], 'FCTS 2', apply=True)
+check('... a stand set the same way', (BINS[bd].get('stand'), blocks_of(bd)[0]), ('FCTS 2', gone_bin))
+
+# A sample unlisted, then a characterization bin of it lost: its own bin is
+# still there, so a restore indexes it again rather than rebuilding it.
+reset()
+bd = store_dur('j05', '260822_Cell-D', ['bol-a1', '2h-c2'])
+bak = admin.build_backup([bd])
+admin.delete_samples([bd], apply=True)
+del BINS[blocks_of(bd)[0]]
+jsonbin._block_cache.clear()
+info = admin.inspect_backup(bak)
+check('a bin outliving its entry with a characterization bin lost: unlisted, not purged',
+      info['items'][0]['state'], 'unlisted')
+
+# Two entries of one test, its hours moved between them: the merged entry
+# lists only what the merged record files, the newer account; the record
+# written has bins of its own.
+reset()
+b1 = store_dur('j06', '260823_Cell-E', ['bol-a1', '2h-c2'])
+b2 = store_dur('j07', '260823_Cell_E', ['bol-a1', '3h-c2'])
+b1_blocks = blocks_of(b1)
+res = admin.merge_duplicate_group([b1, b2], '260823_Cell-E', apply=True)
+merged_e = next(e for e in INDEX['runs'] if e.get('sample_name') == '260823_Cell-E')
+whole = jsonbin.fetch_detail_bin(merged_e['bin_id'])
+check('merged: the entry\'s units those of the merged record, the newer hours\' only',
+      (sorted((u['Analysis'], u['step']) for u in merged_e['Data']), sorted(touched_units(whole))),
+      ([('polcurve', '3h-c2'), ('polcurve', 'bol-a1')], [('polcurve', '3h-c2'), ('polcurve', 'bol-a1')]))
+check('... its plot data whole, in bins of the surviving record\'s own, none of the other\'s',
+      (sorted(n.split('polcurve_')[1] for n in decode_sidecars(whole)),
+       merged_e['bin_id'], not set(blocks_of(merged_e['bin_id'])) & set(b1_blocks)),
+      (['a1_bol_S', 'c2_3h_S'], b2, True))
+check('... the superseded record\'s plot-data bins named with it, left in place with it',
+      (res['superseded_bins'], res['superseded_plot_data_bins'] == b1_blocks, all(b in BINS for b in b1_blocks)),
+      ([b1], True, True))
+
+# A purge with a characterization bin unreadable: the backup cannot hold its
+# plot data, so nothing is unlisted or destroyed; with the bin back, it goes.
+reset()
+bd = store_dur('j05', '260822_Cell-D', ['bol-a1', '2h-c2'])
+bd_blocks = blocks_of(bd)
+lost = BINS.pop(bd_blocks[0])
+jsonbin._block_cache.clear()
+raises('a purge whose backup cannot read a characterization bin is refused',
+       lambda: admin.delete_samples([bd], purge=True, apply=True), 'nothing was changed')
+check('... nothing unlisted, nothing destroyed',
+      (any(e.get('bin_id') == bd for e in INDEX['runs']), DELETED, bd in BINS, bd_blocks[1] in BINS),
+      (True, [], True, True))
+BINS[bd_blocks[0]] = lost
+admin.delete_samples([bd], purge=True, apply=True)
+check('... with the bin readable again, the purge goes ahead', sorted(DELETED), sorted([bd] + bd_blocks))
+# A purge of a record whose own bin cannot be read for the backup is refused too.
+reset()
+bd = store_dur('j05', '260822_Cell-D', ['bol-a1', '2h-c2'])
+_mock = jsonbin._request
+
+
+def _no_read(url, method='GET', body=None, extra_headers=None):
+    if method == 'GET' and (url.endswith(f'/{bd}/latest') or url.endswith(f'/{bd}')):
+        raise RuntimeError('simulated read failure')
+    return _mock(url, method, body, extra_headers)
+
+
+jsonbin._request = _no_read
+raises('... and one whose record cannot be read for the backup',
+       lambda: admin.delete_samples([bd], purge=True, apply=True), 'nothing was changed')
+jsonbin._request = _mock
+check('... nothing unlisted, nothing destroyed',
+      (any(e.get('bin_id') == bd for e in INDEX['runs']), DELETED), (True, []))
+
+# An entry with no bin purged with another: nothing of it to destroy, so it
+# blocks nothing; the other is purged, both unlisted.
+reset()
+bd = store_dur('j05', '260822_Cell-D', ['bol-a1', '2h-c2'])
+bd_blocks = blocks_of(bd)
+INDEX['runs'].append({'job_id': 'j99', 'sample_name': '260801_Legacy', 'script': 'FCA',
+                      'timestamp': '2026-08-01T10:00:00Z', 'Data': []})
+try:
+    admin.delete_samples([bd, 'j99'], purge=True, apply=True)
+    purge_err = None
+except Exception as e:                   # noqa: BLE001 - a refusal is what this checks for
+    purge_err = f'{type(e).__name__}: {e}'[:120]
+check('... a purge with an entry that has no bin: the other purged, both unlisted',
+      (purge_err, sorted(DELETED), [e.get('sample_name') for e in INDEX['runs']
+                                    if e.get('sample_name') in ('260822_Cell-D', '260801_Legacy')]),
+      (None, sorted([bd] + bd_blocks), []))
+
+# Duplicates are compared by summaries and metrics, never plot data: a
+# characterization bin of one that cannot be read hides no pair.
+reset()
+
+
+def store_dur_rows(job, name, steps, ocv):
+    rec = dur_record(job, name, steps)
+    rec['summary'] = [{'Label': 'a1_bol_S', 'Analysis': 'polcurve', 'OCV': ocv, 'V_at_1Acm2': ocv - 0.29,
+                       'peak_power_W_cm2': ocv - 0.22}]
+    bid = jsonbin.create_detail_bin(rec, name=name)
+    INDEX['runs'].append(build_index_entry(jsonbin.fetch_detail_bin(bid), bid))
+    return bid
+
+
+d1 = store_dur_rows('j08', '260824_Cell-F', ['bol-a1', '2h-c2'], 0.9511)
+d2 = store_dur_rows('j09', '260830_Retest-F', ['bol-a1', '2h-c2'], 0.9511)
+del BINS[blocks_of(d1)[0]]
+jsonbin._block_cache.clear()
+read_blocks = []
+_fetch_block = jsonbin._fetch_block
+jsonbin._fetch_block = lambda b: read_blocks.append(b) or _fetch_block(b)
+try:
+    dups = admin.find_duplicates()
+finally:
+    jsonbin._fetch_block = _fetch_block
+grp = [g for g in dups['groups'] if set(g['keys']) == {d1, d2}]
+check('duplicates found by their measurements with a characterization bin of one unreadable, no plot '
+      'data read', (len(grp), grp[0]['evidence'] if grp else None, dups['unreadable'], read_blocks),
+      (1, 'measurements', [], []))
 print(f"\n{_passed} passed, {_failed} failed")
 sys.exit(1 if _failed else 0)

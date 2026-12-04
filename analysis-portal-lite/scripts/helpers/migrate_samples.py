@@ -31,7 +31,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 from scripts.helpers import deaths, jsonbin                          # noqa: E402
 from scripts.helpers.record import (                                 # noqa: E402
-    decode_sidecars, merge_detail_record, merge_index_entry,
+    decode_sidecars, keep_filed_units, merge_detail_record, merge_index_entry,
 )
 
 OK, BAD, INFO = "  ok  ", " FAIL ", "      "
@@ -57,7 +57,11 @@ def _bucket_of(sidecar):
 
 
 def _entry_sort_key(e):
-    return str(e.get('run_date') or e.get('timestamp', ''))
+    # The newest analysis last, as the merge's order decides which account
+    # stands (a durability re-run displaces every measurement an older record
+    # filed): entries of one name share a run date, so when each was analysed
+    # decides between them.
+    return (str(e.get('run_date') or e.get('timestamp', '')), str(e.get('timestamp', '')))
 
 
 # ── restore mode ──────────────────────────────────────────────────
@@ -124,10 +128,13 @@ for name, group in dupes.items():
     protected = set()
     failed = None
 
+    blocks_of = {}
     for e in group:
         bid = e.get('bin_id')
         try:
             rec = jsonbin.fetch_detail_bin(bid) if bid else {}
+            blocks_of[bid] = [r['bin'] for r in rec.get(jsonbin.BLOCKS_KEY) or []
+                              if isinstance(r, dict) and r.get('bin')]
         except Exception as exc:
             failed = f"{bid}: {exc}"
             break
@@ -144,6 +151,11 @@ for name, group in dupes.items():
         continue
 
     merged_entry['bin_id'] = survivor.get('bin_id')
+    # What the merged record files, and only that: a merge can displace more
+    # than the entries' own merge does (a durability re-run's measurements).
+    keep_filed_units(merged_entry, merged_detail)
+    filed = {n for plots in (merged_detail.get('metrics') or {}).values() for n in plots}
+    all_sidecars = {n: sc for n, sc in all_sidecars.items() if n in filed}
     # The sample's dismissals of false OCV deaths, judged against its newest
     # analysis, as the admin panel's merge judges them: the sidecars rewritten
     # are those fitted below.
@@ -155,6 +167,7 @@ for name, group in dupes.items():
     units_before = sum(len(e.get('Data') or []) for e in group)
     plans.append({'sample': name, 'survivor': survivor,
                   'superseded': superseded, 'entry': merged_entry,
+                  'superseded_blocks': [b for e in superseded for b in blocks_of.get(e.get('bin_id'), [])],
                   'detail': fitted, 'body_bytes': body_bytes,
                   'kept': len(kept), 'dropped': len(dropped),
                   'units_before': units_before,
@@ -246,5 +259,8 @@ print(f"{len(plans)} sample(s) consolidated. Superseded bins are still present:"
 for p in plans:
     for e in p['superseded']:
         print(f"{INFO}  {e.get('bin_id')}  ({p['sample']})")
+    for b in p.get('superseded_blocks') or []:
+        # The surviving record has bins of its own for its characterizations.
+        print(f"{INFO}  {b}  ({p['sample']}, plot data of a superseded bin)")
 print("\nThey are no longer referenced by the index. Delete them from the")
 print("JSONBin dashboard once you are satisfied with the result.")

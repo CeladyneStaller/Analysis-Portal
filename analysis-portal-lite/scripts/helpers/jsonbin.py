@@ -34,13 +34,15 @@ Two JSONBin quirks are load-bearing here:
     so every request sends browser-like headers.
 """
 
+import hashlib
 import json
 import os
 import threading
 import time
+from collections import OrderedDict
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Optional, Set, Tuple
 
 try:
     import urllib.request as _ureq
@@ -55,9 +57,12 @@ from scripts.helpers.record import (
     build_index_entry,
     decode_sidecars,
     detail_bin_name,
+    displaced_by,
+    encode_sidecars,
     guesses_stand,
     is_comparison_script,
     json_safe,
+    keep_filed_units,
     load_sidecars,
     merge_detail_record,
     merge_index_entry,
@@ -65,6 +70,8 @@ from scripts.helpers.record import (
     select_sidecars,
     sidecar_bucket_sizes,
     sidecar_sizes,
+    split_sidecars,
+    stored_key,
     stored_plot_keys,
     strip_sidecars,
     touched_units,
@@ -222,17 +229,14 @@ def _request(url: str, method: str = 'GET',
 #  Detail bins
 # ─────────────────────────────────────────────────────────────────────
 
-def create_detail_bin(record: Dict[str, Any], *, name: str = '') -> str:
-    """Create a private bin inside the collection. Returns the new bin ID.
-
-    POST is atomic, so concurrent job completions cannot collide here.
-    """
+def _create_bin(body: Dict[str, Any], name: str = '') -> str:
+    """POST one private bin into the collection; its new ID."""
     headers = {'X-Collection-Id': _collection_id() or '',
                'X-Bin-Private': 'true'}
     if name:
         headers['X-Bin-Name'] = name[:128]
 
-    payload = _request(_JSONBIN_BASE, method='POST', body=record,
+    payload = _request(_JSONBIN_BASE, method='POST', body=body,
                        extra_headers=headers)
 
     bin_id = (payload or {}).get('metadata', {}).get('id')
@@ -242,8 +246,7 @@ def create_detail_bin(record: Dict[str, Any], *, name: str = '') -> str:
     return bin_id
 
 
-def fetch_detail_bin(bin_id: str) -> Dict[str, Any]:
-    """Read one detail bin's record."""
+def _read_bin(bin_id: str) -> Dict[str, Any]:
     payload = _request(f"{_JSONBIN_BASE}/{bin_id}/latest", method='GET')
     record = payload.get('record') if isinstance(payload, dict) else None
     if not isinstance(record, dict):
@@ -251,13 +254,297 @@ def fetch_detail_bin(bin_id: str) -> Dict[str, Any]:
     return record
 
 
-def update_detail_bin(bin_id: str, record: Dict[str, Any]) -> None:
+def _delete_bin(bin_id: str) -> None:
+    _request(f"{_JSONBIN_BASE}/{bin_id}", method='DELETE')
+
+
+# ── Characterization bins ──
+#
+# A durability run files every measurement under its characterization ('bol',
+# '150h': record.char_block), and each characterization's plot data is stored in
+# a bin of its own -- in parts, when one is past the transport limit -- listed in
+# the record under BLOCKS_KEY. A long test's characterizations therefore never
+# compete for one record's transport budget, and none is squeezed out of it.
+#
+# Callers never see the split. A record is read with its characterizations'
+# plot data back in it (fetch_detail_bin), and written whole (create_detail_bin,
+# update_detail_bin), which splits it again: a part whose plot data has not
+# changed keeps its bin, one that has gets a new bin, and the bins the record no
+# longer lists are deleted once it is written. A characterization bin is never
+# changed after it is written, so it is cached by its ID.
+#
+# A write needs none of them read. A record read without them
+# (fetch_detail_bin(hydrate=False)), or with one that could not be read, keeps
+# each such bin as it is: a bin whose plots the record still files but whose
+# plot data it does not carry is listed again unchanged (_split_for_write). So
+# a push, and an admin edit of one record, read the record's own bin only, and
+# a characterization bin that cannot be read never costs the record anything;
+# a merge of several records reads them whole, so the record written gets bins
+# of its own.
+
+BLOCKS_KEY = 'sidecar_blocks'
+BLOCK_KIND = 'sidecar_block'
+_BLOCK_HEADROOM = 4_000          # bytes of a part's body that are not its plot data
+_block_cache: "OrderedDict[str, Dict[str, Any]]" = OrderedDict()
+_BLOCK_CACHE_SIZE = 64
+_block_cache_lock = threading.Lock()
+
+
+def _block_hash(sidecars: Dict[str, Any]) -> str:
+    """What a part holds, as a fingerprint: equal for equal plot data."""
+    raw = json.dumps(json_safe(sidecars), sort_keys=True, ensure_ascii=False,
+                     separators=(',', ':'))
+    return hashlib.sha256(raw.encode('utf-8')).hexdigest()
+
+
+def _block_parts(sidecars: Dict[str, Any]) -> Tuple[List[Dict[str, Any]], List[str]]:
+    """A characterization's plot data in parts that each fit the transport
+    limit, halved until they do; and the names of plots too large to store
+    even alone (their values and rows are kept, as for any evicted plot)."""
+    def fits(names: List[str]) -> bool:
+        packed = encode_sidecars({n: sidecars[n] for n in names})
+        return len(json.dumps(packed)) + _BLOCK_HEADROOM <= MAX_BODY_BYTES
+
+    parts: List[Dict[str, Any]] = []
+    dropped: List[str] = []
+    todo = [sorted(sidecars)]
+    while todo:
+        names = todo.pop(0)
+        if fits(names):
+            parts.append({n: sidecars[n] for n in names})
+        elif len(names) == 1:
+            dropped.append(names[0])
+        else:
+            half = len(names) // 2
+            todo[:0] = [names[:half], names[half:]]
+    return parts, dropped
+
+
+def _fetch_block(bin_id: str) -> Dict[str, Any]:
+    with _block_cache_lock:
+        if bin_id in _block_cache:
+            _block_cache.move_to_end(bin_id)
+            return _block_cache[bin_id]
+    block = _read_bin(bin_id)
+    with _block_cache_lock:
+        _block_cache[bin_id] = block
+        while len(_block_cache) > _BLOCK_CACHE_SIZE:
+            _block_cache.popitem(last=False)
+    return block
+
+
+def _stored_blocks(bin_id: str) -> Optional[List[Dict[str, Any]]]:
+    """The characterization bins a stored record lists; None if it cannot be read."""
+    try:
+        refs = _read_bin(bin_id).get(BLOCKS_KEY)
+    except Exception as e:
+        print(f"[jsonbin] bin {bin_id} not read for its plot data bins: {e}", flush=True)
+        return None
+    return [r for r in refs or [] if isinstance(r, dict) and r.get('bin')]
+
+
+def _discard(created: List[str], listed_by: Optional[str] = None) -> None:
+    """Delete the characterization bins made for a write that failed.
+
+    `listed_by`: the record's bin, when the write was to one that exists. Any
+    it lists after all -- a write that went through though its answer was
+    lost -- are kept, and if it cannot be read none are deleted: a bin left
+    over costs less than a record listing one that is gone.
+    """
+    if listed_by:
+        listed = _stored_blocks(listed_by)
+        if listed is None:
+            return
+        created = [b for b in created if b not in {r['bin'] for r in listed}]
+    for bid in created:
+        try:
+            _delete_bin(bid)
+        except Exception as e:
+            print(f"[jsonbin] plot data bin {bid} of a failed write not deleted: {e}", flush=True)
+
+
+def _filed(record: Dict[str, Any]) -> Set[str]:
+    """The plots a record files (its metrics name each one stored)."""
+    return {n for plots in (record.get('metrics') or {}).values()
+            if isinstance(plots, dict) for n in plots}
+
+
+def _carried(record: Dict[str, Any], sidecars: Dict[str, Any],
+             current: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    """The bins of `current` (those the stored record lists) kept as they are:
+    each holding plot data the record still needs, a plot it files whose plot
+    data it does not carry -- read without its bins, or with one that could
+    not be read, or a kind a durability re-run spared. Listed before any bin
+    made for the record, so a plot the record carries anew is read from that
+    one (fetch_detail_bin reads the list in order)."""
+    filed = _filed(record)
+    return [r for r in current
+            if any(isinstance(n, str) and n in filed and n not in sidecars
+                   for n in r.get('plots') or [])]
+
+
+def _split_for_write(record: Dict[str, Any], current: List[Dict[str, Any]],
+                     name: str) -> Tuple[Dict[str, Any], List[Dict[str, Any]], List[str]]:
+    """The record to write, the characterization bins it lists (created as
+    needed, or kept: _carried) and those created here.
+
+    The record keeps its own plot data; each characterization's goes to its
+    bins. A part whose plot data equals one in `current` (the bins the stored
+    record lists) keeps that bin. A record with no characterizations is written
+    as it is.
+    """
+    out = {k: v for k, v in record.items() if k not in (BLOCKS_KEY, 'sidecars_missing')}
+    sidecars = decode_sidecars(record)
+    own, blocks = split_sidecars(sidecars)
+    carried = _carried(record, sidecars, current)
+    if not blocks:
+        if carried:
+            out[BLOCKS_KEY] = carried
+        return out, carried, []
+    reuse = {(r.get('block'), r.get('hash')): r['bin'] for r in current}
+    refs: List[Dict[str, Any]] = list(carried)
+    created: List[str] = []
+    too_large: List[str] = []
+    sample = str(record.get('sample_name') or '')
+    try:
+        for block in sorted(blocks):
+            parts, dropped = _block_parts(blocks[block])
+            too_large += dropped
+            for i, part in enumerate(parts, 1):
+                digest = _block_hash(part)
+                bid = reuse.get((block, digest))
+                if bid is None:
+                    bid = _create_bin({'schema': 2, 'kind': BLOCK_KIND, 'sample_name': sample,
+                                       'block': block, 'part': i, 'hash': digest,
+                                       'sidecars': encode_sidecars(part)},
+                                      name=f'{name}-plot-data-{block}' + (f'-{i}' if len(parts) > 1 else ''))
+                    created.append(bid)
+                refs.append({'block': block, 'part': i, 'bin': bid, 'hash': digest,
+                             'plots': sorted(part)})
+    except Exception:
+        _discard(created)
+        raise
+    attach_sidecars(out, own)
+    # What the record's plot data weighs, wherever it is kept.
+    out['sidecar_bytes_by_bucket'] = sidecar_bucket_sizes(
+        {n: sc for n, sc in sidecars.items() if n not in too_large})
+    if refs:
+        out[BLOCKS_KEY] = refs
+    if too_large:
+        out['sidecars_omitted'] = (f'{len(too_large)} plot(s) too large to store even in a '
+                                   f'characterization bin of their own')
+    return out, refs, created
+
+
+def create_detail_bin(record: Dict[str, Any], *, name: str = '') -> str:
+    """Create a private bin inside the collection. Returns the new bin ID.
+
+    POST is atomic, so concurrent job completions cannot collide here. A
+    record's characterizations get bins of their own first (see above).
+    """
+    out, refs, created = _split_for_write(record, [], name or detail_bin_name(record))
+    try:
+        bin_id = _create_bin(out, name)
+    except Exception:
+        _discard(created)
+        raise
+    if refs:
+        record[BLOCKS_KEY] = refs
+    return bin_id
+
+
+def fetch_detail_bin(bin_id: str, strict: bool = True, hydrate: bool = True) -> Dict[str, Any]:
+    """Read one detail bin's record, its characterizations' plot data back in it.
+
+    `strict`: a characterization bin that cannot be read fails the read. With
+    strict=False, what could not be read is named in 'sidecars_missing', and
+    its plots are only not drawn, as for any plot stored without its data;
+    written back, the record keeps that bin as it is (_carried).
+    `hydrate=False`: the record's own bin only, its characterizations listed but
+    not read -- all a write of it needs, and all most readers do.
+    """
+    record = _read_bin(bin_id)
+    refs = [r for r in record.get(BLOCKS_KEY) or [] if isinstance(r, dict) and r.get('bin')]
+    if not refs or not hydrate:
+        return record
+    record = dict(record)            # what was read is left as it was read
+    sidecars = decode_sidecars(record)
+    # A bin kept for a plot the record still files can hold others a later
+    # analysis displaced: only what the record files is read back from it, so
+    # a write of what was read never stores them again.
+    filed = _filed(record)
+    missing = []
+    for ref in refs:
+        try:
+            sidecars.update({n: sc for n, sc in decode_sidecars(_fetch_block(ref['bin'])).items()
+                             if n in filed})
+        except Exception as e:
+            if strict:
+                raise RuntimeError(f"detail bin {bin_id}: its {ref.get('block')} plot data "
+                                   f"(bin {ref['bin']}) could not be read: {e}") from e
+            missing.append({'block': ref.get('block'), 'bin': ref['bin'],
+                            'error': f'{type(e).__name__}: {e}'[:200]})
+    attach_sidecars(record, sidecars)
+    if missing:
+        record['sidecars_missing'] = missing
+    return record
+
+
+def update_detail_bin(bin_id: str, record: Dict[str, Any],
+                      current_blocks: Optional[List[Dict[str, Any]]] = None) -> None:
     """Overwrite an existing detail bin.
 
     As with the index, X-Bin-Private is omitted: on a PUT it makes JSONBin
-    create a new bin instead of updating the target.
+    create a new bin instead of updating the target. The record's
+    characterizations go to bins of their own; the ones it listed before and no
+    longer does are deleted once it is written. `current_blocks`: those it
+    listed, when the caller has just read them from this bin under the
+    sample's lock; otherwise they are read here, and if they cannot be, nothing
+    is written: the bins kept as they are come from that list.
     """
-    _request(f"{_JSONBIN_BASE}/{bin_id}", method='PUT', body=record)
+    current = current_blocks if current_blocks is not None else _stored_blocks(bin_id)
+    if current is None:
+        raise RuntimeError(f'detail bin {bin_id}: its plot data bins could not be read, '
+                           f'so it was not written')
+    current = [r for r in current if isinstance(r, dict) and r.get('bin')]
+    out, refs, created = _split_for_write(record, current, detail_bin_name(record))
+    try:
+        _request(f"{_JSONBIN_BASE}/{bin_id}", method='PUT', body=out)
+    except Exception:
+        _discard(created, listed_by=bin_id)
+        raise
+    if refs:
+        record[BLOCKS_KEY] = refs
+    else:
+        record.pop(BLOCKS_KEY, None)
+    kept = {r['bin'] for r in refs}
+    for ref in current:
+        if ref['bin'] not in kept:
+            try:
+                _delete_bin(ref['bin'])
+            except Exception as e:
+                print(f"[jsonbin] superseded plot data bin {ref['bin']} not deleted: {e}",
+                      flush=True)
+
+
+def delete_detail_bin(bin_id: str) -> None:
+    """Destroy a detail bin, and the characterization bins its record lists.
+
+    Raises, deleting nothing, if the record cannot be read for its list, and
+    if the record's own bin could not be deleted; a characterization bin that
+    could not be is reported and left (it holds plot data only).
+    """
+    blocks = _stored_blocks(bin_id)
+    if blocks is None:
+        raise RuntimeError(f'detail bin {bin_id}: its plot data bins could not be read, '
+                           f'so it was not deleted')
+    _delete_bin(bin_id)
+    for ref in blocks:
+        try:
+            _delete_bin(ref['bin'])
+        except Exception as e:
+            print(f"[jsonbin] plot data bin {ref['bin']} of deleted bin {bin_id} not deleted: {e}",
+                  flush=True)
 
 
 # ─────────────────────────────────────────────────────────────────────
@@ -285,6 +572,16 @@ def _write_index(record: Dict[str, Any]) -> None:
     a new bin rather than update the target.
     """
     _request(f"{_JSONBIN_BASE}/{_index_bin_id()}", method='PUT', body=record)
+
+
+# The share of the transport limit past which a push says how large the
+# index has grown (every unit of every sample is in it, about 200 B each).
+INDEX_WARN_SHARE = 0.8
+
+
+def index_bytes(index: Dict[str, Any]) -> int:
+    """The body an index write sends, in bytes (as _request serializes it)."""
+    return len(json.dumps(json_safe(index), allow_nan=False).encode('utf-8'))
 
 
 def append_index_entry(entry: Dict[str, Any]) -> int:
@@ -362,7 +659,8 @@ _REFILL_TRIES = 8
 
 
 def fit_record_to_budget(record: Dict[str, Any], sidecars: Dict[str, Any],
-                        protected: Any = frozenset()
+                        protected: Any = frozenset(),
+                        current_blocks: Optional[List[Dict[str, Any]]] = None
                         ) -> Tuple[Dict[str, Any], Dict[str, Any], List[str], int]:
     """Attach as many sidecars as the transport limit allows.
 
@@ -385,10 +683,29 @@ def fit_record_to_budget(record: Dict[str, Any], sidecars: Dict[str, Any],
     plots are offered back afterwards, in the same order, each kept if it
     still fits.
 
+    A durability run's measurements (record.char_block) are stored in
+    characterization bins of their own (see "Characterization bins" above), so
+    they take none of the record's budget: all of them are kept, bar an
+    excluded bucket's. Only the record's own plot data is fitted, in the room
+    the list of those bins leaves it; body_bytes counts that list, with the
+    bins of `current_blocks` (those the stored record lists) the write will
+    carry forward (_carried).
+
     Returns (record, kept, dropped, body_bytes).
     """
+    sidecars, blocks = split_sidecars(sidecars)
+    in_blocks = {n: sc for plots in blocks.values() for n, sc in plots.items()
+                 if _plot_bucket_of(sc) not in SIDECAR_EXCLUDE_BUCKETS}
+    excluded_blocks = [n for plots in blocks.values() for n in plots if n not in in_blocks]
+    reserve = _blocks_reserve(in_blocks, len(blocks))
+    carried = _carried(record, {**sidecars, **in_blocks}, [
+        r for r in current_blocks or [] if isinstance(r, dict) and r.get('bin')])
+    if carried:
+        reserve += len(json.dumps(carried, ensure_ascii=False).encode()) + 2 * len(carried) + 32
+
     attach_sidecars(record, {})
-    base_bytes = len(json.dumps(record, ensure_ascii=False).encode())
+    record.pop(BLOCKS_KEY, None)            # listed again when written
+    base_bytes = len(json.dumps(record, ensure_ascii=False).encode()) + reserve
 
     excluded = {n for n, sc in sidecars.items()
                 if _plot_bucket_of(sc) in SIDECAR_EXCLUDE_BUCKETS}
@@ -402,7 +719,7 @@ def fit_record_to_budget(record: Dict[str, Any], sidecars: Dict[str, Any],
 
     def measure() -> int:
         attach_sidecars(record, kept)
-        return len(json.dumps(record, ensure_ascii=False).encode())
+        return len(json.dumps(record, ensure_ascii=False).encode()) + reserve
 
     body_bytes = measure()
     evicted = False
@@ -440,13 +757,29 @@ def fit_record_to_budget(record: Dict[str, Any], sidecars: Dict[str, Any],
                 kept.pop(name)
         body_bytes = measure()
 
+    own = kept
     if body_bytes > MAX_BODY_BYTES:
         record = strip_sidecars(
             record, f'record was {body_bytes:,} B, over the '
                     f'{MAX_BODY_BYTES:,} B transport limit')
-        body_bytes = len(json.dumps(record, ensure_ascii=False).encode())
+        body_bytes = len(json.dumps(record, ensure_ascii=False).encode()) + reserve
+        own = {}
 
-    return record, kept, dropped, body_bytes
+    if in_blocks:
+        # The record carries them; writing it moves them to their bins.
+        attach_sidecars(record, {**own, **in_blocks})
+        kept = {**kept, **in_blocks}
+    return record, kept, dropped + excluded_blocks, body_bytes
+
+
+def _blocks_reserve(in_blocks: Dict[str, Any], n_blocks: int) -> int:
+    """Room the list of characterization bins takes in a record: each plot's
+    name once, and each bin's own fields (an ID, a fingerprint), with room for
+    characterizations stored in parts."""
+    if not in_blocks:
+        return 0
+    names = sum(len(json.dumps(n, ensure_ascii=False).encode()) + 2 for n in in_blocks)
+    return names + 260 * (n_blocks + 4) + 64
 
 
 def _plot_bucket_of(sidecar: Dict[str, Any]) -> str:
@@ -463,16 +796,13 @@ def _prior_key(name: str, sidecar: Dict[str, Any],
                keys: Dict[str, Tuple[str, str]]) -> Tuple[str, str]:
     """The (analysis, step) a stored sidecar is displaced by.
 
-    Electrolyzer plots go by record.stored_plot_keys — declared step, current
-    bucket — exactly as merge_detail_record keys them, or a re-run would keep
-    sidecars whose metrics the merge had already displaced. Fuel-cell plots
-    keep the rule they have always had here.
+    Electrolyzer plots and durability measurements go by
+    record.stored_plot_keys — declared step, current bucket — exactly as
+    merge_detail_record keys them (record.stored_key), or a re-run would keep
+    sidecars whose metrics the merge had already displaced. Other fuel-cell
+    plots keep the rule they have always had here.
     """
-    from scripts.helpers.registry import family
-    key = keys.get(name)
-    if key is not None and family(key[0]) == 'elx':
-        return key
-    return _plot_bucket_of(sidecar), _plot_step_of(name)
+    return stored_key(name, (_plot_bucket_of(sidecar), _plot_step_of(name)), keys)
 
 
 def push_job_metrics(*,
@@ -509,7 +839,7 @@ def push_job_metrics(*,
                            'sidecars_kept': 0, 'sidecars_dropped': 0,
                            'sidecar_bytes_by_bucket': {},
                            'merged': False, 'sidecars_displaced': 0,
-                           'n_jobs': None}
+                           'n_jobs': None, 'index_bytes': None}
 
     # Comparison output is derived from runs already stored. Excluded here as
     # well as in record.py so the rule holds regardless of caller.
@@ -572,7 +902,10 @@ def push_job_metrics(*,
                     index, sample_name or '')
                 if existing_entry and existing_entry.get('bin_id'):
                     bin_id = existing_entry['bin_id']
-                    existing_record = fetch_detail_bin(bin_id)
+                    # Its own bin only: the bins of its characterizations
+                    # that stay are kept as they are, and a durability run
+                    # displaces the rest (see "Characterization bins").
+                    existing_record = fetch_detail_bin(bin_id, hydrate=False)
             except Exception as e:
                 # A lookup failure must not lose the run. Fall back to creating
                 # a new bin, which is the pre-merge behaviour.
@@ -592,11 +925,12 @@ def push_job_metrics(*,
         if existing_record:
             prior = decode_sidecars(existing_record)
             keys = stored_plot_keys(existing_record, prior)
-            touched = {(b, str((e.get('conditions') or {}).get('step') or ''))
-                       for b, plots in (record.get('metrics') or {}).items()
-                       for e in plots.values()}
+            # What the merge displaces (record.displaced_by): what this run
+            # covers and, for an FC Durability run, the measurements an
+            # earlier one filed.
+            gone = displaced_by(record)
             for name, sc in prior.items():
-                if _prior_key(name, sc, keys) not in touched:
+                if not gone(_prior_key(name, sc, keys)):
                     merged_sidecars.setdefault(name, sc)
 
         base = merge_detail_record(existing_record, record) if existing_record \
@@ -630,7 +964,8 @@ def push_job_metrics(*,
                 deaths.history_add(base, 'analysed', deaths.analysis_text(base), job_id=job_id,
                                    unkept=unkept or None)
         base, kept, dropped, body_bytes = fit_record_to_budget(
-            base, merged_sidecars, protected=incoming_names)
+            base, merged_sidecars, protected=incoming_names,
+            current_blocks=list((existing_record or {}).get(BLOCKS_KEY) or []))
 
         record = base
         out['body_bytes'] = body_bytes
@@ -646,7 +981,10 @@ def push_job_metrics(*,
         was_update = bool(bin_id)
         try:
             if bin_id:
-                update_detail_bin(bin_id, record)
+                # The characterization bins the stored record lists, as just
+                # read under this sample's lock.
+                update_detail_bin(bin_id, record, current_blocks=list(
+                    (existing_record or {}).get(BLOCKS_KEY) or []))
             else:
                 bin_id = create_detail_bin(
                     record, name=detail_bin_name(record, script_short))
@@ -677,12 +1015,10 @@ def push_job_metrics(*,
                     # entry carried over whose plots the record no longer
                     # files anywhere describes nothing: an electrolyzer unit
                     # under rules since replaced (per plot type, without its
-                    # cell), whose plots the merge re-filed. Units whose plots
-                    # are still there stay, as they always have.
-                    filed = touched_units(record)
-                    entry['Data'] = [u for u in entry.get('Data') or []
-                                     if (u.get('Analysis', ''), u.get('step', ''))
-                                     in filed]
+                    # cell), whose plots the merge re-filed; a durability
+                    # measurement a re-run displaced. Units whose plots are
+                    # still there stay, as they always have.
+                    keep_filed_units(entry, record)
                     # Likewise an electrolyzer entry's stand: a declared one
                     # is in the record, so one that is not was guessed from
                     # file extensions, and better_stand would keep it.
@@ -709,9 +1045,16 @@ def push_job_metrics(*,
                 entry_pos = (_position(current, existing_entry)
                              if existing_entry is not None else None)
                 out['n_runs'] = write_index_entry(current, entry, entry_pos)
+                out['index_bytes'] = index_bytes(current)
         except Exception as e:
             out['reason'] = _stranded('index write failed', e)
             return out
+        if out['index_bytes'] > INDEX_WARN_SHARE * MAX_BODY_BYTES:
+            # Every push and admin write sends the whole index, under the same
+            # transport limit as a record: past it, none can be written.
+            print(f"[jsonbin] the index is {out['index_bytes']:,} B, "
+                  f"{out['index_bytes'] / MAX_BODY_BYTES:.0%} of the {MAX_BODY_BYTES:,} B "
+                  f"transport limit", flush=True)
 
     out['pushed'] = True
     if out['sidecars_dropped']:

@@ -24,7 +24,7 @@ import math
 import os
 import re
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Set, Tuple
+from typing import Any, Callable, Dict, List, Optional, Set, Tuple
 
 from scripts.helpers import registry
 
@@ -622,6 +622,41 @@ def plot_conditions(plot_name: str,
 
 _STEP_UNSAFE = re.compile(r'[^a-z0-9_-]+')
 
+# FC Durability files every measurement of its characterizations (pol curve,
+# crossover, EIS, ECSA, break-in) under a step that says when it was taken and
+# which step of the protocol it was: 'bol-a4' before the first hold,
+# '150h-c40' after 150 hold hours ('20_84h-c22' after 20.84 h), and '-2', '-3'
+# after a name that would otherwise repeat (fc_durability_analysis.
+# measurement_steps). The part before the first '-' is its characterization:
+# the store keeps each characterization's plot data in a bin of its own
+# (split_sidecars), and a durability re-run replaces every one of them
+# (displaced_by).
+CHAR_STEP_RE = re.compile(r'^(bol|\d+(?:_\d+)?h)-([a-z]{1,2}\d+[a-z]?)(?:-(\d+))?$')
+
+
+def char_block(step: Any) -> str:
+    """The characterization a durability measurement's step names ('bol',
+    '150h'), or '' for any other step."""
+    m = CHAR_STEP_RE.match(str(step or ''))
+    return m.group(1) if m else ''
+
+
+def char_token(step: Any) -> str:
+    """The protocol step inside a durability measurement's step ('c40' of
+    '150h-c40'), or ''."""
+    m = CHAR_STEP_RE.match(str(step or ''))
+    return m.group(2) if m else ''
+
+
+_BARE_STEP_RE = re.compile(r'^([a-z]{1,2})0*(\d+)([a-z]?)$')
+
+
+def bare_step(step: Any) -> str:
+    """A plain step as a durability measurement's names it, the number without
+    leading zeros ('c3' for 'c03'); '' for one that is not a protocol step."""
+    m = _BARE_STEP_RE.match(str(step or '').lower())
+    return f'{m.group(1)}{int(m.group(2))}{m.group(3)}' if m else ''
+
 
 def normalise_step(value: Any) -> str:
     """A declared step as the record keeps it: lower case, and only letters,
@@ -1191,6 +1226,26 @@ def sidecar_step(plot_name: str, sidecar: Optional[Dict[str, Any]]) -> str:
     return str(plot_conditions(plot_name, sidecar).get('step') or '')
 
 
+def split_sidecars(sidecars: Dict[str, Any]) -> Tuple[Dict[str, Any], Dict[str, Dict[str, Any]]]:
+    """(the record's own sidecars, {characterization: its sidecars}).
+
+    A durability measurement's plot data goes with its characterization (the
+    block its declared step names, char_block); everything else stays in the
+    record. The transport stores each block in bins of its own (jsonbin,
+    "Characterization bins"), so a long test's characterizations are never
+    squeezed out of one record's transport budget.
+    """
+    own: Dict[str, Any] = {}
+    blocks: Dict[str, Dict[str, Any]] = {}
+    for name, sc in (sidecars or {}).items():
+        block = char_block(sidecar_step(name, sc if isinstance(sc, dict) else None))
+        if block:
+            blocks.setdefault(block, {})[name] = sc
+        else:
+            own[name] = sc
+    return own, blocks
+
+
 # ── Stored electrolyzer records ──
 #
 # Records written between commit 69fda5c (Aug 4) and this module's registry
@@ -1440,6 +1495,70 @@ def touched_units(record: Dict[str, Any]) -> Set[Tuple[str, str]]:
     return out
 
 
+DURABILITY_SCRIPT = 'FC Durability'
+# The durability row's field naming the kinds (buckets) whose Full Analysis
+# batch failed in its run: their earlier measurements are not displaced.
+FA_FAILED_KEY = 'Full Analysis failed'
+
+
+def _fa_failed(record: Dict[str, Any]) -> Set[str]:
+    rows = record.get('summary') or []
+    rows = rows if isinstance(rows, list) else [rows]
+    return {b.strip() for r in rows if isinstance(r, dict) and r.get('Analysis') == 'fc_durability'
+            for b in str(r.get(FA_FAILED_KEY) or '').split(',') if b.strip()}
+
+
+def displaced_by(incoming: Dict[str, Any]) -> Callable[[Tuple[str, str]], bool]:
+    """Whether merging `incoming` displaces a stored (analysis, step).
+
+    What it covers (touched_units), as always. A durability account -- an FC
+    Durability run, or a stored record holding a measurement of one (merged
+    with another) -- also displaces every measurement an earlier one filed:
+    their steps carry hold hours, which shift when a folder is skipped or the
+    order changes, and the newer account is the test's whole account. Bar a
+    kind whose Full Analysis batch failed in that run (FA_FAILED_KEY), whose
+    earlier measurements stay. And it displaces a Full Analysis of the same
+    files, filed under the bare step ('c22' where it files '150h-c22'), so a
+    measurement is never stored twice.
+    """
+    touched = touched_units(incoming)
+    bare = {(b, char_token(s)) for b, s in touched if char_block(s)}
+    rerun = incoming.get('script') == DURABILITY_SCRIPT or bool(bare)
+    spared = _fa_failed(incoming)
+
+    def gone(key: Tuple[str, str]) -> bool:
+        if key in touched or (rerun and bool(char_block(key[1])) and key[0] not in spared):
+            return True
+        # A Full Analysis names a step as its file does: 'c03' is 'c3' here.
+        return bool(bare) and not char_block(key[1]) and (key[0], bare_step(key[1])) in bare
+    return gone
+
+
+def keep_filed_units(entry: Dict[str, Any], record: Dict[str, Any]) -> Dict[str, Any]:
+    """An index entry kept to the units its record files, in place.
+
+    A merge can displace more of a record than merging two entries does
+    (displaced_by against merge_index_entry's exact matches): the entry
+    describes the record, so a unit whose plots the record no longer files is
+    dropped.
+    """
+    filed = touched_units(record)
+    entry['Data'] = [u for u in entry.get('Data') or []
+                     if (u.get('Analysis', ''), u.get('step', '')) in filed]
+    return entry
+
+
+def stored_key(name: str, stored: Tuple[str, str],
+               keys: Dict[str, Tuple[str, str]]) -> Tuple[str, str]:
+    """The (analysis, step) a stored plot is displaced by: electrolyzer plots
+    and durability measurements by their sidecars' declarations
+    (stored_plot_keys), every other fuel-cell plot as it always was."""
+    key = keys.get(name)
+    if key is not None and (registry.family(key[0]) == 'elx' or char_block(key[1])):
+        return key
+    return stored
+
+
 def _annotate_summary_rows(record: Dict[str, Any]) -> List[Dict[str, Any]]:
     """Tag each summary row with the (Analysis, step) it belongs to.
 
@@ -1523,17 +1642,15 @@ def merge_detail_record(existing: Optional[Dict[str, Any]],
         return merged
 
     existing = normalise_electrolyzer(existing)
-    touched = touched_units(incoming)
+    gone = displaced_by(incoming)
     merged = json.loads(json.dumps(existing))
     old_sc = decode_sidecars(existing)
     keys = stored_plot_keys(existing, old_sc)
 
     def displaced(name: str, stored: Tuple[str, str]) -> bool:
-        # Electrolyzer plots by their key; fuel-cell ones exactly as before.
-        key = keys.get(name)
-        if key is None or registry.family(key[0]) != 'elx':
-            key = stored
-        return key in touched
+        # Electrolyzer plots and durability measurements by their key;
+        # fuel-cell ones exactly as before.
+        return gone(stored_key(name, stored, keys))
 
     # ── metrics ──
     old_metrics = merged.get('metrics') or {}
@@ -1549,7 +1666,7 @@ def merge_detail_record(existing: Optional[Dict[str, Any]],
 
     # ── summary ──
     surviving_rows = [a['row'] for a in _annotate_summary_rows(existing)
-                      if (a['_bucket'], a['_step']) not in touched]
+                      if not gone((a['_bucket'], a['_step']))]
     merged['summary'] = surviving_rows + list(incoming.get('summary') or [])
     if not merged['summary']:
         merged.pop('summary', None)

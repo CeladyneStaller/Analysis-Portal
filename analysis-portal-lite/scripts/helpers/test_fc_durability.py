@@ -15,6 +15,7 @@ synthetic CVs, GEIS sweeps and stepped pol curves with known answers.
 
 Run on its own:  PYTHONPATH=. python scripts/helpers/test_fc_durability.py
 """
+import collections
 import io
 import json
 import os
@@ -494,8 +495,12 @@ check('left-out names cleaned: control characters dropped, non-names and read fo
 out2 = tmp / 'out_noimg'
 with contextlib.redirect_stdout(io.StringIO()):
     run(str(tmp / 'scribner'), str(out2), {'image_format': 'none'})
-check('no images: workbook only', sorted(p.name for p in out2.rglob('*') if p.is_file()),
-      ['fc_durability.xlsx'])
+# No images, so no plot data either: the workbooks, and the data files Full
+# Analysis writes beside its plots for the measurements.
+check('no images: the workbooks and Full Analysis\'s data files, no image or plot data',
+      sorted(str(p.relative_to(out2)) for p in out2.rglob('*') if p.is_file()),
+      ['activation/activation_data.xlsx', 'eis/eis_batch_summary.csv', 'fc_durability.xlsx',
+       'fuelcell_summary.xlsx'])
 
 try:
     with contextlib.redirect_stdout(io.StringIO()):
@@ -1764,6 +1769,12 @@ class Store:
             else:
                 self.index = copy(body)
             return {'record': body}
+        if method == 'DELETE':
+            bid = next((b for b in self.bins if url.endswith(f'/{b}')), None)
+            if bid is None:
+                raise RuntimeError(f'JSONBin HTTP 404 on DELETE {url}')
+            del self.bins[bid]
+            return {}
         raise AssertionError(method)
 
 
@@ -1819,23 +1830,44 @@ push = j1.get('metrics_push') or {}
 check('first push: stored as a new sample', (j1['status'], push.get('pushed'), push.get('merged')),
       ('complete', True, False))
 outs = j1['output_files']
-check('every output named {sample}-FCDurability-..., none twice',
-      (all(o.startswith(f'{SAMPLE}-FCDurability-') for o in outs), len(set(outs)) == len(outs),
-       len(outs)), (True, True, 11))
+check('every output named {sample}-FCDurability-..., none twice: the durability\'s own and Full '
+      'Analysis\'s workbook at the top, each kind of measurement in its folder',
+      (all(Path(o).name.startswith(f'{SAMPLE}-FCDurability-') for o in outs), len(set(outs)) == len(outs),
+       len([o for o in outs if '/' not in o]), sorted({o.split('/')[0] for o in outs if '/' in o})),
+      (True, True, 12, ['crossover', 'ecsa', 'eis', 'polcurve']))
+
+
+def fcdur_unit(entry):
+    return next((u for u in entry.get('Data') or [] if u['Analysis'] == 'fc_durability'), {})
+
+
+# The measurements of the run cut at 8 h, each filed by when it was taken.
+EARLY_UNITS = sorted([('fc_durability', ''), ('crossover', 'bol-a1'), ('crossover', 'bol-a2'),
+                      ('crossover', 'bol-a3'), ('crossover', '2h-c2'), ('crossover', '4h-c7'),
+                      ('crossover', '6h-c9'), ('crossover', '8h-c11'), ('ecsa', 'bol-a4'),
+                      ('ecsa', '2h-c3'), ('eis', 'bol-a5'), ('eis', '2h-c4'), ('polcurve', 'bol-a6'),
+                      ('polcurve', '2h-c5')])
+FULL_UNITS = sorted(EARLY_UNITS + [('crossover', '10h-c13'), ('crossover', '10h-c14'),
+                                   ('crossover', '12h-c16'), ('crossover', '12h-c17'),
+                                   ('ecsa', '12h-c18'), ('eis', '12h-c19'), ('polcurve', '12h-c20')])
 entry = store.index['runs'][0]
 row1 = j1['script_result']['summary'][0]
-check('index: one step-less fc_durability unit',
-      [(u['Analysis'], u['step']) for u in entry['Data']], [('fc_durability', '')])
-check('... with the summary row\'s values', entry['Data'][0].get('key_values'), indexed(row1))
+check('index: one step-less fc_durability unit, and one unit per measurement by when it was taken',
+      sorted((u['Analysis'], u['step']) for u in entry['Data']), EARLY_UNITS)
+check('... with the summary row\'s values', fcdur_unit(entry).get('key_values'), indexed(row1))
 check('... and no Hours to death while alive',
-      ('Hours to death' in entry['Data'][0].get('key_values', {}), row1['Verdict']),
+      ('Hours to death' in fcdur_unit(entry).get('key_values', {}), row1['Verdict']),
       (False, 'alive'))
 check('... stand as declared, run date from the name', (entry.get('stand'), entry.get('run_date')),
       ('FCTS 2', '2026-06-01'))
-rec = store.bins[entry['bin_id']]
-check('record: all ten plots in one bucket', {b: len(p) for b, p in rec['metrics'].items()},
-      {'fc_durability': 10})
-check('... one summary row', len(rec.get('summary') or []), 1)
+rec = jsonbin.fetch_detail_bin(entry['bin_id'])
+# Each measurement's plot; the overlays are output files only.
+check('record: the ten durability plots in their bucket, each measurement\'s in its own, no overlay',
+      {b: len(p) for b, p in rec['metrics'].items()},
+      {'fc_durability': 10, 'crossover': 7, 'ecsa': 2, 'eis': 2, 'polcurve': 2})
+check('... one durability summary row, and one per measurement',
+      sorted(collections.Counter(r.get('Analysis') for r in rec.get('summary') or []).items()),
+      [('crossover', 7), ('ecsa', 2), ('eis', 2), ('fc_durability', 1), ('polcurve', 2)])
 
 j2 = submit('job-2', xd_dir, params)
 push = j2.get('metrics_push') or {}
@@ -1844,20 +1876,24 @@ check('re-push: merged into the same sample', (push.get('pushed'), push.get('mer
       (True, True, entry['bin_id'], 1))
 entry = store.index['runs'][0]
 row2 = j2['script_result']['summary'][0]
-check('... still one unit, now with the dead run\'s values',
-      [(u['Analysis'], u['step'], u.get('key_values')) for u in entry['Data']],
-      [('fc_durability', '', indexed(row2))])
-check('... Hours to death 12 h', entry['Data'][0].get('key_values', {}).get('Hours to death'), 12.0)
-rec = store.bins[entry['bin_id']]
-check('... one summary row, the new one, after two pushes',
-      [(r.get('Label'), r.get('Verdict')) for r in rec.get('summary') or []], [('fcdur', 'dead')])
-check('... ten plots, replaced rather than added', {b: len(p) for b, p in rec['metrics'].items()},
-      {'fc_durability': 10})
+check('... still one durability unit, now with the dead run\'s values, and the whole run\'s measurements',
+      (sorted((u['Analysis'], u['step']) for u in entry['Data']), fcdur_unit(entry).get('key_values')),
+      (FULL_UNITS, indexed(row2)))
+check('... Hours to death 12 h', fcdur_unit(entry).get('key_values', {}).get('Hours to death'), 12.0)
+rec = jsonbin.fetch_detail_bin(entry['bin_id'])
+check('... one durability summary row, the new one, after two pushes; one per measurement',
+      ([(r.get('Label'), r.get('Verdict')) for r in rec.get('summary') or []
+        if r.get('Analysis') == 'fc_durability'],
+       len(rec.get('summary') or []), len({r.get('Label') for r in rec.get('summary') or []})),
+      ([('fcdur', 'dead')], 21, 21))
+check('... ten plots, replaced rather than added; each measurement\'s once',
+      {b: len(p) for b, p in rec['metrics'].items()},
+      {'fc_durability': 10, 'crossover': 11, 'ecsa': 3, 'eis': 3, 'polcurve': 3})
 check('... both jobs recorded, n_jobs 2', ([j['job_id'] for j in rec.get('jobs') or []],
                                           entry.get('n_jobs')), (['job-1', 'job-2'], 2))
 check('... every sidecar kept, within the body limit',
       (push.get('sidecars_kept'), push.get('sidecars_dropped'),
-       push.get('body_bytes', 1e9) < jsonbin.MAX_BODY_BYTES), (10, 0, True))
+       push.get('body_bytes', 1e9) < jsonbin.MAX_BODY_BYTES), (30, 0, True))
 
 # Re-analysed with a 900 mA/cm² threshold the sample is alive again, pushed
 # on the form's default, Keep stored stand: nothing of the dead verdict may
@@ -1867,9 +1903,10 @@ entry = store.index['runs'][0]
 rec = store.bins[entry['bin_id']]
 row3 = j3['script_result']['summary'][0]
 check('dead back to alive: Hours to death gone from the index and the record',
-      ([(u['Analysis'], u.get('key_values')) for u in entry['Data']],
-       [r.get('Verdict') for r in rec.get('summary') or []]),
-      ([('fc_durability', indexed(row3))], ['alive']))
+      ([(u['Analysis'], u.get('key_values')) for u in entry['Data'] if u['Analysis'] == 'fc_durability'],
+       [r.get('Verdict') for r in rec.get('summary') or [] if r.get('Analysis') == 'fc_durability'],
+       any('Hours to death' in (u.get('key_values') or {}) for u in entry['Data'])),
+      ([('fc_durability', indexed(row3))], ['alive'], False))
 check('... "Keep stored stand" keeps it, in both', (entry.get('stand'), rec.get('stand')),
       ('FCTS 2', 'FCTS 2'))
 # A stand chosen on a re-push replaces the stored one (V5), across families.
@@ -2031,10 +2068,12 @@ j5 = submit('job-5', xd_dir, dict(params, sample_name=FCD, xover_threshold='900'
 entry = next(e for e in store.index['runs'] if e['sample_name'] == FCD)
 rec = store.bins[entry['bin_id']]
 check('"fcdur" in the sample name: one durability row after re-analysis, the other kept',
-      ([(r['Analysis'], r.get('Verdict')) for r in rec.get('summary') or []],
+      ([(r['Analysis'], r.get('Verdict')) for r in rec.get('summary') or []
+        if r['Analysis'] == 'fc_durability' or r.get('Label') == 'polcurve_c03'],
+       len(rec.get('summary') or []),
        sorted((u['Analysis'], u['step']) for u in entry['Data']),
        next((u for u in entry['Data'] if u['Analysis'] == 'fc_durability'), {}).get('key_values')),
-      ([('polcurve', None), ('fc_durability', 'alive')], [('fc_durability', ''), ('polcurve', 'c03')],
+      ([('polcurve', None), ('fc_durability', 'alive')], 22, sorted(FULL_UNITS + [('polcurve', 'c03')]),
        indexed(j5['script_result']['summary'][0])))
 
 # A stored line past 400 points reaches the browser thinned to bucket extremes,
@@ -4024,16 +4063,17 @@ submit('job-fcd2', fd, {'sample_name': SYN2, 'image_format': 'png', 'stand': 'Sc
 submit('job-steady', slow, {'sample_name': STEADY, 'image_format': 'png', 'stand': 'Scribner 1'})
 keys = {s: next(e['bin_id'] for e in store.index['runs'] if e['sample_name'] == s)
         for s in (SYN, SYN2, STEADY)}
-kv_of = lambda s: next(e for e in store.index['runs'] if e['sample_name'] == s)['Data'][0]['key_values']
+kv_of = lambda s: fcdur_unit(next(e for e in store.index['runs'] if e['sample_name'] == s))['key_values']
 check('stored: RH cycles tested and to death in the index beside the hours; none for a steady RH',
       ({k: v for k, v in kv_of(SYN).items() if k.startswith(('Hours', 'RH'))},
        sorted(k for k in kv_of(STEADY) if k.startswith('RH'))),
       ({'Hours tested': 5.5, 'Hours to death': 5.5, 'RH cycles tested': 264, 'RH cycles to death': 264},
        []))
 push_f = jf.get('metrics_push') or {}
-check('... all eleven plots, the RH cycles map among them, every sidecar kept',
+check('... all eleven plots, the RH cycles map among them, every sidecar kept; each measurement\'s too',
       ({b: len(p) for b, p in store.bins[keys[SYN]]['metrics'].items()}, push_f.get('sidecars_kept'),
-       push_f.get('sidecars_dropped')), ({'fc_durability': 11}, 11, 0))
+       push_f.get('sidecars_dropped')),
+      ({'fc_durability': 11, 'crossover': 3, 'ecsa': 1, 'eis': 1, 'polcurve': 2}, 18, 0))
 ask_c = {'analysis': 'fc_durability', 'step': '', 'plot_type': 'fcdur_rh_cycles', 'full': True}
 with contextlib.redirect_stdout(io.StringIO()):
     got = viewstore.plot_series_batch([dict(ask_c, key=keys[SYN]), dict(ask_c, key=keys[STEADY])])
@@ -5137,6 +5177,526 @@ check('dead without a later death: the Summary says none; the readout counts 0, 
       (sum_d.get('Later OCV deaths', 'no row'), sum_d['OCV death rule met again after the death at (h)'],
        vals_d.get('Later OCV deaths'), 'First later OCV death' in vals_d),
       (0, 'none', 0.0, False))
+
+# ── 13. Every measurement as Full Analysis reports it ───────────────
+# Beside the durability results, the characterization files go through Full
+# Analysis's own batches: each measurement's plot, plot data and summary row,
+# filed by when it was taken, and each kind's overlay and data files, with
+# Full Analysis's workbook.
+print('13. every measurement as Full Analysis reports it')
+from types import SimpleNamespace as _NS
+with contextlib.redirect_stdout(io.StringIO()):
+    import scripts.fuelcell_analysis as FA
+    from scripts.fc_durability_analysis import (
+        measurement_steps, measurement_labels, set_scan_rate, ecsa_batch_rates, analyze_measurements,
+        FULL_ANALYSIS, FULL_ANALYSIS_WORKBOOK, ECSA_NOMINAL_RATE, _batch_reasons)
+    from scripts.helpers.record import CHAR_STEP_RE, char_block, plot_conditions, touched_units
+
+tl13 = build_timeline(str(xd_dir))
+meas = [f for f in tl13.files if f.role in FULL_ANALYSIS]
+steps13 = measurement_steps(meas)
+check('steps: BOL before the first hold, then the hold hours before each measurement',
+      {f.step: steps13[f.path] for f in meas},
+      {'a1': 'bol-a1', 'a2': 'bol-a2', 'a3': 'bol-a3', 'a4': 'bol-a4', 'a5': 'bol-a5', 'a6': 'bol-a6',
+       'c2': '2h-c2', 'c3': '2h-c3', 'c4': '2h-c4', 'c5': '2h-c5', 'c7': '4h-c7', 'c9': '6h-c9',
+       'c11': '8h-c11', 'c13': '10h-c13', 'c14': '10h-c14', 'c16': '12h-c16', 'c17': '12h-c17',
+       'c18': '12h-c18', 'c19': '12h-c19', 'c20': '12h-c20'})
+fk = lambda path, iv, H, st, name='x.csv': _NS(path=path, interval=iv, H_start_h=H, step=st, name=name,
+                                               role='polcurve', source='csv')
+odd = [fk('p1', 0, 0.0, 'B3'), fk('p2', 0, 0.0, 'b3'), fk('p3', 0, 0.0, 'b3'), fk('p4', 3, 20.84, 'c22'),
+       fk('p5', 3, 20.835, 'c23'), fk('p6', 1, 0.5, 'ab12c'), fk('p7', 5, 150.0, 'c40')]
+st_odd = measurement_steps(odd)
+check('... a step met again under the same hours numbered on; hours to two decimals, written as a '
+      'step writes them; every one a measurement step to the store',
+      ([st_odd[f.path] for f in odd], all(CHAR_STEP_RE.match(v) for v in st_odd.values())),
+      (['bol-b3', 'bol-b3-2', 'bol-b3-3', '20_84h-c22', f"{'20_84h' if f'{20.835:.2f}' == '20.84' else '20_83h'}-c23",
+        '0_5h-ab12c', '150h-c40'], True))
+lab13 = measurement_labels(meas, steps13)
+check('labels: the file\'s step, then when it was taken, then the rest of its name',
+      [lab13[f.path] for f in meas if f.step in ('a6', 'c14', 'c20')],
+      ['a6_bol_S_PolarizationCurve_80.3Cell-95RH_0.2WH2-0.2WA', 'c14_10h_S_H2X_80.3Cell-100RH_0.4WH2-0.4WN2',
+       'c20_12h_S_PolarizationCurve_80.3Cell-95RH_0.2WH2-0.2WA'])
+# A Full Analysis of the same files labels each by its name: neither label is
+# found in the other's plot name, so each row stays with its own plot.
+kind = {f.path: FULL_ANALYSIS[f.role] for f in meas}
+ours = [f'{kind[f.path]}_{lab13[f.path]}' for f in meas]
+theirs = [f'{kind[f.path]}_{Path(f.name).stem}' for f in meas]
+check('... no Full Analysis label of these files inside a measurement\'s plot name, nor the other way',
+      ([(Path(f.name).stem, o) for f in meas for o in ours if Path(f.name).stem in o],
+       [(lab13[f.path], t) for f in meas for t in theirs if lab13[f.path] in t]), ([], []))
+long_ = 'b7_' + 'Very-Long-Sample-Name_' * 4
+twins = [fk('q1', 0, 0.0, 'b7', name=f'{long_}EIS_80Cell-100RH.csv'),
+         fk('q2', 0, 0.0, 'b7', name=f'{long_}EIS_80Cell-100RH copy.csv'),
+         fk('q3', 0, 0.0, 'b8', name='b8_my file\\x.csv')]
+lab_t = measurement_labels(twins, measurement_steps(twins))
+check('... written as a file name writes them, and told apart within the first 80 characters',
+      (len({v[:80] for v in lab_t.values()}), lab_t['q3'], any(c in v for v in lab_t.values() for c in ' /\\')),
+      (3, 'b8_bol_my_file_x', False))
+check('set scan rate: the nearest common setting within 3%, else the log\'s to two figures; '
+      'none logged, Full Analysis\'s 50 mV/s',
+      [set_scan_rate(x) for x in (50.0321, 48.6, 40.0, 19.5, 25.6, 99.4, 33.3, 3.1, float('nan'), None, 0, -5,
+                                  'fast')],
+      [0.05, 0.05, 0.04, 0.02, 0.025, 0.1, 0.033, 0.0031] + [ECSA_NOMINAL_RATE] * 5)
+
+out13 = tmp / 'out_measured'
+res13 = quiet(run, str(xd_dir), str(out13), {'image_format': 'png'})
+files13 = sorted(str(p_.relative_to(out13)) for p_ in out13.rglob('*') if p_.is_file()
+                 and '_plot_data' not in p_.parts)
+by_dir = collections.Counter(Path(f_).parts[0] if len(Path(f_).parts) > 1 else '.' for f_ in files13)
+check('run(): every measurement, and Full Analysis\'s outputs for each kind beside the durability\'s own',
+      (res13['measurements'], dict(by_dir), FULL_ANALYSIS_WORKBOOK in files13),
+      (20, {'.': 12, 'crossover': 12, 'ecsa': 5, 'eis': 5, 'polcurve': 6}, True))
+per_file_stems = {f'{kind[f.path]}_{lab13[f.path]}' for f in meas}
+check('... each kind\'s overlay and data files, as Full Analysis writes them',
+      sorted(f_ for f_ in files13 if '/' in f_ and Path(f_).stem not in per_file_stems),
+      ['crossover/crossover_batch_data.xlsx', 'ecsa/ecsa_batch_overlay.png', 'ecsa/ecsa_batch_summary.csv',
+       'eis/eis_batch_overlay.png', 'eis/eis_batch_summary.csv', 'polcurve/polcurve_batch_data.xlsx',
+       'polcurve/polcurve_batch_overlay.png', 'polcurve/polcurve_batch_summary.csv'])
+decl = {}
+for sc_path in out13.rglob('_plot_data/*.json'):
+    if sc_path.parent.parent == out13:
+        continue
+    sc_ = json.loads(sc_path.read_text())
+    decl[sc_path.stem] = plot_conditions(sc_path.stem, sc_).get('step') or ''
+check('... each measurement\'s plot declares its step; no overlay\'s plot data kept, nor any OCV step\'s',
+      (sorted(decl) == sorted(per_file_stems), sorted(decl.values()) == sorted(steps13.values()),
+       any('ocv' in n.lower() for n in decl)),
+      (True, True, False))
+rows13 = [r for r in res13['summary'] if r.get('Analysis') != 'fc_durability']
+check('... one summary row per measurement, labelled as its plot, none with a step of its own',
+      (sorted(r['Label'] for r in rows13) == sorted(lab13.values()), any('step' in r for r in rows13)),
+      (True, False))
+import openpyxl as _ox
+wb13 = _ox.load_workbook(out13 / FULL_ANALYSIS_WORKBOOK, read_only=True)
+sheets13 = wb13.sheetnames
+wb13.close()
+check('... and Full Analysis\'s workbook of them, a summary and the data of each kind',
+      [s_ for s_ in sheets13 if s_.endswith((' Summary', ' Data'))][:7],
+      ['ECSA Summary', 'ECSA Data', 'EIS Summary', 'EIS Data', 'Crossover Summary', 'Crossover Data',
+       'Pol Curve Summary'])
+# The numbers are Full Analysis's own: a pol curve's row as its batch gives it.
+pf = next(f for f in meas if f.step == 'c20')
+ref_pc = quiet(FA.run_polcurve_batch, [(pf.path, lab13[pf.path])], 5.0, str(tmp / 'ref_pc'), 1,
+               image_ext=None)
+ref_row = FA._build_summary({'results': {'polcurve': ref_pc}})[0]
+check('... its values Full Analysis\'s own', next(r for r in rows13 if r['Label'] == lab13[pf.path]), ref_row)
+# ECSA at the 40 mV/s the log shows, where Full Analysis assumes 50.
+ef = next(f for f in meas if f.step == 'a4')
+at = lambda rate: quiet(FA.run_ecsa_batch, [(ef.path, 'x')], 5.0, 0.4, str(tmp / f'ref_ecsa_{rate}'), 1,
+                        image_ext=None, scan_rate=rate)[0]['average_RF']
+rf13 = next(r for r in rows13 if r['Label'] == lab13[ef.path])['average_RF']
+check('ECSA read at the rate the log was set to (40 mV/s), not the 50 Full Analysis assumes',
+      (round(rf13, 6) == round(at(0.040), 6), round(rf13 / at(0.050), 3)), (True, 1.25))
+
+# Two ECSA settings in one run: a batch for each, each read at its own, the
+# batch files named apart.
+mixed = tmp / 'xd_mixed'
+shutil.copytree(xd_dir, mixed)
+next(mixed.glob('c18_*ECSA*.csv')).unlink()
+ec(mixed, 'c18', 250.0, rate=0.020)
+out_mx = tmp / 'out_mixed'
+res_mx = quiet(run, str(mixed), str(out_mx), {'image_format': 'png'})
+ecsa_files = sorted(p_.name for p_ in (out_mx / 'ecsa').iterdir() if p_.is_file())
+c18 = next(r for r in res_mx['summary'] if r.get('Label', '').startswith('c18_12h'))
+ef18 = next(f for f in build_timeline(str(mixed)).files if f.step == 'c18')
+ref18 = quiet(FA.run_ecsa_batch, [(ef18.path, 'x')], 5.0, 0.4, str(tmp / 'ref_ecsa_20'), 1, image_ext=None,
+              scan_rate=0.020)[0]['average_RF']
+check('two ECSA settings: a batch each, its files named by its rate, each read at its own',
+      ([n for n in ecsa_files if 'batch' in n], len([n for n in ecsa_files if 'batch' not in n]),
+       round(c18['average_RF'], 6) == round(ref18, 6)),
+      (['ecsa_batch_overlay_20mVs.png', 'ecsa_batch_overlay_40mVs.png', 'ecsa_batch_summary_20mVs.csv',
+        'ecsa_batch_summary_40mVs.csv'], 3, True))
+lab_mx = measurement_labels(*(lambda fs: (fs, measurement_steps(fs)))(
+    [f for f in build_timeline(str(mixed)).files if f.role in FULL_ANALYSIS]))
+ecsa_lab = sorted(v for v in lab_mx.values() if '_ECSA_' in v)
+check('... each measurement\'s plot and its plot data as its own',
+      (sorted(p_.stem for p_ in (out_mx / 'ecsa' / '_plot_data').iterdir()),
+       sorted(n for n in ecsa_files if 'batch' not in n)),
+      ([f'ecsa_{v}' for v in ecsa_lab], [f'ecsa_{v}.png' for v in ecsa_lab]))
+
+# A kind Full Analysis cannot run, and files it gives nothing for: said so,
+# by when and which, in the run's notes, and the rest go on. A file already in
+# the output is never written over.
+_eis, _pol = FA.run_eis_batch, FA.run_polcurve_batch
+
+
+def _boom(*a, **k):
+    raise RuntimeError('boom')
+
+
+def _first_only(files, *a, **k):
+    return _pol(files[:1], *a, **k)
+
+
+out_f13 = tmp / 'out_fail13'
+(out_f13 / 'crossover').mkdir(parents=True)
+(out_f13 / 'crossover' / 'crossover_batch_data.xlsx').write_bytes(b'already here')
+try:
+    FA.run_eis_batch, FA.run_polcurve_batch = _boom, _first_only
+    res_f13 = quiet(run, str(xd_dir), str(out_f13), {'image_format': 'none'})
+finally:
+    FA.run_eis_batch, FA.run_polcurve_batch = _eis, _pol
+check('a kind that fails and files it gives nothing for, each said in the run\'s notes, the rest analysed',
+      ([n for n in res_f13['notes'] if 'Full Analysis' in n],
+       sorted(collections.Counter(r['Analysis'] for r in res_f13['summary']
+                                  if r['Analysis'] != 'fc_durability').items())),
+      (['BOL: a5 (EIS), 2 h: c4 (EIS), 12 h: c19 (EIS): Full Analysis could not analyze them: '
+        'RuntimeError: boom',
+        'Full Analysis output crossover/crossover_batch_data.xlsx is named as another; left out',
+        '2 h: c5 (Polarization curve): Full Analysis gave no result for it',
+        '12 h: c20 (Polarization curve): Full Analysis gave no result for it',
+        'EIS: none stored from this analysis, so any stored by an earlier one are kept '
+        '(Full Analysis failed: eis)'],
+       [('crossover', 11), ('ecsa', 3), ('polcurve', 1)]))
+check('... the kind whose batch failed named in the durability row, for the store to keep its earlier '
+      'measurements; none of its outputs kept',
+      (res_f13['summary'][0].get('Full Analysis failed'), (out_f13 / 'eis').exists()), ('eis', False))
+check('... the file already there left as it was',
+      (out_f13 / 'crossover' / 'crossover_batch_data.xlsx').read_bytes(), b'already here')
+# Each batch is given the run's area and loading.
+cs_odd = dc_replace(CharSettings(), geo_area=2.5, loading=0.2)
+m_odd = quiet(analyze_measurements, tl13, analyze_characterizations(tl13, cs_odd), cs_odd,
+              str(tmp / 'out_odd13'), None)
+pc_odd = quiet(FA.run_polcurve_batch, [(pf.path, lab13[pf.path])], 2.5, str(tmp / 'ref_pc_odd'), 1,
+               image_ext=None)
+ec_odd = quiet(FA.run_ecsa_batch, [(ef.path, lab13[ef.path])], 2.5, 0.2, str(tmp / 'ref_ec_odd'), 1,
+               image_ext=None, scan_rate=0.040)
+check('... each batch given the run\'s area and loading',
+      ([r for r in m_odd.rows if r['Label'] in (lab13[pf.path], lab13[ef.path])],),
+      ([FA._build_summary({'results': {'polcurve': pc_odd}})[0], FA._build_summary({'results': {'ecsa': ec_odd}})[0]],))
+# A break-in, its plot named after a label Full Analysis cuts at 80
+# characters: filed under its step all the same, its result found.
+brk = tmp / 'breakin_long'
+write_pol(brk / ('b1_' + 'Long-Sample-Name-For-A-Break-In_' * 3 + 'Breakin_80.3Cell-100RH_0.2WH2-0.2WA.csv'),
+          7200, 60)
+tl_b = build_timeline(str(brk))
+m_b = quiet(analyze_measurements, tl_b, None, CharSettings(), str(tmp / 'out_breakin_long'), 'png')
+sc_b = [json.loads(p_.read_text()) for p_ in (tmp / 'out_breakin_long' / 'activation' / '_plot_data').glob('*.json')]
+check('a break-in whose label is cut at 80 characters: its plot filed under its step, nothing said missing',
+      (len(next(iter(m_b.labels.values()))) > 80,
+       sorted(((sc_.get('metadata') or {}).get('conditions') or {}).get('step') for sc_ in sc_b), m_b.notes),
+      (True, ['bol-b1'], []))
+
+# A measurement whose plot cannot be drawn: no row stored without its plot,
+# said so with the batch's reason; its values in the workbook.
+import scripts.polcurve_analysis as _PCA
+_plot_pc = _PCA.plot_polcurve
+
+
+def _plot_fails_c20(r, save_path=None):
+    if '_c20_' in str(save_path):
+        raise RuntimeError('boom-plot')
+    return _plot_pc(r, save_path=save_path)
+
+
+try:
+    _PCA.plot_polcurve = _plot_fails_c20
+    m_np = quiet(analyze_measurements, tl13, analyze_characterizations(tl13), CharSettings(),
+                 str(tmp / 'out_noplot13'), 'png')
+finally:
+    _PCA.plot_polcurve = _plot_pc
+wb_np = _ox.load_workbook(tmp / 'out_noplot13' / FULL_ANALYSIS_WORKBOOK, read_only=True)
+np_text = ' '.join(str(c) for row_ in wb_np['Pol Curve Summary'].iter_rows(values_only=True) for c in row_ if c)
+wb_np.close()
+check('a measurement whose plot cannot be drawn: no row stored for it, said why, its values in the workbook',
+      ([r['Label'] for r in m_np.rows if r['Analysis'] == 'polcurve'],
+       [n for n in m_np.notes if 'draw' in n], lab13[pf.path] in np_text),
+      ([lab13[f.path] for f in meas if f.role == 'polcurve' and f.step != 'c20'],
+       ['12 h: c20 (Polarization curve): Full Analysis could not draw its plot, so it is not stored; '
+        f'its values are in {FULL_ANALYSIS_WORKBOOK} (boom-plot)'], True))
+# A file Full Analysis gives nothing for: why, as its batch says.
+short = tmp / 'breakin_short'
+write_pol(short / 'b1_S_Breakin_80.3Cell-100RH_0.2WH2-0.2WA.csv', 1200, 60)
+m_sh = quiet(analyze_measurements, build_timeline(str(short)), None, CharSettings(), str(tmp / 'out_short'),
+             'png')
+check('... and one it gives nothing for, said why as its batch does; the only one of its kind, so the '
+      'store keeps any an earlier analysis filed',
+      ([(n.split(' (', 1)[0], n.endswith(' min (minimum 50 min))')) for n in m_sh.notes], m_sh.failed),
+      ([('BOL: b1', True),
+        ('Break-in: none stored from this analysis, so any stored by an earlier one are kept', False)],
+       {'activation'}))
+check('a batch log\'s reason for a file, an activation batch\'s plot failing included',
+      _batch_reasons('\n  [1/2] lab-a\n    Plot failed: boom-a\n  [2/2] lab-b\n         ERROR: bad b\n'
+                     '    ERROR: later\n'),
+      {'lab-a': 'boom-a', 'lab-b': 'bad b'})
+# Station CSVs and a .fcd in one run: a batch for each, by its own preset,
+# each batch's files named apart, every measurement read.
+mixsrc = tmp / 'xd_mixsrc'
+shutil.copytree(xd_dir, mixsrc)
+_c7 = next(mixsrc.glob('c7_*H2X*.csv'))
+csv_to_fcd(_c7, mixsrc / 'c7_CV-2mVs_0o12to0o8V_80C-100RH_0o4H2-0o4N2_0kPa.fcd')
+_c7.unlink()
+tl_ms = build_timeline(str(mixsrc))
+m_ms = quiet(analyze_measurements, tl_ms, analyze_characterizations(tl_ms), CharSettings(),
+             str(tmp / 'out_mixsrc'), 'png')
+xo_rows = {r['Label'].split('_')[0]: r for r in m_ms.rows if r['Analysis'] == 'crossover'}
+csv_c7 = next(r for r in rows13 if r['Analysis'] == 'crossover' and r['Label'].startswith('c7_'))
+check('a .fcd beside station CSVs: a batch each, by its own preset, their batch files named apart, the '
+      '.fcd read as its CSV was',
+      (sorted(n.name for n in (tmp / 'out_mixsrc' / 'crossover').iterdir() if 'batch' in n.name),
+       len(xo_rows), round(abs(xo_rows['c7']['j_xover_mA_cm2'] - csv_c7['j_xover_mA_cm2']), 6), m_ms.notes),
+      (['crossover_batch_data_csv.xlsx', 'crossover_batch_data_fcd.xlsx'], 11, 0.0, []))
+check('ECSA files set alike read in one batch, a log\'s wobble about the setting or not; a rate not logged '
+      'read at 50 mV/s',
+      ecsa_batch_rates({'a': 39.4, 'b': 40.6, 'c': 50.02, 'd': 48.6, 'e': float('nan'), 'f': 20.1, 'g': None,
+                        'h': 33.0, 'i': 34.5}),
+      {'a': 0.04, 'b': 0.04, 'c': 0.05, 'd': 0.05, 'e': 0.05, 'f': 0.02, 'g': 0.05, 'h': 0.034, 'i': 0.034})
+check('... rates logged 48, 50 and 52 mV/s, each within 5 % of the next: one setting, one batch at 50 mV/s',
+      ecsa_batch_rates({'x': 52.0, 'y': 48.0, 'z': 50.0}), {'x': 0.05, 'y': 0.05, 'z': 0.05})
+
+# One batch of a kind failing fails the kind: its other batches' files are
+# analysed but not stored, each said so, their plots in the output and their
+# values in the workbook.
+_xo = FA.run_crossover_batch
+
+
+def _fcd_xo_fails(files, area, short, save_dir, stand, **k):
+    if stand == 0:
+        raise RuntimeError('boom-fcd')
+    return _xo(files, area, short, save_dir, stand, **k)
+
+
+try:
+    FA.run_crossover_batch = _fcd_xo_fails
+    m_mf = quiet(analyze_measurements, tl_ms, analyze_characterizations(tl_ms), CharSettings(),
+                 str(tmp / 'out_mixfail'), 'png')
+finally:
+    FA.run_crossover_batch = _xo
+xo_csv = [f for f in tl_ms.files if f.role == 'crossover' and f.source == 'csv']
+wb_mf = _ox.load_workbook(tmp / 'out_mixfail' / FULL_ANALYSIS_WORKBOOK, read_only=True)
+mf_text = ' '.join(str(c) for ws_ in wb_mf.worksheets for row_ in ws_.iter_rows(values_only=True)
+                   for c in row_ if c)
+wb_mf.close()
+mf_xo = tmp / 'out_mixfail' / 'crossover'
+check('one batch of a kind failing: the kind failed, none of it stored or in a row; each file of its other '
+      'batch said, its plot in the output and its values in the workbook',
+      (m_mf.failed, [r['Label'] for r in m_mf.rows if r['Analysis'] == 'crossover'],
+       sum(n.endswith(f'analysed, but not stored, since Full Analysis could not analyze other H2 crossover '
+                      f'files of this run (above); its plot is in the output and its values in '
+                      f'{FULL_ANALYSIS_WORKBOOK}') for n in m_mf.notes),
+       (mf_xo / '_plot_data').exists(),
+       all((mf_xo / f'crossover_{m_mf.labels[f.path]}.png').exists() for f in xo_csv),
+       all(m_mf.labels[f.path] in mf_text for f in xo_csv),
+       [n for n in m_mf.notes if 'boom-fcd' in n or n.startswith('H2 crossover:')]),
+      ({'crossover'}, [], len(xo_csv), False, True, True,
+       ['4 h: c7 (H2 crossover): Full Analysis could not analyze it: RuntimeError: boom-fcd',
+        'H2 crossover: none stored from this analysis, so any stored by an earlier one are kept '
+        '(Full Analysis failed: crossover)']))
+try:
+    FA.run_crossover_batch = _fcd_xo_fails
+    m_mf0 = quiet(analyze_measurements, tl_ms, analyze_characterizations(tl_ms), CharSettings(),
+                  str(tmp / 'out_mixfail0'), None)
+finally:
+    FA.run_crossover_batch = _xo
+check('... without plots too: no row for the kind that failed, the rest\'s rows kept; its other batch\'s '
+      'files said to be in the workbook, no plot said to be anywhere',
+      ([r['Label'] for r in m_mf0.rows if r['Analysis'] == 'crossover'], m_mf0.failed,
+       sorted({r['Analysis'] for r in m_mf0.rows}),
+       sum(n.endswith(f'analysed, but not stored, since Full Analysis could not analyze other H2 crossover '
+                      f'files of this run (above); its values are in {FULL_ANALYSIS_WORKBOOK}')
+           for n in m_mf0.notes)),
+      ([], {'crossover'}, ['ecsa', 'eis', 'polcurve'], len(xo_csv)))
+# ... and with plots, one of that batch whose plot could not be drawn: said
+# so, with why, and not said to be in the output.
+import scripts.h2_crossover_analysis as _XO
+_plot_xo = _XO.plot_crossover
+xo0 = xo_csv[0]
+_png0 = f'crossover_{m_mf.labels[xo0.path]}.png'
+
+
+def _xo_plot_fails(r, save_path=None):
+    if os.path.basename(str(save_path)) == _png0:
+        raise RuntimeError('boom-xo-plot')
+    return _plot_xo(r, save_path=save_path)
+
+
+try:
+    FA.run_crossover_batch, _XO.plot_crossover = _fcd_xo_fails, _xo_plot_fails
+    m_mfp = quiet(analyze_measurements, tl_ms, analyze_characterizations(tl_ms), CharSettings(),
+                  str(tmp / 'out_mixfailplot'), 'png')
+finally:
+    FA.run_crossover_batch, _XO.plot_crossover = _xo, _plot_xo
+check('... a file of that batch whose plot could not be drawn: said so with why, not said to be in the output',
+      ([n.split(f' {xo0.step} (H2 crossover): ', 1)[1] for n in m_mfp.notes
+        if f' {xo0.step} (H2 crossover): analysed' in n],
+       (tmp / 'out_mixfailplot' / 'crossover' / _png0).exists()),
+      ([f'analysed, but not stored, since Full Analysis could not analyze other H2 crossover files of this '
+        f'run (above); its values are in {FULL_ANALYSIS_WORKBOOK}; its plot could not be drawn (boom-xo-plot)'],
+       False))
+
+# Plot data a batch left half-written (a value JSON cannot hold stops the
+# writer part-way): that plot is not stored, and said so; the run goes on and
+# files the rest.
+_eis_b = FA.run_eis_batch
+
+
+def _eis_cut_c4(files, area, save_dir, stand, **k):
+    res_ = _eis_b(files, area, save_dir, stand, **k)
+    for p_ in Path(save_dir, '_plot_data').glob('eis_c4_*.json'):
+        p_.write_text(p_.read_text()[:40])
+    return res_
+
+
+try:
+    FA.run_eis_batch = _eis_cut_c4
+    m_cut = quiet(analyze_measurements, tl13, analyze_characterizations(tl13), CharSettings(),
+                  str(tmp / 'out_cut13'), 'png')
+finally:
+    FA.run_eis_batch = _eis_b
+eis13 = [f for f in meas if f.role == 'eis']
+check('plot data left half-written: that plot not stored and said so, its row left out; the rest filed',
+      ([(n.split(' (JSONDecodeError')[0], n.endswith(f'so it is not stored; its values are in '
+                                                     f'{FULL_ANALYSIS_WORKBOOK}')) for n in m_cut.notes],
+       sorted(p_.stem for p_ in (tmp / 'out_cut13' / 'eis' / '_plot_data').glob('*.json')),
+       sorted(r['Label'] for r in m_cut.rows if r['Analysis'] == 'eis'), m_cut.failed),
+      ([('2 h: c4 (EIS): its plot data could not be read back', True)],
+       sorted(f'eis_{lab13[f.path]}' for f in eis13 if f.step != 'c4'),
+       sorted(lab13[f.path] for f in eis13 if f.step != 'c4'), set()))
+# A kind given no result for any of its files, plots drawn: failed, as one
+# whose batch raised, so the store keeps what it has of it.
+try:
+    FA.run_eis_batch = lambda *a, **k: []
+    m_none = quiet(analyze_measurements, tl13, analyze_characterizations(tl13), CharSettings(),
+                   str(tmp / 'out_none13'), 'png')
+finally:
+    FA.run_eis_batch = _eis_b
+check('a kind given no result for any of its files: failed, each file said, the store told to keep what it '
+      'has of it',
+      (m_none.failed, sum(n.endswith('Full Analysis gave no result for it') for n in m_none.notes),
+       m_none.notes[-1]),
+      ({'eis'}, len(eis13), 'EIS: none stored from this analysis, so any stored by an earlier one are kept '
+                            '(Full Analysis failed: eis)'))
+
+# A re-run in which a kind's batch fails keeps that kind's stored measurements,
+# their plot data with them; the next good run files them anew.
+SP = '260608_DUR-SPARE'
+submit('job-spare1', xd_dir, dict(params, sample_name=SP))
+_e_sp = lambda: next(e for e in store.index['runs'] if e['sample_name'] == SP)
+_eis_units = lambda: sorted(u['step'] for u in _e_sp()['Data'] if u['Analysis'] == 'eis')
+eis_before = _eis_units()
+try:
+    FA.run_eis_batch = _boom
+    j_sp = submit('job-spare2', xd_dir, dict(params, sample_name=SP))
+finally:
+    FA.run_eis_batch = _eis
+rec_sp = jsonbin.fetch_detail_bin(_e_sp()['bin_id'])
+sp_row = next(r for r in rec_sp['summary'] if r['Analysis'] == 'fc_durability')
+eis_plots = sorted(n for n in rec_sp['metrics'].get('eis', {}))
+check('a re-run whose EIS batch fails: the stored EIS measurements stay, their plot data readable, the '
+      'row says why; the other kinds filed anew',
+      (eis_before, _eis_units(), sp_row.get('Full Analysis failed'), all(n in decode_sidecars(rec_sp)
+                                                                         for n in eis_plots),
+       len(eis_plots), (j_sp.get('metrics_push') or {}).get('pushed')),
+      (['12h-c19', '2h-c4', 'bol-a5'], ['12h-c19', '2h-c4', 'bol-a5'], 'eis', True, 3, True))
+submit('job-spare3', xd_dir, dict(params, sample_name=SP))
+rec_sp3 = jsonbin.fetch_detail_bin(_e_sp()['bin_id'])
+check('... and the next good run files them again, the row clear, no plot data left without its plot',
+      (_eis_units(), 'Full Analysis failed' in next(r for r in rec_sp3['summary']
+                                                    if r['Analysis'] == 'fc_durability'),
+       sorted(decode_sidecars(rec_sp3)) == sorted(n for p_ in rec_sp3['metrics'].values() for n in p_)),
+      (['12h-c19', '2h-c4', 'bol-a5'], False, True))
+
+# Through the portal: the measurements' plot data in their characterizations'
+# bins, every bin listed and none left over after three pushes.
+recs = [r for r in store.bins.values() if r.get('kind') != jsonbin.BLOCK_KIND]
+listed_bins = {ref['bin'] for r in recs for ref in r.get(jsonbin.BLOCKS_KEY) or []}
+block_bins = {b for b, r in store.bins.items() if r.get('kind') == jsonbin.BLOCK_KIND}
+syn_units = next(e for e in store.index['runs'] if e['sample_name'] == SYN)['Data']
+check('store: each characterization\'s plot data in a bin of its own, listed by its record; no bin '
+      'left over after every push above, none missing',
+      (sorted(ref['block'] for ref in store.bins[keys[SYN]].get(jsonbin.BLOCKS_KEY) or []),
+       block_bins == listed_bins, bool(block_bins)),
+      (sorted({char_block(u['step']) for u in syn_units if char_block(u['step'])}), True, True))
+# Re-analysed with the hours moved -- the run's first hold left out -- the
+# measurements are filed again under their new hours, the old ones gone with
+# their bins.
+submit('job-moved', xd_dir, dict(params, sample_name='260607_DUR-MOVED'))
+_e0 = next(e for e in store.index['runs'] if e['sample_name'] == '260607_DUR-MOVED')
+_steps0 = {u['step'] for u in _e0['Data'] if char_block(u['step'])}
+_blocks0 = {ref['bin'] for ref in store.bins[_e0['bin_id']].get(jsonbin.BLOCKS_KEY) or []}
+_cut = tmp / 'xd_no_first_hold'
+shutil.copytree(xd_dir, _cut, ignore=lambda d_, names: [n for n in names if n.startswith('c1_')])
+_want1 = set(measurement_steps([f for f in build_timeline(str(_cut)).files if f.role in FULL_ANALYSIS]).values())
+submit('job-moved2', _cut, dict(params, sample_name='260607_DUR-MOVED'))
+_e1 = next(e for e in store.index['runs'] if e['sample_name'] == '260607_DUR-MOVED')
+_steps1 = {u['step'] for u in _e1['Data'] if char_block(u['step'])}
+_refs1 = {ref['bin'] for ref in store.bins[_e1['bin_id']].get(jsonbin.BLOCKS_KEY) or []}
+_whole1 = jsonbin.fetch_detail_bin(_e1['bin_id'])
+_plots1 = sorted(n for plots in _whole1['metrics'].values() for n in plots)
+check('a re-run whose hours moved files every measurement anew, under its new hours; none of the old '
+      'steps stay, nor their bins, nor any plot data without its plot',
+      (sorted(decode_sidecars(_whole1)) == _plots1,
+       _steps1 == _want1, sorted(_steps0 & _steps1 - _want1), bool(_steps0 - _want1),
+       sorted(b for b in _blocks0 - _refs1 if b in store.bins),
+       {b for b, r in store.bins.items() if r.get('kind') == jsonbin.BLOCK_KIND}
+       == {ref['bin'] for r in store.bins.values() for ref in r.get(jsonbin.BLOCKS_KEY) or []}),
+      (True, True, [], True, [], True))
+
+# The command-line merges, run as on the server over a store of two entries
+# of one test whose hours moved between them: the entry kept to what the
+# merged record files, the newer account's measurements, and the record
+# written whole, in bins of its own.
+import runpy
+
+
+def cli_merge(script, pair, names, *args, stamps=('2026-08-01T00:00:00Z', '2026-08-02T00:00:00Z'),
+              run_date=''):
+    """`script` over a store of the records `pair` (bin ids in `store`) alone,
+    their characterization bins with them, indexed under `names`, analysed at
+    `stamps` (the second the newer, by default), of `run_date`."""
+    st = Store()
+    for b_, (k_, name_) in enumerate(zip(pair, names), 1):
+        st.bins[f'CLI{b_}'] = copy.deepcopy(store.bins[k_])
+        for ref in store.bins[k_].get(jsonbin.BLOCKS_KEY) or []:
+            st.bins[ref['bin']] = copy.deepcopy(store.bins[ref['bin']])
+        e_ = copy.deepcopy(next(e for e in store.index['runs'] if e['bin_id'] == k_))
+        st.index['runs'].append(dict(e_, bin_id=f'CLI{b_}', sample_name=name_,
+                                     timestamp=stamps[b_ - 1], run_date=run_date))
+    saved = sys.argv, jsonbin._request, os.getcwd()
+    sys.argv, jsonbin._request = [script, *args], st
+    os.chdir(tmp)
+    try:
+        with contextlib.redirect_stdout(io.StringIO()) as out_:
+            try:
+                runpy.run_path(str(Path(__file__).resolve().parent / script), run_name='__main__')
+                code = 0
+            except SystemExit as e:
+                code = e.code
+    finally:
+        sys.argv, jsonbin._request = saved[0], saved[1]
+        os.chdir(saved[2])
+    jsonbin._request = store
+    return st, code, out_.getvalue()
+
+
+import copy  # noqa: E402
+_older = next(e for e in store.index['runs'] if e['sample_name'] == SAMPLE)['bin_id']
+_newer = _e1['bin_id']                 # the same test, its first hold left out
+for script, names, args in (('migrate_samples.py', ('MIG-1', 'MIG-1'), ('--apply',)),
+                            ('find_duplicates.py', ('DUP-1', 'DUP_1'),
+                             ('--apply', '--group', '1', '--keep-name', 'DUP-1'))):
+    st, code, out = cli_merge(script, (_older, _newer), names, *args)
+    (e_m,) = st.index['runs']
+    jsonbin._request = st
+    whole_m = jsonbin.fetch_detail_bin(e_m['bin_id'])
+    jsonbin._request = store
+    check(f'{script}: the entry kept to what the merged record files, the newer account\'s '
+          f'measurements; the record whole, in bins of its own',
+          (code, e_m['bin_id'], sorted((u['Analysis'], u['step']) for u in e_m['Data'])
+           == sorted(touched_units(whole_m)),
+           {u['step'] for u in e_m['Data'] if char_block(u['step'])} == _want1,
+           sorted(decode_sidecars(whole_m)) == sorted(n for p_ in whole_m['metrics'].values() for n in p_),
+           not {r['bin'] for r in whole_m.get(jsonbin.BLOCKS_KEY) or []}
+           & {r['bin'] for r in store.bins[_older].get(jsonbin.BLOCKS_KEY) or []}),
+          (0, 'CLI2', True, True, True, True))
+    # Of two entries of one run date, the one analysed last stands, wherever
+    # its bin falls in the list: its account displaces the other's.
+    st, code, out = cli_merge(script, (_newer, _older), names, *args, run_date='2026-06-01',
+                              stamps=('2026-08-02T00:00:00Z', '2026-08-01T00:00:00Z'))
+    (e_m,) = st.index['runs']
+    check(f'{script}: of two entries of one run date, the one analysed last stands, listed first or not',
+          (code, e_m['bin_id'], {u['step'] for u in e_m['Data'] if char_block(u['step'])} == _want1),
+          (0, 'CLI1', True))
 
 shutil.rmtree(tmp, ignore_errors=True)
 print(f'\n{passed} passed, {failed} failed')

@@ -38,7 +38,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 from scripts.helpers import deaths, dupdetect, jsonbin            # noqa: E402
 from scripts.helpers.record import (                              # noqa: E402
-    merge_detail_record, merge_index_entry, parse_run_date,
+    keep_filed_units, merge_detail_record, merge_index_entry, parse_run_date,
 )
 
 OK, BAD, INFO = "  ok  ", " FAIL ", "      "
@@ -330,8 +330,13 @@ print("----- END INDEX BACKUP -----")
 
 superseded = []
 for g in groups:
-    ordered = sorted(g, key=lambda b: str(by_bin[b].get('run_date')
-                                          or by_bin[b].get('timestamp', '')))
+    # Oldest first, the newest analysis last: each record merged in displaces
+    # what an older one filed of it (a durability re-run, all its
+    # measurements), so the order decides which account stands. Names of one
+    # sample share a run date; when they do, when each was analysed decides.
+    ordered = sorted(g, key=lambda b: (str(by_bin[b].get('run_date')
+                                           or by_bin[b].get('timestamp', '')),
+                                       str(by_bin[b].get('timestamp', ''))))
     survivor_bin = ordered[-1]
     merged_detail, merged_entry = None, None
     for bid in ordered:
@@ -340,6 +345,8 @@ for g in groups:
     merged_detail['sample_name'] = KEEP_NAME
     merged_entry['sample_name'] = KEEP_NAME
     merged_entry['bin_id'] = survivor_bin
+    # The entry describes the merged record: a unit the merge displaced goes.
+    keep_filed_units(merged_entry, merged_detail)
     # The sample's dismissals of false OCV deaths, judged against its newest
     # analysis, as the admin panel's merge judges them.
     deaths.judge_merged(merged_detail, merged_entry, survivor_bin)
@@ -354,6 +361,10 @@ for g in groups:
             "The index has not been touched. Nothing is lost; re-run.")
 
     superseded.extend(b for b in ordered if b != survivor_bin)
+    # Their characterization bins too: the surviving record has its own.
+    superseded.extend(f"{ref['bin']} (plot data of {b})" for b in ordered if b != survivor_bin
+                      for ref in detail_of(by_bin[b]).get(jsonbin.BLOCKS_KEY) or []
+                      if isinstance(ref, dict) and ref.get('bin'))
     kept = [r for r in index['runs'] if r.get('bin_id') not in g]
     kept.append(merged_entry)
     index['runs'] = kept

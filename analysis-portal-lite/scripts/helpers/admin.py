@@ -36,7 +36,7 @@ from typing import Any, Callable, Dict, Iterable, List, Optional, Set
 from scripts.helpers import deaths, dupdetect, jsonbin, registry
 from scripts.helpers.record import (
     FORBIDDEN_NAME_CHARS, PRE_ELX_TYPES, STAND_OPTIONS, build_index_entry,
-    decode_sidecars, guesses_stand, merge_detail_record, merge_index_entry,
+    decode_sidecars, guesses_stand, keep_filed_units, merge_detail_record, merge_index_entry,
     normalise_electrolyzer, old_electrolyzer_cells, parse_run_date,
     plot_bucket, stand_family, stand_number, touched_units, unplaced_rows,
 )
@@ -77,6 +77,13 @@ def _snapshot(keys: List[str]) -> Dict[str, Any]:
         raise RuntimeError(
             f'could not take a backup before writing ({type(e).__name__}: {e}); '
             f'nothing was changed') from e
+
+
+def _blocks_of(record: Dict[str, Any]) -> List[Dict[str, Any]]:
+    """The characterization bins a record read from its bin lists: what a
+    write back to that bin, under the sample's lock, keeps or replaces
+    (jsonbin, "Characterization bins")."""
+    return [r for r in record.get(jsonbin.BLOCKS_KEY) or [] if isinstance(r, dict)]
 
 
 # ─────────────────────────────────────────────────────────────────────
@@ -185,7 +192,10 @@ def find_duplicates() -> Dict[str, Any]:
     def detail(entry):
         k = _key(entry)
         if k not in cache:
-            cache[k] = jsonbin.fetch_detail_bin(entry.get('bin_id'))
+            # The record's own bin: the comparison reads its summary and
+            # metrics, never plot data, so an unreadable plot-data bin cannot
+            # hide a pair.
+            cache[k] = jsonbin.fetch_detail_bin(entry.get('bin_id'), hydrate=False)
         return cache[k]
 
     pairs, seen = [], set()
@@ -312,13 +322,17 @@ def merge_duplicate_group(keys: List[str], keep_name: str,
     survivor = ordered[-1].get('bin_id')
 
     merged_detail, merged_entry = None, None
+    superseded_data: List[str] = []
     for m in ordered:
-        merged_detail = merge_detail_record(
-            merged_detail, jsonbin.fetch_detail_bin(m.get('bin_id')))
+        record = jsonbin.fetch_detail_bin(m.get('bin_id'))
+        if m.get('bin_id') != survivor:
+            superseded_data += [r['bin'] for r in _blocks_of(record) if r.get('bin')]
+        merged_detail = merge_detail_record(merged_detail, record)
         merged_entry = merge_index_entry(merged_entry, m)
     merged_detail['sample_name'] = keep_name
     merged_entry['sample_name'] = keep_name
     merged_entry['bin_id'] = survivor
+    keep_filed_units(merged_entry, merged_detail)
     # One sample's dismissals of false OCV deaths, from every record merged,
     # judged against the newest analysis's table, and the entry's deaths read
     # off the merged record.
@@ -329,6 +343,9 @@ def merge_duplicate_group(keys: List[str], keep_name: str,
         'keep_name': keep_name,
         'survivor_bin': survivor,
         'superseded_bins': superseded,
+        # Their plot-data bins (FC Durability's measurements), left in place
+        # with them.
+        'superseded_plot_data_bins': superseded_data,
         'units_after': len(merged_entry.get('Data') or []),
         'entries_removed': len(members) - 1,
         'applied': False,
@@ -408,9 +425,9 @@ def rename_sample(key: str, new_name: str, apply: bool = False) -> Dict[str, Any
 
     preview['backup'] = _snapshot([key])
     bin_id = target.get('bin_id')
-    detail = jsonbin.fetch_detail_bin(bin_id)
+    detail = jsonbin.fetch_detail_bin(bin_id, hydrate=False)
     detail['sample_name'] = new_name
-    jsonbin.update_detail_bin(bin_id, detail)
+    jsonbin.update_detail_bin(bin_id, detail, current_blocks=_blocks_of(detail))
 
     # Rebuild from the record so run_date follows the new name rather than
     # being patched in two places that could disagree.
@@ -473,9 +490,9 @@ def set_stand(keys: List[str], stand: str, apply: bool = False,
     for row in changes:
         e = by_key[row['key']]
         bin_id = e.get('bin_id')
-        rec = jsonbin.fetch_detail_bin(bin_id)
+        rec = jsonbin.fetch_detail_bin(bin_id, hydrate=False)
         rec['stand'] = stand
-        jsonbin.update_detail_bin(bin_id, rec)
+        jsonbin.update_detail_bin(bin_id, rec, current_blocks=_blocks_of(rec))
     changed = {r['key'] for r in changes}
     _patch_index(lambda runs: [dict(e, stand=stand) if _key(e) in changed else e
                                for e in runs])
@@ -501,7 +518,7 @@ def find_stand_drift(keys: Optional[List[str]] = None) -> Dict[str, Any]:
             continue
         idx_stand = str(e.get('stand') or '')
         try:
-            rec = jsonbin.fetch_detail_bin(e.get('bin_id'))
+            rec = jsonbin.fetch_detail_bin(e.get('bin_id'), hydrate=False)
         except Exception:
             continue
         rec_stand = str(rec.get('stand') or '')
@@ -571,9 +588,12 @@ def build_backup(keys: Optional[List[str]] = None,
     if include_records:
         for e in chosen:
             try:
+                # Whole, as far as it can be read: a characterization bin that
+                # cannot be is named in the record ('sidecars_missing'), so
+                # the backup holds everything else rather than nothing.
                 payload['purged'].append(
                     {'bin_id': e.get('bin_id'),
-                     'record': jsonbin.fetch_detail_bin(e.get('bin_id'))})
+                     'record': jsonbin.fetch_detail_bin(e.get('bin_id'), strict=False)})
             except Exception as exc:
                 payload.setdefault('unreadable', []).append(
                     {'bin_id': e.get('bin_id'),
@@ -615,6 +635,18 @@ def delete_samples(keys: List[str], purge: bool = False,
     # Taken before anything is removed, purge or not: an unlist is reversible
     # only if something recorded what was there.
     preview['backup'] = _snapshot(keys)
+    if purge:
+        # A purge cannot be undone: it goes ahead only when the backup holds
+        # every record it destroys, with all its plot data. An unlist needs
+        # neither, since the bins stay.
+        # An entry with no bin has nothing to destroy, and is passed over below.
+        short = [u.get('bin_id') for u in preview['backup'].get('unreadable') or [] if u.get('bin_id')] + [
+            p_.get('bin_id') for p_ in preview['backup'].get('purged') or []
+            if (p_.get('record') or {}).get('sidecars_missing')]
+        if short:
+            raise RuntimeError(f'the backup could not read all of bin(s) {", ".join(map(str, short))} '
+                               f'(or their plot data), which a purge would destroy; nothing was changed. '
+                               f'Try again, or remove them without purging.')
 
     drop = set(keys)
     _patch_index(lambda runs: [e for e in runs if _key(e) not in drop])
@@ -641,7 +673,7 @@ def _bin_exists(bin_id: Any) -> bool:
     if not bin_id:
         return False
     try:
-        jsonbin.fetch_detail_bin(str(bin_id))
+        jsonbin.fetch_detail_bin(str(bin_id), hydrate=False)
         return True
     except Exception:
         return False
@@ -1113,7 +1145,7 @@ def _fc_entry(key: str):
         raise ValueError(f'no stored sample with key {key!r}')
     if not entry.get('bin_id'):
         raise ValueError('that entry has no detail record')
-    record = jsonbin.fetch_detail_bin(entry['bin_id'])
+    record = jsonbin.fetch_detail_bin(entry['bin_id'], hydrate=False)
     if not isinstance(record.get('fc_deaths'), dict):
         raise ValueError(
             'this test was analysed before deaths could be dismissed: analyse it '
@@ -1187,7 +1219,7 @@ def _write_fc(entry: Dict[str, Any], record: Dict[str, Any]) -> None:
     keeps its timestamp and job count: no analysis was stored (the views'
     caches are dropped on an applied admin change)."""
     bin_id = entry['bin_id']
-    jsonbin.update_detail_bin(bin_id, record)
+    jsonbin.update_detail_bin(bin_id, record, current_blocks=_blocks_of(record))
     rebuilt = build_index_entry(record, bin_id)
     key = _key(entry)
 

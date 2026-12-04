@@ -320,8 +320,12 @@ def _prompt(msg, default=None, cast=float):
 #  Analysis Runners
 # ═══════════════════════════════════════════════════════════════════════
 
-def run_ecsa_batch(files, geo_area, loading, save_dir, stand=0, image_ext="png"):
-    """Run ECSA analysis on classified files. Returns list of result dicts."""
+def run_ecsa_batch(files, geo_area, loading, save_dir, stand=0, image_ext="png", scan_rate=0.050):
+    """Run ECSA analysis on classified files. Returns list of result dicts.
+
+    `scan_rate` (V/s): the nominal 50 mV/s Full Analysis assumes. FC Durability
+    passes the rate a batch's files were set to, read off their logs
+    (fc_durability_analysis.set_scan_rate)."""
     try:
         from scripts.ecsa_analysis import run_batch
     except ImportError:
@@ -342,7 +346,6 @@ def run_ecsa_batch(files, geo_area, loading, save_dir, stand=0, image_ext="png")
     skip = fcd['skip'] if fcd else p['skip']
     v_col = fcd.get('v_col', p['v_col']) if fcd else p['v_col']
     i_col = fcd.get('i_col', p['i_col']) if fcd else p['i_col']
-    scan_rate = 0.050
 
     return run_batch(filepaths, labels, scan_rate=scan_rate, geo_area=geo_area,
                      loading=loading, delimiter=p['delimiter'], skip=skip,
