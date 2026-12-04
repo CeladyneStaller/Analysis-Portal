@@ -923,11 +923,22 @@
      At 430px the conditions were being clipped to "80.3 …", which loses the
      distinction between a 95 % RH step and a 50 % one — the whole reason those
      rows are separate curves. */
-  .cmp-body { display: grid; grid-template-columns: 500px 1fr; min-height: 430px; }
+  /* --side-w is the width dragged at the legend's edge (sideDrag), kept in
+     this browser; past 65 % of the row the chart would have no room. */
+  .cmp-body { display: grid; grid-template-columns: min(var(--side-w, 500px), 65%) 1fr;
+    min-height: 430px; position: relative; }
+  /* A grip on the line between the legend and the chart: drag it to widen the
+     legend, double-click it for the 500 px it had. */
+  .side-grip { position: absolute; top: 0; bottom: 0; z-index: 2; width: 11px;
+    left: calc(min(var(--side-w, 500px), 65%) - 6px); cursor: col-resize; touch-action: none; }
+  .side-grip::after { content: ''; position: absolute; top: 0; bottom: 0; left: 5px; width: 1px; }
+  .side-grip:hover::after, .side-grip.on::after { background: var(--accent); width: 2px; left: 4.5px; }
   @media (max-width: 1280px) {
     .cmp-body { grid-template-columns: 1fr; }
     .cmp-side { border-right: none; border-bottom: 1px solid var(--border); }
+    .side-grip { display: none; }
   }
+  body.col-resizing, body.col-resizing * { cursor: col-resize !important; user-select: none; }
   .cmp-side { border-right: 1px solid var(--border); display: flex;
     flex-direction: column; min-width: 0; }
   .cmp-sidehead { padding: 10px 13px; border-bottom: 1px solid var(--border);
@@ -1201,9 +1212,22 @@
   .cmp-chartwrap svg .band { stroke: none; opacity: .18; }
   .cmp-chartwrap svg .ebar { stroke-width: 1.4; }
 
-  .cmp-prow { display: grid; grid-template-columns: 250px 96px 1fr auto;
-    gap: 12px; align-items: center; padding: 9px 18px;
+  /* The sample-name column of the lists of samples to add (Comparisons,
+     Trends): --pick-namew is as wide as the longest name (nameColApply) or
+     as dragged at its grip, at most 60 % of the row (the chips wrap). */
+  .cmp-prow { display: grid; grid-template-columns: min(var(--pick-namew, 250px), 60%) 96px 1fr auto;
+    gap: 12px; align-items: center; padding: 9px 18px; position: relative;
     border-bottom: 1px solid var(--border); }
+  .cmp-prow.tick { grid-template-columns: 26px min(var(--pick-namew, 250px), 60%) 96px 1fr; }
+  /* The grip sits in the gap after the name column: 18 px of padding, then
+     the column (60 % of the row's content box at most), then half the gap. */
+  .pick-grip { position: absolute; top: 0; bottom: 0; width: 11px; cursor: col-resize;
+    left: calc(18px + min(var(--pick-namew, 250px), (100% - 36px) * 0.6) + 0.5px); touch-action: none; }
+  .cmp-prow.tick .pick-grip { left: calc(56px + min(var(--pick-namew, 250px), (100% - 36px) * 0.6) + 0.5px); }
+  .cmp-prow.cp-prow .pick-grip { left: calc(18px + min(var(--pick-namew, 238px), (100% - 36px) * 0.6) + 0.5px); }
+  .pick-grip::after { content: ''; position: absolute; top: 7px; bottom: 7px; left: 5px; width: 1px; }
+  .cmp-prow:hover .pick-grip::after { background: var(--border); }
+  .cmp-prow .pick-grip:hover::after, .pick-grip.on::after { background: var(--accent); width: 2px; left: 4.5px; }
   .cmp-prow:last-child { border-bottom: none; }
   .cmp-prow:hover { background: var(--accent-glow); }
   .cmp-pname { font-size: 12.5px; white-space: nowrap; overflow: hidden;
@@ -1321,7 +1345,7 @@
   .cp-row .cp-qn { white-space: nowrap; }
   .cp-tag { font-family: var(--mono); font-size: 9.5px; color: var(--text-dim);
     border: 1px solid var(--border); border-radius: 99px; padding: 0 6px; white-space: nowrap; }
-  .cmp-prow.cp-prow { grid-template-columns: 238px 84px 1fr auto; }
+  .cmp-prow.cp-prow { grid-template-columns: min(var(--pick-namew, 238px), 60%) 84px 1fr auto; }
   .cp-pname { display: flex; flex-direction: column; min-width: 0; }
   .cp-pname .n { font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .cp-pname .l { font-size: 10.5px; color: var(--text-dim); white-space: nowrap; overflow: hidden;
@@ -3419,6 +3443,8 @@ const PortalSignin = (function () {
           </div>
           <div class="cmp-note cp-only cp-chartnote" id="cpChartNote"></div>
         </div>
+        <div class="side-grip" title="Drag to widen the legend; double-click for its usual width"
+             onpointerdown="sideDrag(event)" ondblclick="sideReset(event)"></div>
       </div>
 
       <div class="cmp-picker">
@@ -3494,6 +3520,8 @@ const PortalSignin = (function () {
           <div class="cmp-chartwrap"><div id="trChart"></div></div>
           <div class="tr-tip" id="trTip"></div>
         </div>
+        <div class="side-grip" title="Drag to widen the legend; double-click for its usual width"
+             onpointerdown="sideDrag(event)" ondblclick="sideReset(event)"></div>
       </div>
 
       <div class="cmp-picker">
@@ -9457,9 +9485,7 @@ function cmpRenderPick() {
     const all = units.length && units.every(u => have.has(u.step));
     const ids = units.map(u => cmpCurveId(k, u.step));
     const rowPicked = CMP_PICKING && ids.length && ids.every(id => CMP_PICKED.has(id));
-    return `<div class="cmp-prow${rowPicked ? ' picked' : ''}"
-        style="grid-template-columns:${CMP_PICKING
-          ? '26px 230px 96px 1fr' : '250px 96px 1fr auto'}">
+    return `<div class="cmp-prow${CMP_PICKING ? ' tick' : ''}${rowPicked ? ' picked' : ''}">
       ${CMP_PICKING ? `<span class="cmp-ptick"><input type="checkbox"
          ${rowPicked ? 'checked' : ''} onchange="cmpTickRow('${escapeAttr(k)}')"></span>` : ''}
       <span class="cmp-pname" title="${escapeAttr(r.sample_name || '')}">${escapeHtml(r.sample_name || '—')}${
@@ -9475,8 +9501,10 @@ function cmpRenderPick() {
           <span class="cc">${escapeHtml(u.cond || '—')}</span></span>`;}).join('')}</span>
       ${CMP_PICKING ? '' :
         `<button class="btn btn-sm" onclick="cmpToggleAll('${escapeAttr(k)}')">${all ? 'none' : 'all'}</button>`}
+      ${pickGrip()}
     </div>`;
   }).join('') || '<div class="cmp-empty" style="padding:22px;font-size:12px">No samples match these filters</div>';
+  nameColApply(document.getElementById('cmpPick'));
 }
 
 // ── actions ─────────────────────────────────────────────────────
@@ -9560,6 +9588,127 @@ function cmpToggleAll(k) {
   }
   cmpRender();
 }
+
+// ── Room for sample names ───────────────────────────────────────
+//
+// The lists of samples to add (Comparisons' #cmpPick, Trends' #trPicks) give
+// the names a column as wide as the longest of them: at least the 250 px it
+// had, at most 60 % of the row (the stylesheet's min()), so names that differ
+// only at their end read apart. A grip on the column's edge drags it narrower
+// or wider, and a double-click goes back to fitting the longest name. The
+// legend beside each chart has a grip on its edge too, its double-click back
+// to the 500 px it had. A width dragged is kept in this browser, for that
+// list or legend alone.
+const NAME_COL_MIN = 120, NAME_COL_FIT = 250, NAME_COL_MAX = 0.6, SIDE_MIN = 360, SIDE_MAX = 0.65;
+let _nameCtx = null;
+
+function pickGrip() {
+  return `<span class="pick-grip" title="Drag to widen or narrow the names; double-click to fit the longest"
+    onpointerdown="nameColDrag(event)" ondblclick="nameColReset(event)"></span>`;
+}
+function roomGet(key) {
+  try {
+    const v = Math.round(Number(localStorage.getItem('room:' + key)));
+    return v > 0 ? v : null;
+  } catch (_) { return null; }
+}
+function roomSet(key, v) {
+  try {
+    if (v == null) localStorage.removeItem('room:' + key);
+    else localStorage.setItem('room:' + key, String(Math.round(v)));
+  } catch (_) { /* a per-browser nicety */ }
+}
+// The longest name of every sample the page knows of, measured in the
+// list's own font: the same for any filter or chart type, so the column does
+// not move while one types in the search box. (A few hundred names measure
+// in well under a millisecond.)
+function nameColFit(list) {
+  const cell = list.querySelector('.cmp-pname, .cp-pname .n');
+  if (!cell) return null;
+  const cs = getComputedStyle(cell);
+  const ctx = _nameCtx || (_nameCtx = document.createElement('canvas').getContext('2d'));
+  ctx.font = `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+  let w = 0;
+  for (const r of _viewRuns) if (r && r.sample_name) w = Math.max(w, ctx.measureText(String(r.sample_name)).width);
+  return Math.max(NAME_COL_FIT, Math.ceil(w) + 4);
+}
+function nameColApply(list) {
+  if (!list) return;
+  const kept = roomGet(list.id);
+  const w = kept != null ? Math.max(NAME_COL_MIN, kept) : nameColFit(list);
+  if (w != null) list.style.setProperty('--pick-namew', w + 'px');
+}
+// Follows a drag from a grip: `move` gets the pointer's distance from where
+// it went down, `done` runs once when it is let go, or when a redraw takes
+// the grip away.
+function colDrag(grip, ev, move, done) {
+  const x0 = ev.clientX;
+  let over = false;
+  const onMove = e => move(Math.round(e.clientX - x0));
+  const end = () => {
+    if (over) return;
+    over = true;
+    ['pointermove', 'pointerup', 'pointercancel', 'lostpointercapture'].forEach((t, i) =>
+      grip.removeEventListener(t, i ? end : onMove));
+    grip.classList.remove('on');
+    document.body.classList.remove('col-resizing');
+    done();
+  };
+  try { grip.setPointerCapture(ev.pointerId); } catch (_) { /* a synthetic event */ }
+  grip.classList.add('on');
+  document.body.classList.add('col-resizing');
+  grip.addEventListener('pointermove', onMove);
+  ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(t => grip.addEventListener(t, end));
+}
+function nameColDrag(ev) {
+  const grip = ev.currentTarget, row = grip.parentElement;
+  const list = grip.closest('#cmpPick, #trPicks');
+  const cell = row && row.querySelector('.cmp-pname, .cp-pname');
+  if (!list || !cell || ev.button !== 0) return;
+  ev.preventDefault();
+  // From the width it shows (the stylesheet holds it to 60 % of the row), to
+  // at most that.
+  const w0 = Math.round(cell.getBoundingClientRect().width);
+  const max = Math.max(NAME_COL_MIN, Math.floor((row.clientWidth - 36) * NAME_COL_MAX));
+  let w = w0;
+  colDrag(grip, ev, dx => {
+    w = Math.min(max, Math.max(NAME_COL_MIN, w0 + dx));
+    list.style.setProperty('--pick-namew', w + 'px');
+  }, () => { if (w !== w0) roomSet(list.id, w); });
+}
+function nameColReset(ev) {
+  const list = ev.currentTarget.closest('#cmpPick, #trPicks');
+  if (!list) return;
+  roomSet(list.id, null);
+  nameColApply(list);
+}
+function sideApply() {
+  document.querySelectorAll('.tabview .cmp-body').forEach(body => {
+    const w = roomGet('side:' + body.closest('.tabview').id);
+    if (w != null) body.style.setProperty('--side-w', Math.max(SIDE_MIN, w) + 'px');
+    else body.style.removeProperty('--side-w');
+  });
+}
+function sideDrag(ev) {
+  const grip = ev.currentTarget, body = grip.parentElement;
+  const view = body.closest('.tabview'), side = body.querySelector('.cmp-side');
+  if (!view || !side || ev.button !== 0) return;
+  ev.preventDefault();
+  const w0 = Math.round(side.getBoundingClientRect().width);
+  const max = Math.max(SIDE_MIN, Math.floor(body.clientWidth * SIDE_MAX));
+  let w = w0;
+  colDrag(grip, ev, dx => {
+    w = Math.min(max, Math.max(SIDE_MIN, w0 + dx));
+    body.style.setProperty('--side-w', w + 'px');
+  }, () => { if (w !== w0) roomSet('side:' + view.id, w); });
+}
+function sideReset(ev) {
+  const view = ev.currentTarget.closest('.tabview');
+  if (!view) return;
+  roomSet('side:' + view.id, null);
+  sideApply();
+}
+sideApply();
 
 // ── Chart size ──────────────────────────────────────────────────
 //
@@ -12067,11 +12216,13 @@ function cpRenderPick() {
         ${real.length ? `<button class="btn btn-sm" aria-label="${escapeAttr((allOn ? 'Remove all of ' : 'Add all of ') + name)}"
           onclick="${cpOn('pick', () => (allOn ? cpDropCurves(fam, real) : cpAddCurves(fam, real)))})">${
           allOn ? 'Remove all' : 'Add all'}</button>` : '<span></span>'}
+        ${pickGrip()}
       </div>`);
   });
   document.getElementById('cmpPick').innerHTML = !qa.length
     ? '<div class="cmp-empty" style="padding:26px 18px;font-size:12.5px">Send a quantity to the left or right axis above: this list then shows the samples that store it.</div>'
     : rows.join('') || '<div class="cmp-empty" style="padding:26px 18px;font-size:12.5px">No sample in the list matches.</div>';
+  nameColApply(document.getElementById('cmpPick'));
   const names = qa.map(q => q.name);
   const listQ = names.length <= 1 ? names.join('')
     : names.slice(0, -1).join(', ') + (CP.has === 'all' ? ' and ' : ' or ') + names[names.length - 1];
@@ -12958,7 +13109,7 @@ function trRender() {
         const units = trShownUnits(r);
         const have = trSelFor(trAnalysis()).get(k) || new Set();
         const all = units.length && units.every(u => have.has(u.step));
-        return `<div class="cmp-prow" style="grid-template-columns:250px 96px 1fr auto">
+        return `<div class="cmp-prow">
           <span class="cmp-pname" title="${escapeAttr(r.sample_name || '')}">${escapeHtml(r.sample_name || '—')}</span>
           <span class="cmp-pstand">${escapeHtml(r.stand || '—')}</span>
           <span class="cmp-chiprow">${units.map(u =>
@@ -12968,9 +13119,10 @@ function trRender() {
               <span class="cs">${escapeHtml(u.step || '—')}</span>
               <span class="cc">${escapeHtml(u.cond)}</span></span>`).join('')}</span>
           <button class="btn btn-sm" onclick="trToggleAll('${escapeAttr(k)}')">${
-            all ? 'none' : 'all'}</button></div>`;
+            all ? 'none' : 'all'}</button>${pickGrip()}</div>`;
       }).join('')
     : '<div class="cmp-empty" style="padding:22px 16px">No samples match these filters.</div>';
+  nameColApply(document.getElementById('trPicks'));
 
   const nSel = trSelectedCount();
   document.getElementById('trCount').textContent = String(nSel);

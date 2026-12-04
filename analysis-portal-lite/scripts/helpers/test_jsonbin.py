@@ -911,6 +911,7 @@ try:
     e_bin = bs.index['runs'][0]['bin_id']
     refs_now = bs.bins[e_bin][jsonbin.BLOCKS_KEY]
     bs.fail_bins = {refs_now[0]['bin']}
+    jsonbin._block_cache.clear()          # unreadable, not served from the cache
     fa = Path(tmp) / 'fa' / '_plot_data'
     fa.mkdir(parents=True)
     (fa / 'S-FCAnalysis-polcurve_c40_S_X.json').write_text(json.dumps(msc(None, seed=40)))
@@ -942,6 +943,22 @@ try:
           (True, True, 1, sorted([*OWN, *MEAS, 'S-FCAnalysis-polcurve_c40_S_X']),
            [('eis', 'bol-a5'), ('fc_durability', ''), ('polcurve', '2h-c5'), ('polcurve', 'bol-a6'),
             ('polcurve', 'c40')]))
+    # A durability run that measured c40 itself: the Full Analysis of that file
+    # goes, its plot data with it, none of it carried into the record.
+    d40 = Path(tmp) / 'o40' / '_plot_data'
+    d40.mkdir(parents=True)
+    for n_, sc_ in {**OWN, 'S-FCDurability-polcurve_c40_150h_X': msc('150h-c40', seed=41)}.items():
+        (d40 / f'{n_}.json').write_text(json.dumps(sc_))
+    r6 = jsonbin.push_job_metrics(job_id='jd6', sample_name='260601_DUR-1', script='FC Durability',
+                                  output_dir=Path(tmp) / 'o40', input_files=['a.csv'],
+                                  script_short='FCDurability')
+    main6 = bs.bins[e_bin]
+    check('... and one that measured c40 itself: the Full Analysis of that file gone, its plot data '
+          'not carried into the record',
+          (r6['pushed'], 'S-FCAnalysis-polcurve_c40_S_X' in decode_sidecars(main6),
+           sorted(n for p_ in main6['metrics'].values() for n in p_),
+           [r['block'] for r in main6[jsonbin.BLOCKS_KEY]]),
+          (True, False, sorted([*OWN, 'S-FCDurability-polcurve_c40_150h_X']), ['150h']))
     # Past 80% of the transport limit, a push says how large the index has
     # grown; short of it, nothing.
     import contextlib as _cl
