@@ -77,7 +77,6 @@ function page(src, o) {
   P.show = () => { document.visibilityState = 'visible'; };
   P.leave = () => (P.win.pagehide || []).forEach((f) => f({ type: 'pagehide' }));
   P.counts = (b) => (b || P.posts[P.posts.length - 1].body).counts.map((c) => c.slice(1).join(':')).sort();
-  P.sent = async () => { P.U.send(false); await settle(); return P.posts[P.posts.length - 1].body.email; };
   return P;
 }
 const settle = async () => { for (let i = 0; i < 5; i++) await new Promise((r) => setImmediate(r)); };
@@ -100,7 +99,8 @@ async function checks(src) {
   const p0 = P.posts[0];
   eq('a minute after the first count: one batch, to this page\'s own server, as JSON, with no credential', [P.posts.length, p0.url, p0.method, p0.headers, p0.keepalive, p0.cache],
     [1, '/api/usage', 'POST', { 'Content-Type': 'application/json' }, false, 'no-store']);
-  eq('the batch: no name without a sign-in, the portal, how it was opened', [p0.body.client, p0.body.email, p0.body.app, p0.body.src, p0.body.dev], ['portal-1', '', 'portal', 'direct', 'desktop']);
+  eq('the batch: no name (its server adds who is signed in), the portal, how it was opened', [p0.body.client, 'email' in p0.body, p0.body.app, p0.body.src, p0.body.dev, Object.keys(p0.body).sort()],
+    ['portal-1', false, 'portal', 'direct', 'desktop', ['app', 'client', 'counts', 'dev', 'slots', 'src']]);
   /* two active minutes on Recall: 10:00 (the key and the scroll) and 10:01 (the wheel, 30 s on) */
   eq('the counts: today, kind, key, tab, n', p0.body.counts.map((c) => c.join(':')).sort(),
     [DAY + ':active::view:2', DAY + ':open::analysis:1', DAY + ':sheet:portal.recall:view:2', DAY + ':tab:analysis:analysis:1', DAY + ':tab:view:view:1']);
@@ -165,38 +165,24 @@ async function checks(src) {
   eq('and the quarter hours: 10:14:50 in one, 10:15:10 in the next, as numbers', [b1.slots.map((c) => c.join(':')).sort(), b1.slots.every((c) => typeof c[0] === 'number')],
     [[Q0 + ':active::analysis:1', Q0 + ':open::analysis:1', Q0 + ':tab:analysis:analysis:1', (Q0 + 1) + ':active::analysis:1', (Q0 + 1) + ':sheet:portal.run:analysis:1'].sort(), true]);
 
-  /* who: the Hub's tile says, the page keeps it until that sign-in ends */
+  /* the Hub's tile (December 3): its #hub= is only taken out of the address (the sign-in page took the email from
+     it); the page keeps nothing and names no one, as the server writes who is signed in on every batch */
   const browser = {};
   P = page(src, { storage: browser, hash: tile('  Toru@Celadyne.com ', T0 + 30 * 24 * HOUR), search: '?x=1' });
-  eq('from the Hub\'s tile: kept in this browser, in lower case, with the sign-in\'s end', JSON.parse(browser.portal_hub_v1), { email: 'toru@celadyne.com', expiresAt: T0 + 30 * 24 * HOUR });
-  eq('and taken out of the address at once, the rest of it kept', [P.replaced, P.location.hash, P.location.search], [['/?x=1'], '', '?x=1']);
-  eq('its counts name Toru', await P.sent(), 'toru@celadyne.com');
-  P = page(src, { storage: browser, now: T0 + 10 * 24 * HOUR });
-  eq('ten days on, from a bookmark (no tile): still Toru, the address untouched', [await P.sent(), P.replaced], ['toru@celadyne.com', []]);
-  P = page(src, { storage: browser, now: T0 + 29 * 24 * HOUR });
-  P.now = T0 + 30 * 24 * HOUR + 1;
-  eq('a page left open past the sign-in\'s end: no name from then on', await P.sent(), '');
-  P = page(src, { storage: browser, hash: tile('maya@celadyne.com', T0 + 24 * HOUR) });
-  eq('someone else through the tile on this computer: their name now', [await P.sent(), JSON.parse(browser.portal_hub_v1).email], ['maya@celadyne.com', 'maya@celadyne.com']);
-  const kept = browser.portal_hub_v1;
-  const bad = [['not base64', '#hub=%%%'], ['not JSON', '#hub=' + Buffer.from('{email:').toString('base64')], ['no email', tile(undefined, T0 + HOUR)],
-    ['an email with nothing before the @', tile('@celadyne.com', T0 + HOUR)], ['an email that isn\'t text', '#hub=' + Buffer.from(JSON.stringify({ email: 7, expiresAt: T0 + HOUR })).toString('base64')],
-    ['a sign-in already over', tile('ken@celadyne.com', T0 - 1)], ['an end that isn\'t a time', '#hub=' + Buffer.from(JSON.stringify({ email: 'ken@celadyne.com', expiresAt: String(T0 + HOUR) })).toString('base64')],
-    ['nothing after it', '#hub=']];
-  for (const [what, hash] of bad) {
+  eq('from the Hub\'s tile: taken out of the address at once, the rest of it kept', [P.replaced, P.location.hash, P.location.search], [['/?x=1'], '', '?x=1']);
+  P.U.send(false); await settle();
+  eq('nothing kept in this browser, and the counts carry no name: the server adds it', [browser, 'email' in P.posts[0].body], [{}, false]);
+  for (const [what, hash] of [['not base64', '#hub=%%%'], ['nothing after it', '#hub='], ['a sign-in already over', tile('ken@celadyne.com', T0 - 1)]]) {
     P = page(src, { storage: browser, hash: hash });
-    eq('a tile address with ' + what + ': taken out of the address, and the name kept stays', [P.replaced, browser.portal_hub_v1, await P.sent()], [['/'], kept, 'maya@celadyne.com']);
+    eq('a tile address with ' + what + ': taken out of the address too, nothing kept', [P.replaced, browser], [['/'], {}]);
   }
   P = page(src, { storage: browser, hash: '#results' });
   eq('another # in the address: left as it is', [P.replaced, P.location.hash], [[], '#results']);
-  browser.portal_hub_v1 = '{not json';
-  P = page(src, { storage: browser });
-  eq('a kept name that is broken: no name, and counting goes on', [await P.sent(), P.U.peek().on], ['', true]);
   P = page(src, { noStorage: true, hash: tile('toru@celadyne.com', T0 + HOUR) });
-  eq('storage turned off: no name, counting goes on, the address still cleaned', [await P.sent(), P.replaced], ['', ['/']]);
+  eq('storage turned off: counting goes on, the address still cleaned', [P.U.peek().on, P.replaced], [true, ['/']]);
 
   /* where and on what */
-  let Q = page(src, { storage: browser, embed: true, phone: true, hash: tile('toru@celadyne.com', T0 + HOUR) });
+  let Q = page(src, { embed: true, phone: true });
   Q.U.send(false); await settle();
   eq('in a frame (a Confluence embed), on a phone', [Q.posts[0].body.src, Q.posts[0].body.dev], ['embed', 'phone']);
   Q = page(src, { tablet: true }); Q.U.send(false); await settle();
@@ -224,7 +210,6 @@ function pageChecks(PAGE) {
 }
 
 const MUTANTS = [
-  ['counts only with a name', "      if (on) return;\n      on = true;", "      if (on || !who()) return;\n      on = true;"],
   ['starts twice', "      if (on) return;\n      on = true;", "      on = true;"],
   ['no opening', "      add('open', '');\n", ''],
   ['no first tab', "      add('tab', 'analysis');\n", ''],
@@ -242,28 +227,21 @@ const MUTANTS = [
   ['back in view sends', 'function hidden() { if (!showing()) send(true); }', 'function hidden() { send(true); }'],
   ['leaving not kept alive', "window.addEventListener('pagehide', () => send(true));", "window.addEventListener('pagehide', () => send(false));"],
   ['counts sent to the broker from the page', "fetch('/api/usage', {", "fetch('https://web-production-b17a2.up.railway.app/usage', {"],
-  ['never named', "email: who(), app: 'portal'", "email: '', app: 'portal'"],
+  ['a name sent from the page', "const body = { client: 'portal-1', app: 'portal',", "const body = { client: 'portal-1', email: 'toru@celadyne.com', app: 'portal',"],
   ['an app the broker doesn\'t know', "app: 'portal', src:", "app: 'analysis', src:"],
   ['always direct', "src: where(), dev: device()", "src: 'direct', dev: device()"],
   ['a tablet is a phone', "return coarse && Math.min(s.width || 9999, s.height || 9999) < 768 ? 'phone' : 'desktop';", "return coarse ? 'phone' : 'desktop';"],
   ['offline throws', '.then((r) => !!(r && r.ok), () => false);', '.then((r) => !!(r && r.ok));'],
   ['a refusal counts as taken', '.then((r) => !!(r && r.ok), () => false);', '.then(() => true, () => false);'],
   ['one event left out', "const EVENTS = ['pointerdown', 'keydown', 'wheel', 'touchstart', 'scroll'];", "const EVENTS = ['keydown', 'wheel', 'touchstart', 'scroll'];"],
-  ['the tile\'s sign-in not kept', "    if (s && st) { try { st.setItem(WHO, JSON.stringify(s)); }", "    if (false) { try { st.setItem(WHO, JSON.stringify(s)); }"],
-  ['a bad sign-in replaces a good one', '    if (s && st) {', '    if (st) {'],
+  ['the tile kept in this browser', "    if (String(window.location.hash || '').indexOf('#hub=') !== 0) return;\n", "    if (String(window.location.hash || '').indexOf('#hub=') !== 0) return;\n    try { window.localStorage.setItem('portal_hub_v1', window.location.hash); } catch (e) { /* off */ }\n"],
   ['the address left as it is', "    try { window.history.replaceState(window.history.state, '', window.location.pathname + window.location.search); }", '    try { }'],
   ['the rest of the address lost', "window.location.pathname + window.location.search); }", "window.location.pathname); }"],
-  ['any # taken for the tile\'s', "    if (h.indexOf('#hub=') !== 0) return;\n", ''],
-  ['the sign-in read from the wrong place', '    try { s = signin(JSON.parse(window.atob(h.slice(5)))); }', '    try { s = signin(JSON.parse(window.atob(h.slice(4)))); }'],
-  ['a sign-in kept past its end', " && s.expiresAt > Date.now() ?", " ?"],
-  ['an end of any kind', " && typeof s.expiresAt === 'number' &&", " &&"],
-  ['the email not lowered', 'const em = s.email.trim().toLowerCase();', 'const em = s.email.trim();'],
-  ['an email with nothing before the @', "return em.indexOf('@') >= 1 &&", "return em.indexOf('@') >= 0 &&"],
-  ['a broken kept name stops counting', "    try { s = signin(JSON.parse((st && st.getItem(WHO)) || 'null')); } catch (e) { s = null; }", "    s = signin(JSON.parse((st && st.getItem(WHO)) || 'null'));"],
-  ['no storage, no page', "  function store() { try { return window.localStorage; } catch (e) { return null; } }", '  function store() { return window.localStorage; }'],
+  ['any # taken for the tile\'s', "    if (String(window.location.hash || '').indexOf('#hub=') !== 0) return;\n", ''],
+  ['only a tile with a # after it', "indexOf('#hub=') !== 0) return;", "indexOf('#hub=x') !== 0) return;"],
   /* by the quarter hour (December 1) */
   ['no quarter hour in the key', "const k = day() + SEP + Math.floor(Date.now() / Q_MS) + SEP + kind", "const k = day() + SEP + 0 + SEP + kind"],
-  ['quarter hours of a minute', "WHO = 'portal_hub_v1', Q_MS = 900000;", "WHO = 'portal_hub_v1', Q_MS = 60000;"],
+  ['quarter hours of a minute', "Q_MS = 900000;", "Q_MS = 60000;"],
   ['quarter hours as text', 'g = [at ? Number(p[1]) : p[0], p[2], p[3], p[4]]', 'g = [at ? p[1] : p[0], p[2], p[3], p[4]]'],
   ['a count kept, not added', '      m[gk][4] += q[k];', '      m[gk][4] = q[k];'],
   ['the day counts by the quarter hour', '    const counts = sums(0), slots = sums(1);', '    const counts = sums(1), slots = sums(1);'],

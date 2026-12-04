@@ -12,6 +12,10 @@ Routes:
   GET  /api/jobs                      → All jobs (for page reload recovery)
   GET  /api/download/{id}/{filename}  → Download a result file
   POST /api/usage                     → The page's usage counts, passed on to the R&D broker
+
+Every route needs a sign-in (app/signin.py, December 3): the Hub's email and PIN, checked by the R&D broker.
+Without one the API answers 401 and a page shows the sign-in; app/signin.py has the four routes the sign-in
+page itself uses, and the settings.
 """
 
 import hmac
@@ -29,6 +33,8 @@ from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
 
 from fastapi import FastAPI, UploadFile, File, Form, Query, HTTPException, Request
 from fastapi.responses import HTMLResponse, FileResponse, JSONResponse, StreamingResponse, Response
+
+from app import signin
 
 # ═══════════════════════════════════════════════════════════════════
 # Config
@@ -48,6 +54,9 @@ jobs: dict = {}  # job_id → job metadata dict
 jobs_lock = threading.Lock()
 
 app = FastAPI(title="Analysis Portal")
+# the portal's own sign-in (December 3): around every route, and the sign-in page's four
+app.add_middleware(signin.SigninGate)
+app.include_router(signin.router)
 executor = ProcessPoolExecutor(max_workers=MAX_WORKERS, max_tasks_per_child=1)
 
 # Pushes to JSONBin run here, one at a time in the order jobs finish, rather
@@ -350,8 +359,9 @@ def startup():
 # ═══════════════════════════════════════════════════════════════════
 
 @app.get("/", response_class=HTMLResponse)
-async def index():
-    return HTMLResponse((TEMPLATE_DIR / "index.html").read_text())
+async def index(request: Request):
+    # the page with who is signed in at the right of its header (the sign-in gate let it through)
+    return HTMLResponse(signin.with_who((TEMPLATE_DIR / "index.html").read_text(), request.scope.get("portal_session")))
 
 
 @app.get("/api/diag/imports")
@@ -1563,16 +1573,17 @@ USAGE_MAX_BYTES = 64 * 1024          # 200 counts and their quarter hours are ab
 usage_executor = ThreadPoolExecutor(max_workers=1, thread_name_prefix="usage")
 
 
-def _usage_batch(raw: bytes):
-    """The page's batch as the broker takes it, or None. Always as the portal's own counts: the broker checks
-    the rest (the person, the days, the names, how many)."""
+def _usage_batch(raw: bytes, email: str):
+    """The page's batch as the broker takes it, or None. Always as the portal's own counts, and in the name of who
+    is signed in (December 3), whatever the page says: the broker checks the rest (the days, the names, how
+    many)."""
     try:
         body = json.loads(raw)
     except ValueError:
         return None
     if not isinstance(body, dict) or not isinstance(body.get("counts"), list):
         return None
-    batch = {"client": "portal-1", "email": body.get("email") or "", "app": "portal",
+    batch = {"client": "portal-1", "email": email, "app": "portal",
              "src": body.get("src"), "dev": body.get("dev"), "counts": body["counts"]}
     # the same counts by the quarter hour (December 1), when they're a list; the day counts go either way
     if isinstance(body.get("slots"), list):
@@ -1598,7 +1609,7 @@ async def usage(request: Request):
         raw += chunk
         if len(raw) > USAGE_MAX_BYTES:
             return Response(status_code=204)
-    batch = _usage_batch(raw)
+    batch = _usage_batch(raw, (request.scope.get("portal_session") or {}).get("e", ""))
     if batch and USAGE_URL and USAGE_TOKEN:
         usage_executor.submit(_pass_on_usage, batch)
     return Response(status_code=204)

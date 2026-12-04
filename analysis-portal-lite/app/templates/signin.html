@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Analysis Portal</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230b7fd4'/%3E%3Cpath d='M9 22V10h3.4l3.1 7.2L18.6 10H22v12h-2.6v-7.7L16.9 21h-2.2l-2.5-6.7V22z' fill='%23fff'/%3E%3C/svg%3E">
+<!-- The sign-in page (December 3, 2026): what the portal's server sends instead of the portal until there is a
+     sign-in (app/signin.py). Nothing else of the portal loads here. The Hub's email and PIN go to this server,
+     which has the R&D broker check them. Its look is the portal's: the palette below is index.html's, word for
+     word (scripts/helpers/test_signin.py holds them to it). -->
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap');
+
+  :root {
+    /* ── Dark theme (default) ── */
+    --bg: #0b0f14;
+    --surface: #12171e;
+    --surface-raised: #1a2029;
+    --border: #262e3a;
+    --border-hover: #3a4555;
+    --text: #dfe5ed;
+    --text-dim: #6e7a8a;
+    --accent: #47b5ff;
+    --accent-glow: rgba(71, 181, 255, 0.08);
+    --accent-strong: rgba(71, 181, 255, 0.18);
+    --green: #4ade80;
+    --green-bg: rgba(74, 222, 128, 0.1);
+    --amber: #fbbf24;
+    --amber-bg: rgba(251, 191, 36, 0.1);
+    --red: #f87171;
+    --red-bg: rgba(248, 113, 113, 0.1);
+    --orange: #fb923c;
+    --orange-bg: rgba(251, 146, 60, 0.1);
+    /* Electrolyzer analyses: their letters, tags and cell tabs. */
+    --elx: #2dd4bf;
+    --elx-bg: rgba(45, 212, 191, 0.12);
+    --elx-border: rgba(45, 212, 191, 0.28);
+    --radius: 6px;
+    --font: 'Outfit', sans-serif;
+    --mono: 'IBM Plex Mono', monospace;
+  }
+
+  /* ── Light theme palette ──
+     Applied when the OS is in light mode AND the user hasn't manually
+     forced dark, OR when the user explicitly selects light.  */
+  @media (prefers-color-scheme: light) {
+    :root:not([data-theme="dark"]) {
+      --bg: #f6f8fb;
+      --surface: #ffffff;
+      --surface-raised: #eef2f7;
+      --border: #d8dee7;
+      --border-hover: #b6c0ce;
+      --text: #1a2230;
+      --text-dim: #6a7686;
+      --accent: #0b7fd4;
+      --accent-glow: rgba(11, 127, 212, 0.07);
+      --accent-strong: rgba(11, 127, 212, 0.16);
+      --green: #1a9d54;
+      --green-bg: rgba(26, 157, 84, 0.10);
+      --amber: #b7791f;
+      --amber-bg: rgba(183, 121, 31, 0.12);
+      --red: #d13438;
+      --red-bg: rgba(209, 52, 56, 0.10);
+      --orange: #a44a1a;
+      --orange-bg: rgba(192, 86, 33, 0.08);
+      --elx: #0d9488;
+      --elx-bg: rgba(13, 148, 136, 0.12);
+      --elx-border: rgba(13, 148, 136, 0.30);
+    }
+  }
+  /* Explicit light override (user chose Light regardless of OS) */
+  :root[data-theme="light"] {
+    --bg: #f6f8fb;
+    --surface: #ffffff;
+    --surface-raised: #eef2f7;
+    --border: #d8dee7;
+    --border-hover: #b6c0ce;
+    --text: #1a2230;
+    --text-dim: #6a7686;
+    --accent: #0b7fd4;
+    --accent-glow: rgba(11, 127, 212, 0.07);
+    --accent-strong: rgba(11, 127, 212, 0.16);
+    --green: #1a9d54;
+    --green-bg: rgba(26, 157, 84, 0.10);
+    --amber: #b7791f;
+    --amber-bg: rgba(183, 121, 31, 0.12);
+    --red: #d13438;
+    --red-bg: rgba(209, 52, 56, 0.10);
+    --orange: #a44a1a;
+    --orange-bg: rgba(192, 86, 33, 0.08);
+    --elx: #0d9488;
+    --elx-bg: rgba(13, 148, 136, 0.12);
+    --elx-border: rgba(13, 148, 136, 0.30);
+  }
+  /* data-theme="dark" keeps the :root defaults, so no extra block needed. */
+
+  /* This page's own, darker or lighter where the palette's would read under 4.5:1 here */
+  :root { --dim: #8f9bab; --btn-bg: var(--accent); --btn-ink: #0b0f14; --msg-red: var(--red); --msg-amber: var(--amber); }
+  @media (prefers-color-scheme: light) {
+    :root:not([data-theme="dark"]) { --dim: #5f6b7b; --btn-bg: #0a6cb5; --btn-ink: #ffffff; --msg-red: #b42323; --msg-amber: #8a5a12; }
+  }
+  :root[data-theme="light"] { --dim: #5f6b7b; --btn-bg: #0a6cb5; --btn-ink: #ffffff; --msg-red: #b42323; --msg-amber: #8a5a12; }
+
+  *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: var(--font);
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .shell { margin: 0 auto; padding: 56px 28px 80px; }
+
+  header {
+    margin-bottom: 44px;
+    position: relative;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+  }
+  header::after {
+    content: '';
+    position: absolute;
+    bottom: -22px;
+    left: 0;
+    width: 36px;
+    height: 2px;
+    background: var(--accent);
+    border-radius: 1px;
+  }
+  header h1 { font-size: 22px; font-weight: 600; letter-spacing: -0.3px; margin-bottom: 4px; }
+  header .sub { font-size: 13px; color: var(--dim); font-weight: 300; }
+
+  .theme-toggle {
+    flex: 0 0 auto;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--dim);
+    padding: 7px 12px;
+    border-radius: var(--radius);
+    font-family: var(--font);
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    transition: all 0.15s;
+    white-space: nowrap;
+    text-decoration: none;
+  }
+  .theme-toggle:hover { border-color: var(--accent); color: var(--accent); }
+  .theme-toggle .tt-icon { font-size: 15px; line-height: 1; }
+  .theme-toggle svg { width: 15px; height: 15px; flex: none; }
+
+  .card { width: 100%; max-width: 400px; margin: 0 auto; }
+  .section { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
+  .section-head {
+    padding: 16px 20px;
+    font-size: 13px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    color: var(--dim);
+    border-bottom: 1px solid var(--border);
+  }
+  .section-body { padding: 20px; display: flex; flex-direction: column; gap: 16px; }
+  [hidden] { display: none !important; }
+
+  .field { display: flex; flex-direction: column; gap: 6px; }
+  .field-label { font-size: 12px; font-weight: 500; color: var(--dim); letter-spacing: 0.3px; }
+  .field input {
+    width: 100%;
+    padding: 9px 12px;
+    background: var(--surface-raised);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    color: var(--text);
+    font-family: var(--font);
+    font-size: 14px;
+    transition: border-color 0.15s;
+  }
+  .field input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-strong); }
+  .field input:disabled { opacity: 0.5; }
+  #signinPin { font-family: var(--mono); letter-spacing: 4px; }
+
+  .btn-run {
+    width: 100%;
+    padding: 11px;
+    background: var(--btn-bg);
+    border: none;
+    border-radius: var(--radius);
+    color: var(--btn-ink);
+    font-family: var(--font);
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: filter 0.12s, opacity 0.12s;
+  }
+  .btn-run:hover { filter: brightness(1.1); }
+  .btn-run:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .btn-run:disabled { opacity: 0.5; cursor: not-allowed; filter: none; }
+
+  .msg { display: flex; gap: 9px; align-items: flex-start; font-size: 13.5px; line-height: 1.45; border-radius: var(--radius); padding: 10px 12px; }
+  .msg svg { width: 16px; height: 16px; flex: none; margin-top: 1px; }
+  .msg.red { color: var(--msg-red); background: var(--red-bg); }
+  .msg.amber { color: var(--msg-amber); background: var(--amber-bg); }
+  .msg.info { color: var(--text); background: var(--surface-raised); }
+  .fine { font-size: 12.5px; line-height: 1.5; color: var(--dim); }
+
+  .gate { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; max-width: 460px; }
+  .gate > svg { width: 22px; height: 22px; color: var(--dim); }
+  .gate p { font-size: 14px; line-height: 1.5; }
+  .gate .theme-toggle { color: var(--text); background: transparent; }
+
+  /* Inside another site's page (a Confluence embed): the title, one line, and the boxes */
+  body.embedded .shell { padding: 22px 22px 24px; }
+  body.embedded header { margin-bottom: 18px; }
+  body.embedded header::after, body.embedded .theme-toggle#themeToggle, body.embedded .section-head,
+  body.embedded #signinFine { display: none; }
+  body.embedded header h1 { font-size: 17px; margin-bottom: 0; }
+  body.embedded .card { margin: 0; max-width: 360px; }
+  body.embedded .section { background: transparent; border: none; }
+  body.embedded .section-body { padding: 0; gap: 12px; }
+</style>
+</head>
+<body>
+<script>
+  // The theme as the portal keeps it ('portal-theme'): applied first, so the page doesn't flash the wrong one.
+  (function () {
+    try {
+      var saved = localStorage.getItem('portal-theme');
+      if (saved === 'light' || saved === 'dark') document.documentElement.setAttribute('data-theme', saved);
+    } catch (e) { /* localStorage unavailable: the OS decides */ }
+    try { if (window.self !== window.top) document.body.classList.add('embedded'); } catch (e) { document.body.classList.add('embedded'); }
+  })();
+</script>
+<script id="signinState" type="application/json">__SIGNIN_STATE__</script>
+<div class="shell">
+
+  <header>
+    <div>
+      <h1>Analysis Portal</h1>
+      <p class="sub" id="signinSub">Analyze data · Recall analysis · Compare samples · Track trends</p>
+    </div>
+    <button class="theme-toggle" id="themeToggle" type="button" onclick="cycleTheme()"
+            title="Switch color theme (Auto / Light / Dark)">
+      <span class="tt-icon" id="themeIcon">🖥️</span>
+      <span id="themeLabel">Auto</span>
+    </button>
+  </header>
+
+  <main class="card">
+    <form class="section" id="signinForm" method="post" action="/api/signin" novalidate aria-labelledby="signinHead">
+      <div class="section-head" id="signinHead">Sign in</div>
+      <div class="section-body">
+        <div class="msg" id="signinMsg" role="status" aria-live="polite" hidden></div>
+        <label class="field"><span class="field-label">Email</span>
+          <input id="signinEmail" name="email" type="email" autocomplete="username" spellcheck="false" autocapitalize="off"></label>
+        <label class="field"><span class="field-label">PIN</span>
+          <input id="signinPin" name="pin" type="password" autocomplete="current-password"></label>
+        <button class="btn-run" id="signinBtn" type="submit">Sign in</button>
+        <p class="fine" id="signinFine">The same email and PIN as the Hub. This browser stays signed in for 30 days, or until you sign out.</p>
+      </div>
+    </form>
+
+    <div class="gate" id="signinGate" hidden>
+      <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+      <p>This browser won’t keep a sign-in inside another site’s page, so this view can’t open here.</p>
+      <a class="theme-toggle" id="signinOpen" href="/" target="_blank" rel="noopener">Open in a new tab
+        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6"/><path d="M20 4l-9 9"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg></a>
+      <p class="fine">The same view opens on the portal itself; sign in there if this browser isn’t already.</p>
+    </div>
+  </main>
+
+</div>
+<script>
+// ── Theme (Auto / Light / Dark), as on the portal's page ──
+function _getThemeMode() {
+  try {
+    const saved = localStorage.getItem('portal-theme');
+    if (saved === 'light' || saved === 'dark') return saved;
+  } catch (e) { /* ignore */ }
+  return 'auto';
+}
+function _applyThemeMode(mode) {
+  const root = document.documentElement;
+  if (mode === 'light' || mode === 'dark') {
+    root.setAttribute('data-theme', mode);
+    try { localStorage.setItem('portal-theme', mode); } catch (e) {}
+  } else {
+    root.removeAttribute('data-theme');
+    try { localStorage.removeItem('portal-theme'); } catch (e) {}
+  }
+  _updateThemeButton(mode);
+}
+function _updateThemeButton(mode) {
+  const icon = document.getElementById('themeIcon');
+  const label = document.getElementById('themeLabel');
+  if (mode === 'light') { icon.textContent = '☀️'; label.textContent = 'Light'; }
+  else if (mode === 'dark') { icon.textContent = '🌙'; label.textContent = 'Dark'; }
+  else { icon.textContent = '🖥️'; label.textContent = 'Auto'; }
+}
+function cycleTheme() {
+  const order = ['auto', 'light', 'dark'];
+  _applyThemeMode(order[(order.indexOf(_getThemeMode()) + 1) % order.length]);
+}
+_updateThemeButton(_getThemeMode());
+
+/* ── Signing in ── */
+const PortalSigninPage = (function () {
+  const $ = (id) => document.getElementById(id);
+  const STATE = (function () { try { return JSON.parse($('signinState').textContent) || {}; } catch (e) { return {}; } })();
+  const EMBEDDED = document.body.classList.contains('embedded');
+  const ICON = {
+    alert: '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16.5v.01"/></svg>',
+    clock: '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
+    check: '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg>'
+  };
+
+  /* what came after # : the Hub's tile (#hub=, its email fills the box), or this page's own word on why it shows */
+  const hash = String(location.hash || '');
+  let hubEmail = '';
+  if (hash.indexOf('#hub=') === 0) {
+    try { const s = JSON.parse(atob(hash.slice(5))); if (typeof s.email === 'string' && s.email.indexOf('@') > 0) hubEmail = s.email.trim(); } catch (e) { /* not the tile's */ }
+  }
+  const why = hash === '#signedout' ? 'out' : hash === '#ended' ? 'ended' : '';
+  if (hash.indexOf('#hub=') === 0 || why) {
+    try { history.replaceState(history.state, '', location.pathname + location.search); } catch (e) { /* left as it is */ }
+  }
+
+  function say(kind, icon, text) {
+    const m = $('signinMsg');
+    m.className = 'msg ' + kind;
+    m.innerHTML = ICON[icon] + '<span></span>';
+    m.lastChild.textContent = text;
+    m.hidden = false;
+  }
+  /* how long a wait is: 15 or 30 minutes, then hours */
+  function waitWords(min) {
+    if (min < 60) return 'a ' + min + '-minute wait';
+    const h = Math.round(min / 60);
+    return (h === 8 || h === 11 || h === 18 ? 'an ' : 'a ') + h + '-hour wait';
+  }
+  /* when a wait ends, on this browser's clock, to the minute after */
+  function clock(ms) {
+    const d = new Date(Math.ceil(ms / 60000) * 60000), now = new Date();
+    const h = d.getHours();
+    const t = (h % 12 || 12) + ':' + String(d.getMinutes()).padStart(2, '0') + ' ' + (h < 12 ? 'AM' : 'PM');
+    const day = (x) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
+    const ahead = Math.round((day(d) - day(now)) / 86400000);
+    return ahead <= 0 ? t : ahead === 1 ? t + ' tomorrow' : d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) + ', ' + t;
+  }
+  function closed() {
+    say('amber', 'alert', 'Sign-in isn’t set up on this portal yet, so nothing can open.');
+    ['signinEmail', 'signinPin', 'signinBtn'].forEach((id) => { $(id).disabled = true; });
+  }
+  function focusFirst() { (hubEmail || $('signinEmail').value ? $('signinPin') : $('signinEmail')).focus(); }
+
+  let busy = false;
+  async function submit(ev) {
+    ev.preventDefault();
+    if (busy) return;
+    const email = $('signinEmail').value.trim(), pin = $('signinPin').value.trim();
+    if (!email || !pin) { say('red', 'alert', 'Enter your email and PIN.'); (email ? $('signinPin') : $('signinEmail')).focus(); return; }
+    busy = true;
+    $('signinBtn').disabled = true;
+    $('signinBtn').textContent = 'Signing in…';
+    let r = null, d = {};
+    try {
+      r = await fetch('/api/signin', { method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'same-origin',
+        cache: 'no-store', body: JSON.stringify({ email: email, pin: pin, embedded: EMBEDDED }) });
+      d = await r.json().catch(() => ({}));
+    } catch (e) { r = null; }
+    busy = false;
+    $('signinBtn').disabled = false;
+    $('signinBtn').textContent = 'Sign in';
+    if (r && r.ok && d.ok) {
+      /* in only if the browser kept the sign-in */
+      const me = await fetch('/api/signin/me', { credentials: 'same-origin', cache: 'no-store' }).then((x) => x.json()).catch(() => ({}));
+      if (me.signedIn) { location.reload(); return; }
+      say('amber', 'alert', 'This browser didn’t keep the sign-in. Allow cookies for this site, then sign in again.');
+      return;
+    }
+    if (r && r.status === 401 && d.reason === 'wrong') {
+      say('red', 'alert', 'That email and PIN don’t match. ' + d.left + ' more ' + (d.left === 1 ? 'try' : 'tries') + ', then ' + waitWords(d.lockMinutes) + '.');
+      $('signinPin').value = '';
+      $('signinPin').focus();
+      return;
+    }
+    if (r && r.status === 429 && d.reason === 'locked') {
+      say('amber', 'clock', 'Too many wrong PINs ' + (d.scope === 'addr' ? 'from this network' : 'for this email') + '. Try again after ' + clock(d.until) + '.');
+      $('signinPin').value = '';
+      return;
+    }
+    if (r && d.reason === 'not_set_up') { closed(); return; }
+    say('amber', 'alert', 'The portal can’t check PINs right now. Try again in a minute.');
+  }
+
+  /* inside another site's page: first, whether this browser keeps a sign-in there */
+  async function keeps() {
+    try {
+      await fetch('/api/signin/probe', { credentials: 'same-origin', cache: 'no-store' });
+      const r = await fetch('/api/signin/probe?check=1', { credentials: 'same-origin', cache: 'no-store' });
+      return (await r.json()).kept === true;
+    } catch (e) { return true; }
+  }
+
+  $('signinForm').addEventListener('submit', submit);
+  if (hubEmail) $('signinEmail').value = hubEmail;
+  if (STATE.notSetUp) closed();
+  else if (why === 'out') say('info', 'check', 'You’ve signed out on this browser.');
+  else if (why === 'ended' || STATE.ended) say('info', 'clock', 'Your sign-in has ended. Sign in again.');
+  if (EMBEDDED) {
+    $('signinSub').textContent = 'Sign in to see this view.';
+    if (!STATE.notSetUp) {
+      $('signinForm').hidden = true;
+      keeps().then((k) => {
+        if (k) { $('signinForm').hidden = false; focusFirst(); return; }
+        $('signinOpen').href = location.href;
+        $('signinGate').hidden = false;
+      });
+    }
+  } else if (!STATE.notSetUp) focusFirst();
+  return { waitWords: waitWords, clock: clock };
+})();
+</script>
+</body>
+</html>

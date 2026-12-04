@@ -1,7 +1,8 @@
 """
 Offline harness for the page's usage counts on this server (app/main.py, POST /api/usage; December 1, 2026): what
 it passes on to the R&D broker, with what, and when it drops them. The app is called directly over ASGI; the broker
-is a small HTTP server on this machine that records what reaches it. Nothing leaves the machine.
+is a small HTTP server on this machine that records what reaches it. Nothing leaves the machine. Run with SIGNIN=off
+(no sign-in, so no name on the counts): the name a signed-in person's counts carry is test_signin.py's.
 
 Run:  python3 scripts/helpers/test_usage_relay.py
 """
@@ -22,8 +23,9 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 os.environ["JOBS_DIR"] = tempfile.mkdtemp(prefix="relay_")
-for k in ("USAGE_URL", "USAGE_TOKEN"):
+for k in ("USAGE_URL", "USAGE_TOKEN", "SIGNIN_TOKEN", "SESSION_SECRET", "FRAME_ANCESTORS"):
     os.environ.pop(k, None)
+os.environ["SIGNIN"] = "off"
 
 import app.main as portal  # noqa: E402
 
@@ -175,8 +177,8 @@ check("not set up: 204, nothing passed on", unset, (204, b"", 0))
 check("only one of USAGE_URL and USAGE_TOKEN: nothing passed on either", half, 0)
 check("set up: 204, and the batch reaches the broker's POST /usage", (st, body, first and first["path"]), (204, b"", "/usage"))
 check("with the usage token, as JSON", (first and first["auth"], first and first["type"]), ("Bearer " + TOKEN, "application/json"))
-check("as the page sent it, its quarter hours too", first and first["body"], B)
-check("always as the portal's counts, its client, no name for none, nothing else the page added",
+check("as the page sent it, its quarter hours too, but the name: the sign-in's, never the page's (none here)", first and first["body"], dict(B, email=""))
+check("always as the portal's counts, its client, the sign-in's name, nothing else the page added",
       as_portal, [("portal", "portal-1", "", ["app", "client", "counts", "dev", "email", "slots", "src"]),
                   ("portal", "portal-1", "", ["app", "client", "counts", "dev", "email", "src"])])
 check("quarter hours that aren't a list, or none (a page from before): left out, the day counts passed on", no_slots, [(False, B["counts"])] * 3)

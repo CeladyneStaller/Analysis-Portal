@@ -128,9 +128,51 @@
     margin-bottom: 44px;
     position: relative;
     display: flex;
+    flex-wrap: wrap;
     align-items: flex-start;
     justify-content: space-between;
     gap: 16px;
+  }
+
+  /* The header's tools, together at its right: the theme, Admin, and who is signed in with Sign out (December 3).
+     On a phone they wrap under the title. */
+  .hdr-tools {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-left: auto;
+  }
+  .who-sep { width: 1px; height: 22px; background: var(--border); margin: 0 2px; }
+  .who {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13.5px;
+    font-weight: 500;
+    color: var(--text);
+    padding: 0 2px 0 4px;
+    white-space: nowrap;
+  }
+  .who-av {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background: var(--accent-glow);
+    color: var(--accent);
+    border: 1px solid var(--border);
+    display: grid;
+    place-items: center;
+    font-size: 11.5px;
+    font-weight: 600;
+    flex: none;
+  }
+  .theme-toggle.who-out { color: var(--text); background: transparent; }
+  .theme-toggle svg { width: 15px; height: 15px; flex: none; }
+  @media (max-width: 640px) {
+    header > div:first-child { flex: 1 1 100%; }
+    .hdr-tools { justify-content: flex-start; margin-left: 0; }
   }
 
   .theme-toggle {
@@ -2955,38 +2997,20 @@
    go to this server (POST /api/usage) a minute after the first, at 200 different counts, and when the page is
    hidden or left; the server passes them on to the R&D broker when it is set up to (USAGE_URL, USAGE_TOKEN),
    and drops them otherwise (the test portal). Fire and forget: nothing on the page waits on them or changes.
-   Who: the Hub's portal tile adds the Hub sign-in to the address (#hub=, base64 of {email, expiresAt}); the
-   page keeps it in this browser until that sign-in ends, and takes it out of the address at once. Without one
-   (a Confluence embed, or a browser that hasn't come through the tile) the counts carry no name. */
+   Who: since December 3 the portal has its own sign-in (app/signin.py), and its server writes the signed-in
+   person on every batch it passes on; the page sends no name. The Hub's tile still adds its sign-in to the
+   address (#hub=): the sign-in page fills in the email from it, and here it is only taken out of the address. */
 const PortalUsage = (function () {
-  const FLUSH_MS = 60000, MAX = 200, SEP = '\u0001', WHO = 'portal_hub_v1', Q_MS = 900000;
+  const FLUSH_MS = 60000, MAX = 200, SEP = '\u0001', Q_MS = 900000;
   const EVENTS = ['pointerdown', 'keydown', 'wheel', 'touchstart', 'scroll'];
   const TABS = ['analysis', 'view', 'compare', 'trends'];
   /* the actions counted, as portal.<name>; the Usage page names each one (calm/apps/usage/engine.js, SHEETS) */
   const ACTIONS = ['run', 'compare', 'recall', 'plot', 'overlay', 'export', 'download', 'view', 'admin'];
   let on = false, q = {}, n = 0, timer = null, tab = '', lastMin = -1;
-  function store() { try { return window.localStorage; } catch (e) { return null; } }
-  /* a sign-in as the Hub keeps it: an email, and an end still to come (the Hub's own test, rdcore.js
-     hubSessionEmail). Anything else throws here, and both callers take that as no sign-in. */
-  function signin(s) {
-    const em = s.email.trim().toLowerCase();
-    return em.indexOf('@') >= 1 && typeof s.expiresAt === 'number' && s.expiresAt > Date.now() ? { email: em, expiresAt: s.expiresAt } : null;
-  }
-  /* the Hub's tile says who opened the page: kept in this browser, and taken out of the address */
+  /* the Hub's tile adds its sign-in to the address: taken out of it */
   function arrived() {
-    const h = String(window.location.hash || '');
-    if (h.indexOf('#hub=') !== 0) return;
-    let s = null;
-    try { s = signin(JSON.parse(window.atob(h.slice(5)))); } catch (e) { s = null; }
-    const st = store();
-    if (s && st) { try { st.setItem(WHO, JSON.stringify(s)); } catch (e) { /* storage full or turned off */ } }
+    if (String(window.location.hash || '').indexOf('#hub=') !== 0) return;
     try { window.history.replaceState(window.history.state, '', window.location.pathname + window.location.search); } catch (e) { /* left as it is */ }
-  }
-  function who() {
-    const st = store();
-    let s = null;
-    try { s = signin(JSON.parse((st && st.getItem(WHO)) || 'null')); } catch (e) { s = null; }
-    return s ? s.email : '';
   }
   function day() { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
   function showing() { return document.visibilityState !== 'hidden'; }
@@ -3021,7 +3045,7 @@ const PortalUsage = (function () {
     if (!n) return Promise.resolve(false);
     const counts = sums(0), slots = sums(1);
     q = {}; n = 0;
-    const body = { client: 'portal-1', email: who(), app: 'portal', src: where(), dev: device(), counts: counts, slots: slots };
+    const body = { client: 'portal-1', app: 'portal', src: where(), dev: device(), counts: counts, slots: slots };
     return Promise.resolve(fetch('/api/usage', { method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(body), cache: 'no-store', keepalive: !!keepalive })).then((r) => !!(r && r.ok), () => false);
   }
@@ -3053,12 +3077,46 @@ const PortalUsage = (function () {
     },
     action(name) { if (ACTIONS.indexOf(name) >= 0) add('sheet', 'portal.' + name); },
     send: send,
-    /* for the tests: who the counts would name, and what waits to go */
-    peek() { return { on: on, tab: tab, n: n, who: who(), counts: sums(0).map((c) => c.slice(1)), slots: sums(1) }; },
+    /* for the tests: what waits to go */
+    peek() { return { on: on, tab: tab, n: n, counts: sums(0).map((c) => c.slice(1)), slots: sums(1) }; },
     ACTIONS: ACTIONS.slice(), TABS: TABS.slice()
   };
 })();
 PortalUsage.start();
+</script>
+<script>
+/* ═══ Sign-in (December 3, 2026) ════════════════════════════════════════════════════════════════════════════════
+   The server sends this page only with a sign-in (app/signin.py). Once the sign-in ends (its 30 days, or the daily
+   check with the broker found the person disabled), any request is answered 401 with X-Portal-Signin, and the page
+   goes back to the sign-in, which says it ended. Sign out sends the counts waiting, ends the sign-in on this
+   browser and opens the sign-in page. */
+const PortalSignin = (function () {
+  const f = window.fetch;
+  let gone = false;
+  /* back to this address, which the server now answers with the sign-in; the word after # says why (a change of
+     # alone wouldn't load the page again, so it is set first and the page reloaded) */
+  function back(word) {
+    gone = true;
+    try { window.history.replaceState(window.history.state, '', window.location.pathname + window.location.search + word); } catch (e) { /* as it is */ }
+    window.location.reload();
+  }
+  function lost(why) {
+    if (!gone) back(why === 'ended' ? '#ended' : '');
+  }
+  window.fetch = function () {
+    return f.apply(this, arguments).then((r) => {
+      const why = r && r.status === 401 && r.headers.get('X-Portal-Signin');
+      if (why) lost(why);
+      return r;
+    });
+  };
+  function signOut() {
+    return Promise.resolve(PortalUsage.send(false)).catch(() => false)
+      .then(() => f('/api/signout', { method: 'POST', credentials: 'same-origin', cache: 'no-store' }).catch(() => null))
+      .then(() => back('#signedout'));
+  }
+  return { signOut: signOut };
+})();
 </script>
 <div class="shell">
 
@@ -3067,6 +3125,7 @@ PortalUsage.start();
       <h1>Analysis Portal</h1>
       <p class="sub">Analyze data · Recall analysis · Compare samples · Track trends</p>
     </div>
+    <div class="hdr-tools">
     <button class="theme-toggle" id="themeToggle" onclick="cycleTheme()"
             title="Switch color theme (Auto / Light / Dark)">
       <span class="tt-icon" id="themeIcon">🖥️</span>
@@ -3077,6 +3136,16 @@ PortalUsage.start();
       <span class="tt-icon">⚙</span>
       <span>Admin</span>
     </button>
+    <!-- who is signed in, and Sign out: filled in by the server (app/signin.py, with_who), left out when the
+         portal has no sign-in (SIGNIN=off) -->
+    <!--who--><span class="who-sep" aria-hidden="true"></span>
+    <span class="who" id="whoBox" title="__WHO_EMAIL__"><span class="who-av" aria-hidden="true">__WHO_INITIALS__</span><span class="who-name">__WHO_NAME__</span></span>
+    <button class="theme-toggle who-out" id="signOutBtn" onclick="PortalSignin.signOut()"
+            title="Sign out of the portal on this browser">
+      <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></svg>
+      <span>Sign out</span>
+    </button><!--/who-->
+    </div>
   </header>
 
   <div class="tabbar">
