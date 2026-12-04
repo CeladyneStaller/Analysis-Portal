@@ -101,9 +101,10 @@ broker and this server hold): it reads the Hub's users bin, hashes the PIN as th
 network address). A right PIN gets a cookie signed with `SESSION_SECRET`: HttpOnly, Secure, for 30 days on that
 browser, SameSite=Lax at the portal's own address and SameSite=None, Partitioned inside another site's page (a
 Confluence embed signs in once there, kept for that site alone; a browser that won't keep it there is offered the
-view in a new tab instead of a PIN box). Once a day the server asks the broker (`POST /auth/check`) whether the
-person is still in the users bin and not disabled, and ends the sign-in if not. Sign out is in the header, beside
-the name; Admin still asks for its code.
+view in a new tab instead of a PIN box). Every hour the server asks the broker (`POST /auth/check`) whether the
+person is still in the users bin, not disabled, and has had no PIN change or reset in the Hub since signing in (the
+cookie records when that was), and ends the sign-in if not. Sign out is in the header, beside the name; Admin still
+asks for its code.
 
 Every route needs the sign-in but the sign-in page's own four (`POST /api/signin`, `POST /api/signout`,
 `GET /api/signin/probe`, `GET /api/signin/me`): without it the API answers 401 (with `X-Portal-Signin`) and a page
@@ -116,7 +117,7 @@ same `SIGNIN_TOKEN`, a new `SESSION_SECRET`, `FRAME_ANCESTORS` (your Confluence 
 `https://<site>.atlassian.net`), with `USAGE_URL` already the broker's address, and deploy. No Hub change: its tile's
 `#hub=` only fills in the email.
 
-Tests (offline): `python3 scripts/helpers/test_signin.py` (the cookie, the gate, the routes, the daily check, the
+Tests (offline): `python3 scripts/helpers/test_signin.py` (the cookie, the gate, the routes, the hourly check, the
 header, the counts' name) and `node scripts/helpers/test_page_signin.js` (the sign-in page and the portal page's
 hook, with their mutants). The R&D repo's `calm/test/live/e2e.js --portal` runs it all for real against the broker.
 

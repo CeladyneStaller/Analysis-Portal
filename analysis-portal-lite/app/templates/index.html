@@ -3086,8 +3086,8 @@ PortalUsage.start();
 </script>
 <script>
 /* ═══ Sign-in (December 3, 2026) ════════════════════════════════════════════════════════════════════════════════
-   The server sends this page only with a sign-in (app/signin.py). Once the sign-in ends (its 30 days, or the daily
-   check with the broker found the person disabled), any request is answered 401 with X-Portal-Signin, and the page
+   The server sends this page only with a sign-in (app/signin.py). Once the sign-in ends (its 30 days, or the hourly
+   check with the broker found the person disabled or their PIN changed in the Hub), any request is answered 401 with X-Portal-Signin, and the page
    goes back to the sign-in, which says it ended. Sign out sends the counts waiting, ends the sign-in on this
    browser and opens the sign-in page. */
 const PortalSignin = (function () {

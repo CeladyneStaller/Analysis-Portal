@@ -216,14 +216,21 @@ env(SIGNIN=" OFF ", SIGNIN_TOKEN=" t ", SESSION_SECRET="s", USAGE_URL="http://b/
 s = signin.Settings()
 check("SIGNIN=off, any case; the rest trimmed", (s.off, s.token, s.url, s.ready), (True, "t", "http://b", True))
 
-# the daily check
+# the hourly check
 env(SIGNIN=None, SIGNIN_TOKEN=TOKEN, SESSION_SECRET=SECRET, USAGE_URL=BROKER_URL)
 cfg = signin.Settings()
 BROKER["answers"]["/auth/check"] = (200, {"ok": True, "active": True, "email": "toru@celadyne.com", "name": "Toru S.", "orgRole": "lead"})
 BROKER["seen"].clear()
-check("the daily check: still on the roster", signin.recheck(cfg, "toru@celadyne.com", now), ("active", "Toru S."))
-check("asked with the sign-in token, about that email", [(x["path"], x["auth"], x["body"]) for x in BROKER["seen"]],
-      [("/auth/check", "Bearer " + TOKEN, {"email": "toru@celadyne.com"})])
+check("the hourly check: still on the roster", signin.recheck(cfg, "toru@celadyne.com", now), ("active", "Toru S."))
+check("asked with the sign-in token, about that email, and a sign-in that doesn't say when it began as 0",
+      [(x["path"], x["auth"], x["body"]) for x in BROKER["seen"]], [("/auth/check", "Bearer " + TOKEN, {"email": "toru@celadyne.com", "i": 0})])
+BROKER["seen"].clear()
+signin.recheck(cfg, "toru@celadyne.com", now, 1_899_000_000_000)
+check("and with when it began, when it does (so a PIN changed or reset in the Hub since ends it)", [x["body"] for x in BROKER["seen"]],
+      [{"email": "toru@celadyne.com", "i": 1_899_000_000_000}])
+check("checked every hour", signin.CHECK_MS, 60 * 60 * 1000)
+check("when a sign-in began: its cookie's i, else 0", [signin.issued_at(x) for x in ({"i": 5}, {}, {"i": True}, {"i": "5"}, {"i": 5.0})],
+      [5, 0, 0, 0, 0])
 BROKER["answers"]["/auth/check"] = (200, {"ok": True, "active": True, "email": "toru@celadyne.com", "name": None, "orgRole": None})
 check("no name on the roster: none", signin.recheck(cfg, "toru@celadyne.com", now), ("active", None))
 BROKER["answers"]["/auth/check"] = (200, {"ok": True, "active": False, "email": "toru@celadyne.com", "name": None, "orgRole": None})
@@ -327,6 +334,7 @@ check("one cookie, for the portal's own address", [c.split("=")[0] + " | " + c.s
 p = signin.unsign(sc[0].split(";")[0].split("=", 1)[1], SECRET)
 t = signin.now_ms()
 check("signed in for 30 days, checked now", (p["e"], p["n"], abs(p["exp"] - (t + 30 * DAY)) < 60000, abs(p["chk"] - t) < 60000), ("toru@celadyne.com", "Toru Sato", True, True))
+check("and the cookie says when the sign-in began", (p["i"] == p["chk"], abs(p["i"] - t) < 60000), (True, True))
 COOKIE = {"Cookie": jar(sc)}
 BROKER["answers"]["/auth/pin"] = (200, TORU)
 st, hs, b = call("POST", "/api/signin", json.dumps({"email": "toru@celadyne.com", "pin": "4821", "embedded": "yes"}).encode(), dict(SITE, **{"Content-Type": "application/json"}))
@@ -401,7 +409,7 @@ for label, cookie_value in (("signed with another secret", signin.sign(dict(P, e
     check(f"... and the API: 401 ended, the embed's cookie cleared as it was set",
           (st, jbody(b)["signin"], hdr(hs, "x-portal-signin"), hdr(hs, "set-cookie")), (401, "ended", ["ended"], ["portal_embed=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=None; Partitioned"]))
 
-# ── the daily check, at the gate ─────────────────────────────────────────────────────────────────────────────────
+# ── the hourly check, at the gate ─────────────────────────────────────────────────────────────────────────────────
 signin._failed_checks.clear()
 old = {"Cookie": "portal_session=" + signin.sign({"e": "toru@celadyne.com", "n": "Toru", "exp": t + 10 * DAY, "chk": t - DAY - 1}, SECRET)}
 BROKER["answers"]["/auth/check"] = (200, {"ok": True, "active": True, "email": "toru@celadyne.com", "name": "Toru Sato", "orgRole": "lead"})
@@ -413,9 +421,22 @@ check("a day on: the broker asked, the request answered, the sign-in renewed wit
       (st, [x["path"] for x in BROKER["seen"]], p2.get("n"), p2.get("exp") == t + 10 * DAY, abs(p2.get("chk", 0) - signin.now_ms()) < 60000),
       (200, ["/auth/check"], "Toru Sato", True, True))
 check("kept to its end and a week (within a second)", abs(int(re.search(r"Max-Age=(\d+)", sc2[0]).group(1)) - (17 * 86400)) <= 2, True)
+check("a cookie from before December 3: asked with i 0, so a PIN changed or reset since ends it", [x["body"].get("i") for x in BROKER["seen"]], [0])
 BROKER["seen"].clear()
 call("GET", "/api/jobs", headers={"Cookie": jar(sc2)})
-check("then not asked again that day", len(BROKER["seen"]), 0)
+check("then not asked again within the hour", len(BROKER["seen"]), 0)
+signin._failed_checks.clear()
+began = t - 3 * DAY
+recent = {"Cookie": "portal_session=" + signin.sign({"e": "toru@celadyne.com", "n": "Toru", "exp": t + 10 * DAY, "chk": t - 60 * 60 * 1000 + 60000, "i": began}, SECRET)}
+BROKER["seen"].clear()
+call("GET", "/api/jobs", headers=recent)
+check("checked 59 minutes ago: not asked", len(BROKER["seen"]), 0)
+hour = {"Cookie": "portal_session=" + signin.sign({"e": "toru@celadyne.com", "n": "Toru", "exp": t + 10 * DAY, "chk": t - 60 * 60 * 1000 - 1, "i": began}, SECRET)}
+st, hs, b = call("GET", "/api/jobs", headers=hour)
+sc3 = hdr(hs, "set-cookie")
+p3 = signin.unsign(sc3[0].split(";")[0].split("=", 1)[1], SECRET) if sc3 else {}
+check("an hour on: asked, with when the sign-in began; renewed keeping it",
+      ([x["body"] for x in BROKER["seen"]], p3.get("i")), ([{"email": "toru@celadyne.com", "i": began}], began))
 signin._failed_checks.clear()
 st, hs, b = call("GET", "/api/jobs", headers={"Cookie": old["Cookie"].replace("portal_session=", "portal_embed=")})
 check("an embed's sign-in renewed as it was set: its name, None and Partitioned",

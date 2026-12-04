@@ -5,9 +5,10 @@ The portal asks for the Hub's email and PIN itself and keeps the person signed i
 Every route needs the sign-in but the four the sign-in page uses (below): without it the API answers 401 and a
 page shows the sign-in box. The PIN is checked by the R&D broker (POST /auth/pin), which reads the Hub's users bin,
 hashes the PIN as the Hub does and counts the wrong ones; this server passes each try on with SIGNIN_TOKEN, a
-secret only it and the broker hold, with the browser's network address for the broker's limit by address. Once a
-day it asks the broker again (POST /auth/check) whether the person is still on the roster and not disabled, and
-ends the sign-in if not. The page's usage counts take their name from the sign-in (main.py, /api/usage).
+secret only it and the broker hold, with the browser's network address for the broker's limit by address. Every
+hour it asks the broker again (POST /auth/check) whether the person is still on the roster, not disabled, and has had
+no PIN change or reset since this sign-in began (the cookie's `i`), and ends the sign-in if not. The page's usage
+counts take their name from the sign-in (main.py, /api/usage).
 
 The sign-in is a cookie signed with SESSION_SECRET (HMAC-SHA256), HttpOnly and Secure:
   portal_session  signed in at the portal's own address: SameSite=Lax.
@@ -59,7 +60,7 @@ from starlette.concurrency import run_in_threadpool
 
 DAY_MS = 24 * 60 * 60 * 1000
 SESSION_MS = 30 * DAY_MS
-CHECK_MS = DAY_MS
+CHECK_MS = 60 * 60 * 1000      # how often the broker is asked whether a sign-in still stands (December 3: was a day)
 RETRY_MS = 5 * 60 * 1000
 COOKIE_EXTRA_S = 7 * 24 * 60 * 60
 SESSION, EMBED, PROBE = "portal_session", "portal_embed", "portal_probe"
@@ -189,20 +190,27 @@ def broker_post(cfg, path, body):
     return status, data if isinstance(data, dict) else None
 
 
-_failed_checks = {}            # email -> when the daily check last couldn't reach the broker
+def issued_at(p):
+    """When a sign-in began, from its cookie's `i` (ms); 0 for a cookie from before December 3, which didn't say."""
+    i = p.get("i")
+    return i if isinstance(i, int) and not isinstance(i, bool) else 0
+
+
+_failed_checks = {}            # email -> when the hourly check last couldn't reach the broker
 _checking = set()
 _lock = threading.Lock()
 
 
-def recheck(cfg, email, now):
-    """The daily check: "active" (and the roster's name), "ended", or "unknown" when the broker didn't answer (the
-    sign-in stands, and the check is tried again 5 minutes on)."""
+def recheck(cfg, email, now, issued=0):
+    """The hourly check: "active" (and the roster's name), "ended", or "unknown" when the broker didn't answer (the
+    sign-in stands, and the check is tried again 5 minutes on). `issued` is when the sign-in began (ms): a PIN changed
+    or reset in the Hub after it ends it; 0, a sign-in from before the cookie said, counts as older than any change."""
     with _lock:
         if email in _checking or now - _failed_checks.get(email, -RETRY_MS) < RETRY_MS:
             return "unknown", None
         _checking.add(email)
     try:
-        status, data = broker_post(cfg, "/auth/check", {"email": email})
+        status, data = broker_post(cfg, "/auth/check", {"email": email, "i": issued})
     finally:
         with _lock:
             _checking.discard(email)
@@ -272,7 +280,7 @@ class SigninGate:
                 if p is None or now >= p["exp"]:
                     ended = True
                 elif now - p.get("chk", 0) >= CHECK_MS:
-                    seen, roster_name = await run_in_threadpool(recheck, cfg, p["e"], now)
+                    seen, roster_name = await run_in_threadpool(recheck, cfg, p["e"], now, issued_at(p))
                     if seen == "ended":
                         ended = True
                     else:
@@ -367,7 +375,7 @@ async def signin(request: Request):
     if status == 200 and data.get("ok") is True and isinstance(data.get("email"), str) and data["email"]:
         now = now_ms()
         name = data.get("name") if isinstance(data.get("name"), str) and data.get("name") else None
-        p = {"e": data["email"], "n": name, "exp": now + SESSION_MS, "chk": now}
+        p = {"e": data["email"], "n": name, "exp": now + SESSION_MS, "chk": now, "i": now}
         return _reply(200, {"ok": True, "email": p["e"], "name": name}, session_cookie(p, cfg.secret, embedded, now))
     if status == 401 and data.get("reason") == "wrong" and isinstance(data.get("left"), int) and isinstance(data.get("lockMinutes"), int):
         return _reply(401, {"ok": False, "reason": "wrong", "left": data["left"], "lockMinutes": data["lockMinutes"]})
