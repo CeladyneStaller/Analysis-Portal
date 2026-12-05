@@ -105,7 +105,7 @@ from matplotlib.patches import Patch
 from scripts.helpers.plot_compare import save_with_sidecar, BAND_LOW, BAND_HIGH, BAND_ALPHA
 # Dismissing a false OCV death: the rules the store applies to a record too.
 from scripts.helpers import deaths as DEATHS
-from scripts.helpers.record import FA_FAILED_KEY
+from scripts.helpers.record import FA_FAILED_KEY, FCD_STEP_LETTERS, STEP_LETTERS
 
 
 # ═══════════════════════════════════════════════════════════════════
@@ -136,9 +136,10 @@ OXIDANTS = ('Air', 'O2')
 #  File names
 # ═══════════════════════════════════════════════════════════════════
 
-# The step: a letter, its number, and an optional letter after it (f3b, a
-# step added after f3), as the index reads steps (record._STEP_RE).
-_STEP_RE = re.compile(r'^(?P<letter>[A-Za-z])(?P<number>\d+)(?P<trail>[A-Za-z]?)$')
+# The step: its letters (a to z, then za to zz and zza to zzz, as
+# record.STEP_LETTERS has them), its number, and an optional letter after it
+# (f3b, a step added after f3), as the index reads steps (record._STEP_RE).
+_STEP_RE = re.compile(rf'^(?P<letter>{STEP_LETTERS})(?P<number>\d+)(?P<trail>[A-Za-z]?)$')
 _NUM = r'\d+(?:\.\d+)?'
 _TRH_RE = re.compile(rf'^(?P<T>{_NUM})Cell-(?P<RH>{_NUM})RH$', re.IGNORECASE)
 # 'Air' is tried before 'A' so 0.4WAir does not read as A plus a stray 'ir'.
@@ -221,9 +222,10 @@ def natural_key(text: str) -> List[Any]:
 
 # As the KM8-S6 run (October 2026) names them:
 #   b20_CV-2mVs_0o12to0o8V_80C-100RH_0o4H2-0o4N2_0kPa.fcd
-# The block is one or two letters (the shut-down steps are zz1, zz2), and a
-# letter may follow the number (f3b).
-_FCD_STEP_RE = re.compile(r'^(?P<letter>[A-Za-z]{1,2})(?P<number>\d+)(?P<trail>[A-Za-z]?)$')
+# The step's letters are a station step's, or any two letters, as a .fcd step
+# could have before steps ran past z (record.FCD_STEP_LETTERS; the shut-down
+# steps are zz1, zz2), and a letter may follow the number (f3b).
+_FCD_STEP_RE = re.compile(rf'^(?P<letter>{FCD_STEP_LETTERS})(?P<number>\d+)(?P<trail>[A-Za-z]?)$')
 _ONUM = r'\d+(?:[o.]\d+)?'
 # 80C-100RH; 90C-100RH(90C)-0RH, RH cycled between the two; 93C-(90C)RH, a
 # dew point; 25C-Dry; or the temperature alone (a0_T-cell-ramp-up_83C_0kPa).

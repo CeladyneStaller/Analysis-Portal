@@ -26,7 +26,7 @@ from openpyxl import Workbook
 from openpyxl.styles import Alignment, Font, PatternFill
 from openpyxl.utils import get_column_letter
 
-from scripts.helpers.record import decode_sidecars, json_safe, plot_bucket
+from scripts.helpers.record import decode_sidecars, json_safe, label_in_name, plot_bucket
 
 FONT = 'Arial'
 _HDR = Font(name=FONT, bold=True, size=10)
@@ -177,7 +177,8 @@ def _summary_rows_for(detail: Dict[str, Any], bucket: str) -> List[Dict[str, Any
 
     Rows carry an Analysis when the Full Analysis orchestrator wrote them and
     only a Label otherwise; fall back to matching the label against the
-    bucket's plot names, which is how those names are constructed.
+    bucket's plot names, which is how those names are constructed, where it
+    starts a part of the name (record.label_in_name).
     """
     rows = detail.get('summary') or []
     names = [n for _b, n, _e in _plots_of(detail, bucket)]
@@ -190,7 +191,7 @@ def _summary_rows_for(detail: Dict[str, Any], bucket: str) -> List[Dict[str, Any
                 out.append(row)
             continue
         label = str(row.get('Label') or row.get('label') or '')
-        if label and any(label in n for n in names):
+        if label and any(label_in_name(label, n) for n in names):
             out.append(row)
     return out
 
@@ -207,7 +208,7 @@ def _summary_table(detail: Dict[str, Any], bucket: str):
             cond_by_step.setdefault(step, cond)
         for row in rows:
             label = str(row.get('Label') or row.get('label') or '')
-            if label and label in name:
+            if label_in_name(label, name):
                 step_by_label.setdefault(label, (step, cond))
 
     # A row that names its own step (the electrolyzer cell) fills the Step

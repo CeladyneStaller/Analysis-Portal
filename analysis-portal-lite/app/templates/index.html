@@ -5816,7 +5816,7 @@ function plotMetrics(detail, bucket, plot, ownRowsOnly) {
   summaryRows(detail).forEach(row => {
     if (row.Analysis && row.Analysis !== bucket) return;
     const label = String(row.Label || row.label || '');
-    const belongs = label && (plot.plot.includes(label)
+    const belongs = label && (labelInName(label, plot.plot)
       || (step && String(parseStepOf(label)) === step));
     if (!belongs) return;
     Object.entries(rdRowValues(bucket, row)).forEach(([name, val]) => rdLay(out, name, val));
@@ -5902,10 +5902,37 @@ function pgHead(detail, p, jobId) {
     </div></div>`;
 }
 
-// Steps look like b4, c6, b17b — a letter, digits, optionally one more letter.
+// A step's letters, as record.STEP_LETTERS has them: a to z, and past z za
+// to zz, then zza to zzz — any run of z's, then one letter. Their plain
+// string order is run order (z, za, zz, zza). A .fcd step file's may also be
+// any two letters, as before steps ran past z (record.FCD_STEP_LETTERS).
+// STEP_IN_NAME_RE finds a step in a name as record._STEP_RE does;
+// STEP_TOKEN_RE and FCD_STEP_TOKEN_RE read a station or .fcd step file's
+// first token, as the FC Durability readers do.
+const STEP_LETTERS = String.raw`[Zz]*[A-Za-z]`;
+const FCD_STEP_LETTERS = String.raw`(?:[A-Za-z]{2}|[Zz]*[A-Za-z])`;
+const STEP_IN_NAME_RE = new RegExp(String.raw`(?:^|_)(${STEP_LETTERS}\d+[A-Za-z]?)(?=_|$)`);
+const STEP_TOKEN_RE = new RegExp(String.raw`^(${STEP_LETTERS})\d+[A-Za-z]?$`);
+const FCD_STEP_TOKEN_RE = new RegExp(String.raw`^(${FCD_STEP_LETTERS})\d+[A-Za-z]?$`);
+
+// Steps look like b4, c6, b17b, za3 — the step's letters, digits,
+// optionally one more letter.
 function parseStepOf(text) {
-  const m = String(text).match(/(?:^|_)([A-Za-z]\d+[A-Za-z]?)(?=_|$)/);
+  const m = String(text).match(STEP_IN_NAME_RE);
   return m ? m[1] : '';
+}
+
+// Whether a summary row's label is in a plot's name as the scripts put it
+// there, as record.label_in_name: starting a part of the name, at its start or
+// after a character that is no letter or digit. Found anywhere, a1's label is
+// inside za1's plot name and za1's inside zza1's.
+function labelInName(label, name) {
+  label = String(label || ''); name = String(name || '');
+  if (!label) return false;
+  for (let i = name.indexOf(label); i >= 0; i = name.indexOf(label, i + 1)) {
+    if (i === 0 || !/[A-Za-z0-9]/.test(name[i - 1])) return true;
+  }
+  return false;
 }
 
 function conditionSummary(cond) {
@@ -16017,15 +16044,16 @@ function updateIdentifyBtn() {
   }
 }
 
-// The step letter of a step file ('c' for c5_<sample>_OCV_95Cell-30RH_
-// 0.1WH2-0.2WA.csv, 'zz' for zz2_shut-down_25C-Dry_0o4N2-0o4N2_0kPa.fcd), or
-// null for anything the script would not read as one. Mirrors build_timeline,
-// parse_step_name and parse_fcd_step_name: a .csv that is not a station
-// _FILTERDATA file, step token first (a letter, its number, and an optional
-// letter after it, as f3b), a {T}Cell-{RH}RH token from the fourth token on;
-// or a .fcd, a step token of one or two letters first (then a number and an
-// optional letter), then a temperature token (80C-100RH, 90C-100RH(90C)-0RH,
-// 93C-(90C)RH, 25C-Dry, 83C).
+// The step letters of a step file ('c' for c5_<sample>_OCV_95Cell-30RH_
+// 0.1WH2-0.2WA.csv, 'za' for za3_<sample>_..., 'zz' for
+// zz2_shut-down_25C-Dry_0o4N2-0o4N2_0kPa.fcd), or null for anything the
+// script would not read as one. Mirrors build_timeline, parse_step_name and
+// parse_fcd_step_name: a .csv that is not a station _FILTERDATA file, step
+// token first (its letters, its number, and an optional letter after it, as
+// f3b or za3: STEP_TOKEN_RE), a {T}Cell-{RH}RH token from the fourth token
+// on; or a .fcd, a step token of that shape or with any two letters first
+// (FCD_STEP_TOKEN_RE), then a temperature token (80C-100RH,
+// 90C-100RH(90C)-0RH, 93C-(90C)RH, 25C-Dry, 83C).
 const FCD_NUM = String.raw`\d+(?:[o.]\d+)?`;
 const FCD_TRH_RE = new RegExp(String.raw`^${FCD_NUM}C(?:-(?:${FCD_NUM}RH(?:\(${FCD_NUM}C\)-`
   + String.raw`${FCD_NUM}RH)?|\(${FCD_NUM}C\)RH|Dry))?$`, 'i');
@@ -16033,13 +16061,13 @@ function stationStepLetter(path) {
   const base = String(path).split('/').pop();
   if (/\.fcd$/i.test(base)) {
     const tokens = base.replace(/\.fcd$/i, '').split('_');
-    const m = /^([A-Za-z]{1,2})\d+[A-Za-z]?$/.exec(tokens[0]);
+    const m = FCD_STEP_TOKEN_RE.exec(tokens[0]);
     return m && tokens.slice(1).some(t => FCD_TRH_RE.test(t)) ? m[1].toLowerCase() : null;
   }
   if (!/\.csv$/i.test(base) || /_FILTERDATA\.csv$/i.test(base)) return null;
   const tokens = base.replace(/\.csv$/i, '').split('_');
   if (tokens.length < 4) return null;
-  const m = /^([A-Za-z])\d+[A-Za-z]?$/.exec(tokens[0]);
+  const m = STEP_TOKEN_RE.exec(tokens[0]);
   if (!m) return null;
   const trh = /^\d+(?:\.\d+)?Cell-\d+(?:\.\d+)?RH$/i;
   return tokens.slice(3).some(t => trh.test(t)) ? m[1].toLowerCase() : null;

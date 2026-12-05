@@ -128,8 +128,8 @@ def _parse_condition_signature(filename):
     whose sidecar declares no conditions.
 
     Captures:
-      - Cell letter prefix: the step's letter (e.g. 'a' from 'a10', 'b' from
-        'b14' or 'b17b')
+      - Cell letter prefix: the step's letters (e.g. 'a' from 'a10', 'b' from
+        'b14' or 'b17b', 'za' from 'za3')
       - Temperature (e.g. '80C'; '80o3C' from a station CSV's 80.3Cell)
       - Relative humidity (e.g. '100RH')
       - Pressure (e.g. '0kPa', '150kPa')
@@ -158,8 +158,9 @@ def _parse_condition_signature(filename):
         return ''
     cond = _parse_full_conditions(filename)
     parts = []
-    if cond.get('step'):
-        parts.append(cond['step'][0])
+    letters = re.match(r'[a-z]*', cond.get('step') or '').group()
+    if letters:
+        parts.append(letters)
     if 'T' in cond:
         parts.append(f"{_sig_number(cond['T'])}C")
     if 'RH' in cond:
@@ -179,7 +180,7 @@ def _parse_full_conditions(filename, sidecar=None):
     The name is read in either convention: 80C or 80.3Cell; 0o2H2-0o2Air or
     0.2WH2-0.2WA ('o' or '.' for the point, a W or D wet/dry mark, A for
     air); 0kPa, barg, psi or bar. The step is an underscore-delimited token of
-    a letter, digits and an optional letter (b14, f3b), lower-cased, never a
+    its letters, digits and an optional letter (b14, za3, f3b), lower-cased, never a
     gas flow's 'H2' or 'N2'. What the sidecar declares wins: the electrolyzer
     cell id as the step, and its temperature and pressure, cathode and anode.
 

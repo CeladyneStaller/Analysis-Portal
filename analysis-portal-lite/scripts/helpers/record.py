@@ -304,16 +304,29 @@ def _num(s: Optional[str]) -> Optional[float]:
 # either '.' or 'o'.
 _NUM = r'(\d+(?:[.o]\d+)?)'
 
-# Step is an underscore-delimited token: one letter, digits, and an optional
-# trailing letter. That last part matters — b17b, b21b and b45b are real steps,
-# and without it they parse as no step at all, which collapses distinct
-# measurements into one index unit.
+# Step is an underscore-delimited token: its letters, digits, and an optional
+# trailing letter. The letters run a to z, and past z the protocol carries on
+# za to zz, then zza to zzz: any run of z's, then one letter (STEP_LETTERS;
+# FC Durability's station-file reader and the page's parseStepOf and
+# stationStepLetter read steps the same way, a .fcd file's taking any two
+# letters as well). Their plain string order is run order: z, za, zz, zza.
+# The z's and the trailing letter both matter — za1
+# and za2, like b17b, b21b and b45b, are real steps, and without them they
+# parse as no step at all, which collapses distinct measurements into one
+# index unit.
 #
-# Deliberately not matched: multi-letter prefixes such as Ramp0 or shutdown1.
-# Allowing [A-Za-z]+ there would also match sample-name fragments like Gen2.
-# Those files carry no key_values, so the units they produce hold nothing the
-# index needs to tell apart.
-_STEP_RE = re.compile(r'(?:^|_)([A-Za-z]\d+[A-Za-z]?)(?=_|$)')
+# Deliberately not matched: other multi-letter prefixes such as Ramp0 or
+# shutdown1. Allowing [A-Za-z]+ there would also match sample-name fragments
+# like Gen2 or Rev2A, and allowing one to three letters, MEA7 or cm2. Those
+# files carry no key_values, so the units they produce hold nothing the index
+# needs to tell apart.
+STEP_LETTERS = r'[Zz]*[A-Za-z]'
+# A Scribner .fcd step file's letters: a station step's, or any two letters, as
+# a .fcd step could have before steps ran past z.
+FCD_STEP_LETTERS = r'(?:[A-Za-z]{2}|[Zz]*[A-Za-z])'
+# The letters of a step FC Durability has filed, lower-cased: either of those.
+FILED_STEP_LETTERS = r'(?:[a-z]{2}|z*[a-z])'
+_STEP_RE = re.compile(rf'(?:^|_)({STEP_LETTERS}\d+[A-Za-z]?)(?=_|$)')
 
 # A gas token may be followed by a meaningless 'B<n>' suffix (0.05WN2B3). It
 # carries no information but must not block the match, so the boundary check
@@ -630,8 +643,11 @@ _STEP_UNSAFE = re.compile(r'[^a-z0-9_-]+')
 # measurement_steps). The part before the first '-' is its characterization:
 # the store keeps each characterization's plot data in a bin of its own
 # (split_sidecars), and a durability re-run replaces every one of them
-# (displaced_by).
-CHAR_STEP_RE = re.compile(r'^(bol|\d+(?:_\d+)?h)-([a-z]{1,2}\d+[a-z]?)(?:-(\d+))?$')
+# (displaced_by). The protocol step's letters are those of a step file FC
+# Durability reads (FILED_STEP_LETTERS): no other run of letters, so a step that
+# only looks like one -- an electrolyzer cell typed bol-mea1 -- is never taken
+# for a measurement and displaced with the durability account.
+CHAR_STEP_RE = re.compile(rf'^(bol|\d+(?:_\d+)?h)-({FILED_STEP_LETTERS}\d+[a-z]?)(?:-(\d+))?$')
 
 
 def char_block(step: Any) -> str:
@@ -648,7 +664,8 @@ def char_token(step: Any) -> str:
     return m.group(2) if m else ''
 
 
-_BARE_STEP_RE = re.compile(r'^([a-z]{1,2})0*(\d+)([a-z]?)$')
+# Letters as CHAR_STEP_RE reads them (c3, ab3, za3, zza1).
+_BARE_STEP_RE = re.compile(rf'^({FILED_STEP_LETTERS})0*(\d+)([a-z]?)$')
 
 
 def bare_step(step: Any) -> str:
@@ -765,6 +782,23 @@ def _row_step(row: Dict[str, Any]) -> str:
     return normalise_step(row.get('step'))
 
 
+def label_in_name(label: str, name: str) -> bool:
+    """Whether a summary row's label is in a plot's name as the scripts put it
+    there ('polcurve_<label>'): starting a part of the name, at its start or
+    after a character that is no letter or digit. Found anywhere, one step's
+    label is inside a later step's plot name of the same file name otherwise
+    (a1's in za1's, za1's in zza1's), and its row would lend that plot its
+    values."""
+    if not label:
+        return False
+    i = name.find(label)
+    while i >= 0:
+        if i == 0 or not (name[i - 1].isascii() and name[i - 1].isalnum()):
+            return True
+        i = name.find(label, i + 1)
+    return False
+
+
 def _rows_for_unit(summary: Optional[Any], bucket: str,
                    plot_names: List[str],
                    step: Optional[str] = None,
@@ -776,7 +810,8 @@ def _rows_for_unit(summary: Optional[Any], bucket: str,
     every row together makes the first file's values stand in for all of them —
     so a five-polcurve Full Analysis would report the same OCV and j@V under
     every step. Rows are matched by label appearing in one of the unit's plot
-    names, which is how the analysis scripts construct those names.
+    names, which is how the analysis scripts construct those names, where it
+    starts a part of the name (label_in_name).
 
     The electrolyzer analyses whose units are cells (elx_polcurve, elx_eis)
     match on the step their rows declare instead ('step': 'a1', blank for a
@@ -806,7 +841,7 @@ def _rows_for_unit(summary: Optional[Any], bucket: str,
         if row_bucket and row_bucket != bucket:
             continue
         label = str(row.get('Label') or row.get('label') or '')
-        if label and any(label in pn for pn in plot_names):
+        if label and any(label_in_name(label, pn) for pn in plot_names):
             matched.append(row)
     if matched:
         return matched
@@ -1221,6 +1256,20 @@ def _plot_step(entry: Dict[str, Any]) -> str:
     return str((entry.get('conditions') or {}).get('step') or '')
 
 
+def _filed_step(name: str, entry: Dict[str, Any], bucket: str) -> str:
+    """The step a stored plot stands for under the current rules, as a merge
+    keys its plot data (merge_detail_record: a stored sidecar by its name). A
+    declared step as declared -- a durability measurement's, an electrolyzer
+    cell -- and any other fuel-cell plot's read off its name again. One stored
+    before steps ran past z was filed for za1 with no step, or with another
+    token's (h2x), and its rows would outlive a run of za1 again, their values
+    standing in the index for the new run's."""
+    step = _plot_step(entry)
+    if char_block(step) or registry.family(plot_bucket(bucket)) == 'elx':
+        return step
+    return str(parse_conditions(name).get('step') or '')
+
+
 def sidecar_step(plot_name: str, sidecar: Optional[Dict[str, Any]]) -> str:
     """The step a sidecar's plot belongs to — see `plot_conditions`."""
     return str(plot_conditions(plot_name, sidecar).get('step') or '')
@@ -1565,12 +1614,15 @@ def _annotate_summary_rows(record: Dict[str, Any]) -> List[Dict[str, Any]]:
     Rows carry a Label but not always an Analysis — the Full Analysis
     orchestrator stamps one, the standalone scripts do not. The bucket is
     recovered the same way `_rows_for_unit` does it: by finding the plot whose
-    name contains the row's label.
+    name contains the row's label (label_in_name).
 
-    A row that declares its step is taken at its word. The electrolyzer rows
-    have no label to search with, so without this every one of them landed in
-    the step-less unit, which no re-run ever touches: a cell's old rows were
-    never displaced and piled up beside the new ones.
+    A row found by its label takes the step its plot stands for now
+    (_filed_step), and `_stored` the one that plot was stored with; for any
+    other row the two are one. A row that declares its step is taken at its
+    word. The electrolyzer rows have no label to search with, so without this
+    every one of them landed in the step-less unit, which no re-run ever
+    touches: a cell's old rows were never displaced and piled up beside the
+    new ones.
     """
     metrics = record.get('metrics') or {}
     rows = record.get('summary') or []
@@ -1582,24 +1634,27 @@ def _annotate_summary_rows(record: Dict[str, Any]) -> List[Dict[str, Any]]:
         bucket = row.get('Analysis') or ''
         declared = _row_step(row)
         if declared and bucket:
-            out.append({'_bucket': bucket, '_step': declared, 'row': row})
+            out.append({'_bucket': bucket, '_step': declared, '_stored': declared, 'row': row})
             continue
-        step = ''
+        step = stored = ''
+        found = False
         # A row that names its analysis takes its step from that analysis's
         # own plots when the label is found there. Searching every bucket
         # first let another analysis's plot that happens to contain the
         # label (a sample named ..._fcdur_... holds 'fcdur' in every plot
         # name) lend its step, and the row then outlived every re-push.
         own = (metrics.get(bucket) or {}) if bucket else {}
-        hit = next((e for name, e in own.items() if label and label in name), None)
+        hit = next(((name, e) for name, e in own.items() if label_in_name(label, name)), None)
         if hit is not None:
-            step = _plot_step(hit)
+            found, stored = True, _plot_step(hit[1])
+            step = _filed_step(hit[0], hit[1], bucket)
         else:
             for b, plots in metrics.items():
                 for plot_name, entry in plots.items():
-                    if label and label in plot_name:
+                    if label_in_name(label, plot_name):
                         bucket = bucket or b
-                        step = _plot_step(entry)
+                        found, stored = True, _plot_step(entry)
+                        step = _filed_step(plot_name, entry, b)
                         break
                 if step:
                     break
@@ -1609,7 +1664,7 @@ def _annotate_summary_rows(record: Dict[str, Any]) -> List[Dict[str, Any]]:
             step = declared
         if not step and label:
             step = str(parse_conditions(label).get('step') or '')
-        out.append({'_bucket': bucket, '_step': step, 'row': row})
+        out.append({'_bucket': bucket, '_step': step, '_stored': stored if found else step, 'row': row})
     return out
 
 
@@ -1665,8 +1720,13 @@ def merge_detail_record(existing: Optional[Dict[str, Any]],
     merged['metrics'] = kept
 
     # ── summary ──
+    # A row goes when what its plot stands for now is displaced, or what it
+    # was stored with: a record stored before steps ran past z, merged with
+    # another of its time (find_duplicates, migrate_samples), is displaced by
+    # the steps both were filed with.
     surviving_rows = [a['row'] for a in _annotate_summary_rows(existing)
-                      if not gone((a['_bucket'], a['_step']))]
+                      if not (gone((a['_bucket'], a['_step']))
+                              or gone((a['_bucket'], a['_stored'])))]
     merged['summary'] = surviving_rows + list(incoming.get('summary') or [])
     if not merged['summary']:
         merged.pop('summary', None)

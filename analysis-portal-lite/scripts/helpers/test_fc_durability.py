@@ -252,6 +252,29 @@ check('... ordered by the step, not the name, whatever the case: F3 before f3a b
 tl = build_timeline(str(tmp / 'trail_lone'))
 check('a run with f3b and no f3: f3b stands for step 3, so no step is said to be missing',
       ([f.step for f in tl.files], [n for n in tl.notes if 'no file for' in n]), (['f2', 'f3b', 'f4'], []))
+# Steps past z: the protocol runs a to z, then za to zz, then zza to zzz. Read
+# with one letter, every file from za on was skipped as no step file, and the
+# run stopped at z (December 2026).
+PAST_Z = {'za3': ('za', 3, ''), 'zb10': ('zb', 10, ''), 'zz7': ('zz', 7, ''), 'zza1': ('zza', 1, ''),
+          'zzz2': ('zzz', 2, ''), 'zzza1': ('zzza', 1, ''), 'za3b': ('za', 3, 'b'), 'ZZA12C': ('zza', 12, 'c')}
+check('steps past z: za to zz, zza to zzz and on, each its letters, its number, a letter after it',
+      {s: (lambda r: r and (r['step'], r['letter'], r['number'], r['trail']))(
+          parse_step_name(f'{s}_Synth-Z_OCV_80.3Cell-100RH_0.05WH2-0.05WN2.csv')) for s in PAST_Z},
+      {s: (s.lower(), *v) for s, v in PAST_Z.items()})
+check('... but no other run of letters: a word, a letter before a z, two letters but a z\'s run',
+      [parse_step_name(f'{t}_Synth-Z_OCV_80.3Cell-100RH_0.05WH2-0.05WN2.csv')
+       for t in ('Ramp0', 'shutdown1', 'Gen2', 'az3', 'zaz1', 'aza1', 'ab3')], [None] * 7)
+for folder, names in (('1_BOL', ('a1', 'a2')), ('2_Hold', ('y1', 'z1', 'z2')),
+                      ('0_Late', ('za1', 'za3', 'zb1', 'zz1', 'zza1', 'zzz2'))):
+    for step in names:
+        write_four(tmp / 'pastz' / folder / f'{step}_Synth-Z_OCV_80.3Cell-100RH_0.05WH2-0.05WN2.csv',
+                   600, 10, v=0.1)
+tl = build_timeline(str(tmp / 'pastz'))
+check('a run past z: every step read and in run order, a folder placed by its steps (0_Late, za1 on, '
+      'after the z steps), the missing za2 said, nothing skipped',
+      ([f'{f.folder}:{f.step}' for f in tl.files], tl.skipped, [n for n in tl.notes if 'no file for' in n]),
+      (['1_BOL:a1', '1_BOL:a2', '2_Hold:y1', '2_Hold:z1', '2_Hold:z2', '0_Late:za1', '0_Late:za3',
+        '0_Late:zb1', '0_Late:zz1', '0_Late:zza1', '0_Late:zzz2'], [], ['0_Late: no file for za2']))
 
 # ── 2. single-folder run (Scribner shape) ────────────────────────────
 print('2. single-folder run')
@@ -2121,18 +2144,24 @@ import scripts.compare_polcurves as compare_mod
 from scripts.helpers import plot_compare
 from scripts.helpers.record import decode_sidecars
 # Its legend and Same Conditions grouping read the step as the index does: a
-# letter after the number kept (b17b read b1 before), and none taken from a
-# gas flow (f3b's grouped as 'h', a zz1 purge's as 'n', from H2 and N2).
+# letter after the number kept (b17b read b1 before), the letters past z whole
+# (a zz1 purge read as no step before), and none taken from a gas flow (f3b's
+# grouped as 'h', a zz1 purge's as 'n', from H2 and N2).
 check('the comparison reads the step as the index does', [compare_mod._parse_full_conditions(n).get('step')
       for n in ('polcurve_b17b_IV_80C-95RH_OCV-0o3V_0o2H2-0o2Air_0kPa.png',
                 'polcurve_f3b_S_PolarizationCurve_80.3Cell-95RH_0.2WH2-0.2WA.png',
                 'polcurve_b14_IV_80C_100RH_OCV_0o3V_0o2H2_0o2Air_0kPa.png',
-                'ocv_zz1_Purge_25C-Dry_0o5N2-0o5N2_0kPa.png')], ['b17b', 'f3b', 'b14', None])
-check('... and groups by that step\'s letter', [compare_mod._parse_condition_signature(n) for n in (
+                'ocv_zz1_Purge_25C-Dry_0o5N2-0o5N2_0kPa.png')], ['b17b', 'f3b', 'b14', 'zz1'])
+check('... and groups by that step\'s letters', [compare_mod._parse_condition_signature(n) for n in (
           'polcurve_f3b_IV_80C_100RH_OCV_0o3V_0o2H2_0o2Air_0kPa.png',
           'polcurve_b14_IV_80C_100RH_OCV_0o3V_0o2H2_0o2Air_0kPa.png',
           'ocv_zz1_Purge_25C-Dry_0o5N2-0o5N2_0kPa.png')],
-      ['f_80C_100RH_0kPa_0o2H2-0o2Air', 'b_80C_100RH_0kPa_0o2H2-0o2Air', '25C_0kPa_0o5N2-0o5N2'])
+      ['f_80C_100RH_0kPa_0o2H2-0o2Air', 'b_80C_100RH_0kPa_0o2H2-0o2Air', 'zz_25C_0kPa_0o5N2-0o5N2'])
+check('... past z the letters whole: za and zza groups of their own, apart from z and zz, a step\'s '
+      'number and a letter after it no matter',
+      [compare_mod._parse_condition_signature(f'polcurve_{s}_S_PolarizationCurve_80.3Cell-95RH_0.2WH2-0.2WA.png')
+       for s in ('z5', 'za3', 'za12', 'zb3', 'zz3', 'zza1', 'zza3b', 'ZZZ2')],
+      [f'{g}_80o3C_95RH_0o2H2-0o2Air' for g in ('z', 'za', 'za', 'zb', 'zz', 'zza', 'zza', 'zzz')])
 # Its label takes the step a script declared, as the index files the plot:
 # the electrolyzer cell id, which a name like polcurve_a1-rev2 does not give
 # the stricter reader; else the name's, lower-cased.
@@ -2213,7 +2242,7 @@ check('... and groups by gas flows too: 0.2/0.2 and 0.75/1 slpm apart, in the na
           'S-FullAnalysis-polcurve_b4_S_PolarizationCurve_80.3Cell-95RH_0.75WH2-1.0WA.png')],
       ['b_80C_95RH_0kPa_0o2H2-0o2Air', 'b_80C_95RH_0kPa_0o75H2-1Air', 'e_80o3C_100RH_0o05N2-0o5N2',
        'e_80o3C_100RH_0o05N2-0o8N2', 'e_80o3C_100RH_0o05N2-0o5DN2', 'e_80o3C_100RH_0o5N2-0o05N2',
-       '25C_0kPa_0o4N2-0o4N2', '25C_0kPa_0o4N2-0o4N2', 'b_80C_100RH_0kPa_0o4H2-0o4N2', 'b_80C_100RH_0kPa_0o4N2-0o4H2',
+       'zz_25C_0kPa_0o4N2-0o4N2', 'zz_25C_0kPa_0o4N2-0o4N2', 'b_80C_100RH_0kPa_0o4H2-0o4N2', 'b_80C_100RH_0kPa_0o4N2-0o4H2',
        'a_95C_30RH_0o1H2-0o2O2', 'b_80o3C_95RH_0o75H2-1Air'])
 STRAY = ('260601_Rev2A-FCAnalysis-polcurve_b4_260601_Rev2A_PolarizationCurve_80.3Cell-95RH_0.75WH2-1WA.png',
          'crossover_F3A_S_H2X_80.3Cell-100RH_0.4WH2-0.4WN2.png', 'polcurve_b2_Hold-1A_80C-100RH_0o2H2-0o2N2_0kPa.png',
@@ -2830,6 +2859,23 @@ for k, step in enumerate(('f2', 'F3B', 'f3', 'f3a', 'f4')):
 tl = build_timeline(str(tmp / 'trail_fcd'))
 check('a .fcd run with f3, f3a and F3B: all read, in step order whatever the case, nothing skipped',
       ([f.step for f in tl.files], tl.skipped), (['f2', 'f3', 'f3a', 'f3b', 'f4'], []))
+# Past z, as for a station step: zza on were skipped when a .fcd step took
+# two letters at most.
+check('fcd names past z: za to zz, zza to zzz and on, each its letters, its number, a letter after it',
+      [(lambda r: r and (r['step'], r['letter'], r['number'], r['trail']))(
+          parse_fcd_step_name(f'{s}_OCV_80C-100RH_0o1H2-0o1N2_0kPa.fcd')) for s in ('za3', 'zza1', 'ZZZ2B', 'zzza1')],
+      [('za3', 'za', 3, ''), ('zza1', 'zza', 1, ''), ('zzz2b', 'zzz', 2, 'b'), ('zzza1', 'zzza', 1, '')])
+check('... any two letters too, as a .fcd step could have before steps ran past z, but no other run of letters',
+      [(lambda r: r and (r['step'], r['letter']))(parse_fcd_step_name(f'{s}_OCV_80C-100RH_0o1H2-0o1N2_0kPa.fcd'))
+       for s in ('ab3', 'SD1', 'az3', 'Gen2', 'abc1', 'zab1')],
+      [('ab3', 'ab'), ('sd1', 'sd'), ('az3', 'az'), None, None, None])
+for k, step in enumerate(('zza1', 'z9', 'zzz2', 'za1', 'ab2', 'zz1')):
+    write_fcd(tmp / 'pastz_fcd' / '261019_SYN-Z' / f'{step}_OCV_80C-100RH_0o1H2-0o1N2_0kPa.fcd',
+              1000.0 * (k + 1) + np.arange(10, 601.0, 10), {'E_Stack (V)': 0.1},
+              desc='Open Circuit; 10 Minutes; Fixed 10 Sec/Pt; ')
+tl = build_timeline(str(tmp / 'pastz_fcd'))
+check('a .fcd run past z: every step read, a two-letter one too, in run order, nothing skipped',
+      ([f.step for f in tl.files], tl.skipped), (['ab2', 'z9', 'za1', 'zz1', 'zza1', 'zzz2'], []))
 r = parse_fcd_step_name('a0_T-cell-ramp-up_83C_0kPa.fcd')
 check('a temperature alone: no RH, no gases', (r['T_C'], math.isnan(r['RH_pct']), r['anode_gas'],
                                               r['P_kPa']), (83.0, True, None, 0.0))
@@ -5211,6 +5257,14 @@ check('... a step met again under the same hours numbered on; hours to two decim
       ([st_odd[f.path] for f in odd], all(CHAR_STEP_RE.match(v) for v in st_odd.values())),
       (['bol-b3', 'bol-b3-2', 'bol-b3-3', '20_84h-c22', f"{'20_84h' if f'{20.835:.2f}' == '20.84' else '20_83h'}-c23",
         '0_5h-ab12c', '150h-c40'], True))
+st_z = measurement_steps([fk('q1', 0, 0.0, 'za3'), fk('q2', 1, 150.0, 'ZZA1'), fk('q3', 1, 150.0, 'zza1'),
+                          fk('q4', 2, 20.84, 'zzz2b')])
+check('... steps past z the same: the letters whole, a repeat numbered on, each a measurement step to the '
+      'store, its protocol step read back',
+      [(st_z[p], char_block(st_z[p]), (lambda m: m and m.group(2))(CHAR_STEP_RE.match(st_z[p])))
+       for p in ('q1', 'q2', 'q3', 'q4')],
+      [('bol-za3', 'bol', 'za3'), ('150h-zza1', '150h', 'zza1'), ('150h-zza1-2', '150h', 'zza1'),
+       ('20_84h-zzz2b', '20_84h', 'zzz2b')])
 lab13 = measurement_labels(meas, steps13)
 check('labels: the file\'s step, then when it was taken, then the rest of its name',
       [lab13[f.path] for f in meas if f.step in ('a6', 'c14', 'c20')],

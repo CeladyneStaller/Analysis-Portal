@@ -1200,6 +1200,200 @@ check('every measurement step a durability run writes is one the store reads as 
       all(CHAR_STEP_RE.match(x) for x in ('bol-a4', '150h-c40', '20_84h-c22-2', '0_5h-ab12c', '1000h-z9')),
       True)
 
+print("steps past z: za to zz, then zza to zzz")
+# The protocol's steps run a to z, then za to zz, then zza to zzz. Read with
+# one letter, every step from za on was no step at all, and a run's plots past
+# z at one condition collapsed into one index unit (December 2026).
+PAST_Z = ('y5', 'z12', 'za3', 'zb10', 'zy4', 'zz7', 'zza1', 'zzb2', 'zzz2', 'zzza1',
+          'z3b', 'za3b', 'zz1b', 'zza12c')
+check('a station step past z is a step, however far the protocol runs',
+      [parse_conditions(f'261008_SYN-S1-FCAnalysis-polcurve_{s}_SYN-S1_PolarizationCurve_'
+                        f'80Cell-95RH_0.2WH2-0.2WA.png').get('step') for s in PAST_Z],
+      list(PAST_Z))
+check('... a Scribner step too, upper case read as lower',
+      [parse_conditions(f'ocv_{s}_Purge_25C-Dry_0o5N2-0o5N2_0kPa.png').get('step')
+       for s in ('za3', 'ZZA1', 'ZzB2', 'zzz2B')],
+      ['za3', 'zza1', 'zzb2', 'zzz2b'])
+NOT_STEPS = ('Gen2', 'Rev2A', 'Ramp0', 'shutdown1', 'MEA7', 'FCS6', 'cm2', 'ELX1',
+             'az3', 'aza1', 'zaz1', 'za', 'zzz')
+check('... but no other run of letters: sample-name fragments, words, a letter before a z',
+      [parse_conditions(f'261008_{t}_SYN-S1_OCV_80Cell-95RH.png').get('step') for t in NOT_STEPS],
+      [None] * len(NOT_STEPS))
+check('... and a step after such a fragment is still found',
+      parse_conditions('261008_SYN-S1_Rev2A_za3_OCV_80Cell-95RH.png').get('step'), 'za3')
+# Known limitation: a Z, then a letter and digits, has a step's shape past z,
+# so a sample label of that shape reads as one. Pinned deliberately.
+check('a Z, a letter and digits reads as a step (known)',
+      parse_conditions('261008_Zn2_SYN-S1_OCV_80Cell-95RH.png').get('step'), 'zn2')
+
+tmp = tempfile.mkdtemp()
+try:
+    d = Path(tmp) / 'output' / '_plot_data'
+    d.mkdir(parents=True)
+    ocv_z = {'z9': 0.95, 'za1': 0.94, 'za2': 0.93, 'zb1': 0.92, 'zz1': 0.91, 'zza1': 0.90,
+             'zzz2': 0.89}
+    for st in ocv_z:
+        (d / f'polcurve_{st}_IV_80C_95RH.json').write_text(json.dumps(sidecar('polcurve')))
+    rec_z = build_detail_record(
+        job_id='jz', sample_name='SYN-S1', script='Fuel Cell Full Analysis',
+        timestamp='t', input_files=[], output_dir=Path(tmp) / 'output',
+        summary=[{'Label': f'{st}_IV_80C_95RH', 'Analysis': 'polcurve', 'OCV': v}
+                 for st, v in ocv_z.items()])
+    check('steps past z at one condition are index units of their own, each with its own values',
+          sorted((u['step'], (u.get('key_values') or {}).get('OCV'))
+                 for u in build_index_entry(rec_z, 'binz')['Data']),
+          sorted(ocv_z.items()))
+finally:
+    shutil.rmtree(tmp)
+
+# A row goes with the plot whose name holds its label. Past z, one step's
+# label is inside a later step's plot name when the rest of the file name is
+# the same (a1's in za1's, za1's in zza1's), so a label counts only where it
+# starts a part of the name.
+from scripts.helpers.record import _annotate_summary_rows, label_in_name  # noqa: E402
+TZ = '_SYN-S1_PolarizationCurve_80Cell-95RH_0.2WH2-0.2WA'
+check('label_in_name: a label where it starts a part of the name, never inside a later step\'s',
+      [label_in_name(lab, name) for lab, name in (
+          (f'za1{TZ}', f'SYN-S1-FCAnalysis-polcurve_za1{TZ}'),
+          (f'za1{TZ}', f'SYN-S1-FCAnalysis-polcurve_zza1{TZ}'),
+          (f'a1{TZ}', f'SYN-S1-FCAnalysis-polcurve_za1{TZ}'),
+          (f'a1{TZ}', f'polcurve_a1{TZ}_tafel'),
+          (f'a1{TZ}', f'a1{TZ}'),
+          ('fcdur', 'S-FCDurability-fcdur_timeline'),
+          ('', 'polcurve_a1'),
+          ('1_IV', 'polcurve_b11_IV'),
+          (f'za1{TZ}', f'polcurve_zza1{TZ}_za1{TZ}'))],
+      [True, False, False, True, True, True, False, False, True])
+
+
+def _fa_z(steps_ocv, job, ts, analysis=True):
+    """A Full Analysis record of pol curves at the given steps, one summary row
+    each, every file named alike but for its step; its rows without their
+    Analysis, as a standalone script writes them, when `analysis` is false."""
+    tmp = tempfile.mkdtemp()
+    try:
+        d = Path(tmp) / 'o' / '_plot_data'
+        d.mkdir(parents=True)
+        for st, _ in steps_ocv:
+            (d / f'SYN-S1-FCAnalysis-polcurve_{st}{TZ}.json').write_text(json.dumps(sidecar('polcurve')))
+        return build_detail_record(
+            job_id=job, sample_name='SYN-S1', script='Fuel Cell Full Analysis', timestamp=ts,
+            input_files=[], output_dir=Path(tmp) / 'o',
+            summary=[dict({'Analysis': 'polcurve'} if analysis else {}, Label=f'{st}{TZ}', OCV=v)
+                     for st, v in steps_ocv])
+    finally:
+        shutil.rmtree(tmp)
+
+
+for analysis in (True, False):
+    m_z = merge_detail_record(
+        merge_detail_record(_fa_z([('zza1', 0.91)], 'jz1', '2026-12-01T00:00:00Z', analysis),
+                            _fa_z([('a1', 0.95), ('za1', 0.93)], 'jz2', '2026-12-02T00:00:00Z', analysis)),
+        _fa_z([('zza1', 0.80)], 'jz3', '2026-12-03T00:00:00Z', analysis))
+    how = 'rows naming their analysis' if analysis else 'rows naming no analysis'
+    check(f'a re-run of zza1 replaces its own row and keeps a1\'s and za1\'s, whose labels its plot name '
+          f'holds ({how})',
+          sorted((r['Label'].split('_')[0], r.get('OCV')) for r in m_z['summary']),
+          [('a1', 0.95), ('za1', 0.93), ('zza1', 0.8)])
+    check(f'... and each unit has its own row\'s values ({how})',
+          sorted((u['step'], (u.get('key_values') or {}).get('OCV'))
+                 for u in build_index_entry(m_z, 'binm')['Data']),
+          [('a1', 0.95), ('za1', 0.93), ('zza1', 0.8)])
+
+# A record stored before steps ran past z filed za1's and za2's plots with no
+# step, or another token's (h2x, from a crossover file's H2X). Run again, its
+# rows go with the steps their plots stand for now, so the new rows replace
+# them in one push; merged with another record of its time (find_duplicates,
+# migrate_samples), with the steps both were stored with, as before.
+def _old_rules(rec, step='h2x'):
+    """A record as the one-letter reader filed it: za1's and za2's plots under
+    another token's step (h2x), or with none, as a pol curve's name gave them."""
+    for name, e in rec['metrics']['polcurve'].items():
+        if '_za' in name:
+            if step:
+                e['conditions']['step'] = step
+            else:
+                e['conditions'].pop('step', None)
+    return rec
+
+
+for analysis in (True, False):
+    how = 'rows naming their analysis' if analysis else 'rows naming no analysis'
+    m_o = merge_detail_record(
+        _old_rules(_fa_z([('a1', 0.95), ('za1', 0.93), ('za2', 0.92)], 'jo', '2026-11-01T00:00:00Z', analysis)),
+        _fa_z([('za1', 0.83), ('za2', 0.82)], 'jn', '2026-12-05T00:00:00Z', analysis))
+    check(f'a run again of a record stored before steps ran past z replaces its rows in one push ({how})',
+          sorted((r['Label'].split('_')[0], r.get('OCV')) for r in m_o['summary']),
+          [('a1', 0.95), ('za1', 0.83), ('za2', 0.82)])
+    check(f'... and its units show the new values ({how})',
+          sorted((u['step'], (u.get('key_values') or {}).get('OCV'))
+                 for u in build_index_entry(m_o, 'bino')['Data']),
+          [('a1', 0.95), ('za1', 0.83), ('za2', 0.82)])
+    for old_step in ('h2x', ''):
+        m_oo = merge_detail_record(
+            _old_rules(_fa_z([('za1', 0.75), ('za2', 0.76)], 'jo1', '2026-10-01T00:00:00Z', analysis), old_step),
+            _old_rules(_fa_z([('za1', 0.77), ('za2', 0.78)], 'jo2', '2026-10-02T00:00:00Z', analysis), old_step))
+        check(f'two records stored before steps ran past z, merged: the later one\'s rows replace the earlier\'s '
+              f'(stored {old_step or "with no step"}, {how})',
+              sorted((r['Label'].split('_')[0], r.get('OCV')) for r in m_oo['summary']),
+              [('za1', 0.77), ('za2', 0.78)])
+check('... while a durability measurement\'s row keeps its declared step, an electrolyzer cell\'s its cell',
+      [a['_step'] for a in _annotate_summary_rows({
+          'metrics': {'polcurve': {'S-FCDurability-polcurve_c22_150h_S_X': {'conditions': {'step': '150h-c22'}}},
+                      'elx_polcurve': {'S-ElxPolCurve-polcurve_a1-rev2': {'conditions': {'step': 'cell-7'}}}},
+          'summary': [{'Analysis': 'polcurve', 'Label': 'c22_150h_S_X'},
+                      {'Analysis': 'elx_polcurve', 'Label': 'polcurve_a1-rev2'}]})],
+      ['150h-c22', 'cell-7'])
+
+# The workbook's Summary sheet puts each row with its own plot's step, and a
+# row whose plot was not drawn with none, never a later step's.
+from scripts.helpers import xlsx_export as _XZ  # noqa: E402
+rec_x = {'metrics': {'polcurve': {f'SYN-S1-FCAnalysis-polcurve_{s}{TZ}': {
+             'conditions': parse_conditions(f'SYN-S1-FCAnalysis-polcurve_{s}{TZ}'), 'values': {}}
+             for s in ('za1', 'zza1')}},
+         'summary': [{'Analysis': 'polcurve', 'Label': f'{s}{TZ}', 'OCV': v}
+                     for s, v in (('a1', 0.95), ('za1', 0.93), ('zza1', 0.91))]}
+check('xlsx: each row\'s step its own plot\'s, none for a row whose plot was not drawn',
+      [(r[0].split('_')[0], r[1]) for r in _XZ._summary_table(rec_x, 'polcurve')[1]],
+      [('a1', ''), ('za1', 'za1'), ('zza1', 'zza1')])
+rec_b = {'metrics': {'polcurve': {'SYN-S1-polcurve_za1_X': {'conditions': {'step': 'za1'}}},
+                     'crossover': {'SYN-S1-crossover_a1_X': {'conditions': {'step': 'a1'}}}},
+         'summary': [{'Label': 'a1_X', 'j': 1.0}]}
+check('xlsx: a row naming no analysis goes with the analysis whose plot it names, not one where a '
+      'later step\'s name holds it',
+      [len(_XZ._summary_rows_for(rec_b, b)) for b in ('polcurve', 'crossover')], [0, 1])
+check('label_in_name: a character that is no ASCII letter or digit starts a part, as the page has it',
+      [label_in_name('a1_X', n) for n in ('polcurve_éa1_X', 'polcurve_²a1_X', 'polcurve_Ra1_X')],
+      [True, True, False])
+
+check('a durability measurement past z is one: its characterization, its protocol step, the bare step',
+      [(char_block(x), char_token(x), bare_step(char_token(x)))
+       for x in ('150h-za3', 'bol-zz1', '20_84h-zza1', '150h-zzz2-2', '0_5h-zza012c')],
+      [('150h', 'za3', 'za3'), ('bol', 'zz1', 'zz1'), ('20_84h', 'zza1', 'zza1'),
+       ('150h', 'zzz2', 'zzz2'), ('0_5h', 'zza012c', 'zza12c')])
+check('... and one filed under the two-letter rule still reads back',
+      [char_block('150h-ab3'), char_token('bol-ab3-2'), bare_step('ab007c')], ['150h', 'ab3', 'ab7c'])
+check('... but a step that only looks like one is none: an electrolyzer cell typed bol-mea1 or 500h-cell2',
+      [(char_block(x), bare_step(x.partition('-')[2])) for x in ('bol-mea1', '500h-cell2', '150h-abc1', 'bol-zab1')],
+      [('', '')] * 4)
+gone_elx = displaced_by({'script': 'Electrolyzer Pol Curve', 'metrics': {
+    'elx_polcurve': {'p': {'conditions': {'step': 'bol-mea2'}}}}})
+check('... so a run of one such cell leaves another\'s alone, as no durability account would',
+      [gone_elx(k) for k in (('elx_polcurve', 'bol-mea1'), ('elx_polcurve', '500h-cell1'),
+                             ('elx_polcurve', 'bol-mea2'))],
+      [False, False, True])
+gone_z = displaced_by({'script': 'FC Durability', 'metrics': {
+    'polcurve': {'p': {'conditions': {'step': '150h-za3'}}},
+    'crossover': {'x': {'conditions': {'step': 'bol-zza1'}}}}})
+check('a durability run displaces a Full Analysis of its steps past z, zero-padded or not',
+      [gone_z(k) for k in (('polcurve', 'za3'), ('polcurve', 'za03'), ('crossover', 'zza1'),
+                           ('crossover', 'ZZA01'))],
+      [True] * 4)
+check('... but not a step beside them: z3, zb3, zza3, za3b, zz1, zzb1',
+      [gone_z(k) for k in (('polcurve', 'z3'), ('polcurve', 'zb3'), ('polcurve', 'zza3'),
+                           ('polcurve', 'za3b'), ('crossover', 'zz1'), ('crossover', 'zzb1'))],
+      [False] * 6)
+
 print("xlsx export")
 from scripts.helpers import xlsx_export as _X
 from openpyxl import load_workbook as _lw
