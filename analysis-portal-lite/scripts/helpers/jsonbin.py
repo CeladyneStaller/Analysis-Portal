@@ -815,12 +815,18 @@ def push_job_metrics(*,
                      stand: Optional[str] = None,
                      script_short: str = '',
                      extra: Optional[Dict[str, Any]] = None,
-                     fc_deaths: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+                     fc_deaths: Optional[Dict[str, Any]] = None,
+                     params: Optional[Dict[str, Any]] = None,
+                     file_digests: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
     """Persist one completed analysis as a detail bin plus an index entry.
 
     `fc_deaths`: an FC Durability analysis's death table. The sample's
     dismissals of false OCV deaths, which the analysis was judged with, are
     applied here instead when they changed meanwhile (deaths.py).
+
+    `params`: the settings the run was analysed with (record.stored_params);
+    `file_digests`: {input file: content digest}, kept as their signature.
+    Kept with the run in the record's `jobs`, for the admin's duplicate scan.
 
     Returns
     -------
@@ -862,7 +868,8 @@ def push_job_metrics(*,
             job_id=job_id, sample_name=sample_name, script=script,
             timestamp=timestamp, input_files=input_files,
             output_dir=Path(output_dir), summary=summary, stand=stand,
-            include_sidecars=False, fc_deaths=fc_deaths)
+            include_sidecars=False, fc_deaths=fc_deaths,
+            params=params, file_digests=file_digests)
         all_sidecars = load_sidecars(Path(output_dir))
     except Exception as e:
         out['reason'] = f'record assembly failed: {e}'

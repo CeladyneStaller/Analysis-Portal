@@ -344,6 +344,13 @@ for g in groups:
         merged_entry = merge_index_entry(merged_entry, by_bin[bid])
     merged_detail['sample_name'] = KEEP_NAME
     merged_entry['sample_name'] = KEEP_NAME
+    # The run date follows the kept name, as a rename's and the admin
+    # panel's merge's do: the next push would rebuild it from the name.
+    kept_date = parse_run_date(KEEP_NAME)
+    if kept_date:
+        merged_entry['run_date'] = kept_date
+    else:
+        merged_entry.pop('run_date', None)
     merged_entry['bin_id'] = survivor_bin
     # The entry describes the merged record: a unit the merge displaced goes.
     keep_filed_units(merged_entry, merged_detail)

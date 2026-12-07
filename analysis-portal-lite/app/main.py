@@ -51,6 +51,9 @@ JOBS_DIR.mkdir(parents=True, exist_ok=True)
 # ═══════════════════════════════════════════════════════════════════
 
 jobs: dict = {}  # job_id → job metadata dict
+# job_id → {input file: content digest}, for the push only: kept apart from
+# the job, which every status poll sends whole. Taken when the job finishes.
+job_digests: dict = {}
 jobs_lock = threading.Lock()
 
 app = FastAPI(title="Analysis Portal")
@@ -241,6 +244,11 @@ def _on_job_done(job_id: str, future):
                     # admin's dismissal of a false death is applied to.
                     # Taken off the job's result, which every poll sends.
                     'fc_deaths': (result.get("script_result") or {}).pop("fc_deaths", None),
+                    # The settings the run was analysed with and its input
+                    # files' digests, kept with the run for the admin's
+                    # duplicate scan (record.job_entry).
+                    'params': _settings_of(script_name, jobs[job_id].get("params")),
+                    'file_digests': job_digests.get(job_id) or None,
                 }
                 # Set with "complete", so a poll never sees the job finished
                 # with its push still to come. Cleared when the push has
@@ -255,6 +263,8 @@ def _on_job_done(job_id: str, future):
                 "error": traceback.format_exc(),
                 "completed_at": datetime.now().isoformat(),
             })
+        # The digests were for the push, which has its own copy now.
+        job_digests.pop(job_id, None)
 
     # Push to JSONBin outside the lock (an HTTP call can take up to ~20s under
     # retry; status polls must not wait for it) and off this thread.
@@ -820,6 +830,28 @@ def _admin_call(fn, *a, **kw):
     return out
 
 
+def file_digest(content: bytes) -> str:
+    """An input file's content digest, as its run's record keeps it."""
+    from scripts.helpers.record import file_digest as digest
+    return digest(content)
+
+
+def _settings_of(script_name: str, params: dict):
+    """The settings a run was analysed with, as its record keeps them: the
+    fields its form declares (scripts.SCRIPT_PARAMS), less the sample name,
+    image format and stand (record.stored_params). None when there are none
+    or the form cannot be read: a push never fails over them."""
+    try:
+        from scripts import SCRIPT_PARAMS
+        from scripts.helpers.record import stored_params
+        declared = {f.get("key"): f.get("type") for f in SCRIPT_PARAMS.get(script_name, [])
+                    if isinstance(f, dict) and f.get("key")}
+        return stored_params(params or {}, declared) or None
+    except Exception as e:
+        print(f"[push] the run's settings were not kept: {e}", flush=True)
+        return None
+
+
 # The handlers below are plain functions, not coroutines, so FastAPI runs them
 # in its worker threads. Each one makes blocking JSONBin calls — a duplicate
 # scan or a rebuild preview reads a record per sample — and as coroutines
@@ -850,6 +882,71 @@ def admin_merge(payload: dict):
                        payload.get("keys") or [],
                        str(payload.get("keep_name") or ""),
                        apply=bool(payload.get("apply")))
+
+
+@app.post("/api/admin/merge-groups")
+def admin_merge_groups(payload: dict):
+    """Merge several duplicate groups, each under its own name, reviewed first.
+
+    A preview by default. `prepare` adds the backup of every entry and record
+    the merges would replace, with a `token` that `apply` must be given back
+    with the same groups: it writes only if those samples are still exactly as
+    the backup holds them (admin.merge_groups).
+    """
+    _require_admin(payload)
+    from scripts.helpers import admin
+    groups = payload.get("groups")
+    if not isinstance(groups, list):
+        raise HTTPException(400, "groups must be a list")
+    return _admin_call(admin.merge_groups, groups,
+                       prepare=bool(payload.get("prepare")),
+                       apply=bool(payload.get("apply")),
+                       token=str(payload.get("token") or ""))
+
+
+def _setting_labels() -> dict:
+    """{setting: [label, unit]} from the scripts' forms, for a comparison."""
+    try:
+        from scripts import SCRIPT_PARAMS
+    except Exception:
+        return {}
+    out = {}
+    for fields in SCRIPT_PARAMS.values():
+        for f in fields:
+            if isinstance(f, dict) and f.get("key") and f["key"] not in out:
+                out[f["key"]] = [str(f.get("label") or f["key"]), ""]
+    return out
+
+
+@app.post("/api/admin/compare")
+def admin_compare(payload: dict):
+    """Two stored samples compared in full, for a near miss."""
+    _require_admin(payload)
+    from scripts.helpers import admin
+    return _admin_call(admin.compare_pair, str(payload.get("a") or ""),
+                       str(payload.get("b") or ""), _setting_labels())
+
+
+@app.post("/api/admin/not-duplicates")
+def admin_not_duplicates(payload: dict):
+    """Mark pairs of samples as different, so duplicate scans skip them."""
+    _require_admin(payload)
+    from scripts.helpers import admin
+    pairs = payload.get("pairs")
+    if not isinstance(pairs, list):
+        raise HTTPException(400, "pairs must be a list")
+    return _admin_call(admin.mark_not_duplicates, pairs, str(payload.get("note") or ""))
+
+
+@app.post("/api/admin/not-duplicates/undo")
+def admin_not_duplicates_undo(payload: dict):
+    """Take a pair's "not duplicates" mark away."""
+    _require_admin(payload)
+    from scripts.helpers import admin
+    keys = payload.get("keys")
+    if not isinstance(keys, list):
+        raise HTTPException(400, "keys must be a list")
+    return _admin_call(admin.unmark_not_duplicates, keys)
 
 
 @app.post("/api/admin/rename")
@@ -1075,6 +1172,7 @@ async def upload_and_run(
     output_dir.mkdir(parents=True)
 
     filenames = []
+    digests = {}      # input file -> content digest, kept with the run
 
     if zipfile and zipfile.filename:
         # ── Zip upload: extract preserving folder structure ──
@@ -1089,8 +1187,10 @@ async def upload_and_run(
                     continue
                 dest = input_dir / safe_path
                 dest.parent.mkdir(parents=True, exist_ok=True)
-                dest.write_bytes(zf.read(info))
+                data = zf.read(info)
+                dest.write_bytes(data)
                 filenames.append(info.filename)
+                digests[info.filename] = file_digest(data)
     elif files:
         # ── Individual file upload ──
         for f in files:
@@ -1105,6 +1205,7 @@ async def upload_and_run(
             dest.parent.mkdir(parents=True, exist_ok=True)
             dest.write_bytes(content)
             filenames.append(f.filename)
+            digests[f.filename] = file_digest(content)
 
     if not filenames:
         shutil.rmtree(JOBS_DIR / job_id)
@@ -1125,6 +1226,7 @@ async def upload_and_run(
             "params": dict(user_params or {}),
             "submitted_at": datetime.now().isoformat(),
         }
+        job_digests[job_id] = digests
 
     # Submit to process pool
     future = executor.submit(
@@ -1516,6 +1618,7 @@ async def upload_multi(
         # Write files for this sample
         sample_files = file_data.get(folder, [])
         filenames = []
+        digests = {}
         for filepath, content in sample_files:
             safe_path = Path(filepath)
             if '..' in safe_path.parts:
@@ -1524,6 +1627,7 @@ async def upload_multi(
             dest.parent.mkdir(parents=True, exist_ok=True)
             dest.write_bytes(content)
             filenames.append(filepath)
+            digests[filepath] = file_digest(content)
 
         if not filenames:
             continue  # skip empty samples
@@ -1541,6 +1645,7 @@ async def upload_multi(
                 "params": dict(params or {}),
                 "submitted_at": datetime.now().isoformat(),
             }
+            job_digests[job_id] = digests
 
         # Submit to process pool
         future = executor.submit(

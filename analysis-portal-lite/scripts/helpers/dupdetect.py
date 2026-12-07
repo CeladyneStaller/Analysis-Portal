@@ -30,9 +30,10 @@ output and needs something the operator knows.
 import hashlib
 import json
 import math
+from collections import Counter
 from typing import Any, Dict, List, Optional, Set, Tuple
 
-from scripts.helpers.record import _annotate_summary_rows
+from scripts.helpers.record import _annotate_summary_rows, input_file_keys, record_jobs
 
 # Floor on how much evidence counts as a match. Some units carry no numeric
 # summary at all — OCV emits none, cleaning few — so two records overlapping
@@ -436,3 +437,377 @@ def group_matches(pairs: List[Tuple[str, str]]) -> List[List[str]]:
     for node in parent:
         groups.setdefault(find(node), []).append(node)
     return [sorted(v) for v in groups.values() if len(v) > 1]
+
+# ─────────────────────────────────────────────────────────────────────
+#  Wider search: names a few characters apart, the same input files
+# ─────────────────────────────────────────────────────────────────────
+
+# Edits apart two normalised names may be for name_distance_prefilter.
+NAME_EDITS = 2
+# A file signature more entries than this carry names files the same way for
+# every sample (pol.csv, eis.csv): it says nothing about which sample it is.
+SIG_SHARED_MAX = 4
+
+
+def _within_edits(s: str, t: str, k: int) -> bool:
+    """Whether s becomes t in at most k single-character edits.
+
+    The edit-distance table, only its cells within k of the diagonal: no
+    path through any other ends within k, so they are left at k + 1.
+    """
+    if abs(len(s) - len(t)) > k:
+        return False
+    n, m, cap = len(s), len(t), k + 1
+    prev = [j if j <= k else cap for j in range(m + 1)]
+    for i in range(1, n + 1):
+        lo, hi = max(1, i - k), min(m, i + k)
+        cur = [cap] * (m + 1)
+        if i <= k:
+            cur[0] = i
+        best = cur[lo - 1]
+        for j in range(lo, hi + 1):
+            v = prev[j - 1] + (s[i - 1] != t[j - 1])
+            if prev[j] + 1 < v:
+                v = prev[j] + 1
+            if cur[j - 1] + 1 < v:
+                v = cur[j - 1] + 1
+            cur[j] = v if v < cap else cap
+            if cur[j] < best:
+                best = cur[j]
+        if best > k:
+            return False
+        prev = cur
+    return prev[m] <= k
+
+
+def name_distance_prefilter(index: Dict[str, Any], max_edits: int = NAME_EDITS
+                            ) -> List[Tuple[Dict[str, Any], Dict[str, Any]]]:
+    """Entry pairs whose normalised names are a character or two apart.
+
+    A re-upload under a name typed a little differently ('...-Baseline' and
+    '...-Basline'), which neither name prefilter sees: the names are not one
+    string spelled two ways, and a qualifier the extension prefilter takes is
+    three characters or more, beyond these edits.
+
+    Names are compared within a date, so a scan grows with the samples of a
+    day, not the square of the store. A name whose date is typed wrong
+    (2611120_...) has no valid date: it is compared with every name, dated
+    or not, whose rest after the leading digits is the same. A name with no
+    date at all, with the others of its stem (its first four characters).
+
+    The weakest evidence there is: replicates (...-C1, ...-C2) are a character
+    apart too. It proposes candidates only, and the scan reports one only when
+    the two share a value or an input file (admin.find_duplicates).
+    """
+    runs = index.get('runs') or []
+    named = [(normalised_name(e.get('sample_name')), i, e) for i, e in enumerate(runs)]
+    named = [(n, i, e) for n, i, e in named if n and len(n) >= 8]
+    found: Set[Tuple[int, int]] = set()
+
+    def consider(x, y):
+        (nx, ix, _ex), (ny, iy, _ey) = x, y
+        if ix == iy or nx == ny or abs(len(nx) - len(ny)) > max_edits:
+            return
+        if _within_edits(nx, ny, max_edits):
+            found.add((min(ix, iy), max(ix, iy)))
+
+    def pairs_in(group):
+        for x in range(len(group)):
+            for y in range(x + 1, len(group)):
+                consider(group[x], group[y])
+
+    tail = lambda n: n.lstrip('0123456789')                  # noqa: E731
+    by_date: Dict[Any, List[Tuple[str, int, Dict[str, Any]]]] = {}
+    by_tail: Dict[str, List[Tuple[str, int, Dict[str, Any]]]] = {}
+    by_stem: Dict[str, List[Tuple[str, int, Dict[str, Any]]]] = {}
+    for item in named:
+        n, _i, e = item
+        if e.get('run_date'):
+            by_date.setdefault(e['run_date'], []).append(item)
+        elif n[0].isdigit():
+            by_tail.setdefault(tail(n), [])
+        else:
+            by_stem.setdefault(n[:4], []).append(item)
+    for item in named:
+        t = tail(item[0])
+        if t in by_tail and (item[2].get('run_date') or item[0][0].isdigit()):
+            by_tail[t].append(item)
+    for group in list(by_date.values()) + list(by_stem.values()):
+        pairs_in(group)
+    # The same rest of the name: a mistyped date against the others, never two
+    # good dates against each other.
+    for group in by_tail.values():
+        for x in group:
+            if not x[2].get('run_date'):
+                for y in group:
+                    if y[1] != x[1] and (y[2].get('run_date') or y[1] > x[1]):
+                        consider(x, y)
+    return [(runs[i], runs[j]) for i, j in sorted(found)]
+
+
+def signature_prefilter(index: Dict[str, Any], max_shared: int = SIG_SHARED_MAX
+                        ) -> List[Tuple[Dict[str, Any], Dict[str, Any], str]]:
+    """Entry pairs a run of each was analysed from the same input files.
+
+    (a, b, how): how is 'file contents' when the files' contents match
+    (`content_sigs`, stored for runs pushed since the digests were) and
+    'files' when only their names do (`file_sigs`). Any date: a date typed
+    wrong is one of the things this finds. A signature more than `max_shared`
+    entries carry is passed over (SIG_SHARED_MAX). Entries sharing a sample
+    name are left to sample-keyed merging, as in index_prefilter.
+    """
+    runs = index.get('runs') or []
+    found: Dict[Tuple[int, int], str] = {}
+    for field, how in (('content_sigs', 'file contents'), ('file_sigs', 'files')):
+        holders: Dict[str, List[int]] = {}
+        for i, e in enumerate(runs):
+            for sig in set(e.get(field) or []):
+                if sig:
+                    holders.setdefault(str(sig), []).append(i)
+        for idx in holders.values():
+            if len(idx) < 2 or len(idx) > max_shared:
+                continue
+            for x in range(len(idx)):
+                for y in range(x + 1, len(idx)):
+                    i, j = idx[x], idx[y]
+                    if runs[i].get('sample_name') == runs[j].get('sample_name'):
+                        continue
+                    found.setdefault((i, j), how)
+    return [(runs[i], runs[j], how) for (i, j), how in sorted(found.items())]
+
+
+# ─────────────────────────────────────────────────────────────────────
+#  Comparing two records in full
+# ─────────────────────────────────────────────────────────────────────
+#
+# What a near miss needs that the exact-overlap rule does not report: every
+# field, not the first that differs; the settings the two runs were analysed
+# with, apart from their results, since a setting's echo differing is the
+# cause and the results it scales are the effect; and whether the results
+# that differ do so by exactly the ratio of a setting that changed.
+
+# Settings the analyses write into their summary rows, by the field they write.
+INPUT_ECHOES = {
+    'loading_mg_cm2': 'loading',
+    'geo_area': 'geo_area',
+    'membrane_thickness_um': 'membrane_thickness',
+}
+# The settings every comparison shows, with how they read and their unit.
+INPUTS = {
+    'loading': ('Cathode Pt loading', 'mg/cm²'),
+    'geo_area': ('Geometric area', 'cm²'),
+    'membrane_thickness': ('Membrane thickness', 'µm'),
+}
+# Two ratios this close are one ratio: results computed through a setting are
+# rounded at the last place or two.
+RATIO_TOL = 1e-6
+
+
+def _split_inputs(fp: Fingerprint) -> Tuple[Fingerprint, Dict[str, Dict[UnitKey, float]]]:
+    """A fingerprint's results, and the settings its rows echo by unit."""
+    results: Fingerprint = {}
+    inputs: Dict[str, Dict[UnitKey, float]] = {}
+    for key, fields in fp.items():
+        for name, value in fields.items():
+            if name in INPUT_ECHOES:
+                inputs.setdefault(INPUT_ECHOES[name], {})[key] = value
+            else:
+                results.setdefault(key, {})[name] = value
+    return {k: v for k, v in results.items() if v}, inputs
+
+
+def _one(values: List[Any]) -> Any:
+    """The value a side holds: one value, None for none, a sorted list for
+    several (two runs of one sample analysed with different settings)."""
+    distinct = []
+    for v in values:
+        if v not in distinct:
+            distinct.append(v)
+    if not distinct:
+        return None
+    if len(distinct) == 1:
+        return distinct[0]
+    try:
+        return sorted(distinct)
+    except TypeError:
+        return distinct
+
+
+def _params_by_key(record: Dict[str, Any]) -> Dict[str, List[Any]]:
+    """{setting: [value]}: the value of each setting in the latest run that
+    kept it. An earlier run's may describe results a later run replaced."""
+    out: Dict[str, List[Any]] = {}
+    jobs = sorted(record_jobs(record), key=lambda j: str(j.get('timestamp') or ''))
+    for job in jobs:
+        for k, v in (job.get('params') or {}).items():
+            out[str(k)] = [v]
+    return out
+
+
+def _ratio_matches(r: float, q: float) -> bool:
+    return bool(q) and (abs(r / q - 1) <= RATIO_TOL or abs(r * q - 1) <= RATIO_TOL)
+
+
+def compare_detail(a: Dict[str, Any], b: Dict[str, Any],
+                   labels: Optional[Dict[str, Tuple[str, str]]] = None) -> Dict[str, Any]:
+    """Two records compared in full, for a near miss and a group card.
+
+    analyses    per analysis: units both hold, fields compared, how many
+                agree and how many differ, and the steps that differ
+    differences every result that differs: analysis, step, field, a, b, b/a
+    inputs      the settings, a and b: the three every analysis echoes
+                (INPUTS) whenever either side knows them, and any other kept
+                setting the two hold different values of. Taken from the
+                settings stored with the runs where both sides have them,
+                otherwise from the echoes in the summary rows
+    explained   the setting whose ratio accounts for the most differing
+                results, with how many and by what ratio(s); None if none
+    common_ratio  the ratio every differing result shares, if they do
+
+    `labels`: {setting: (label, unit)} for settings outside INPUTS, from the
+    scripts' forms. Inputs are never counted as results.
+    """
+    fa, fb, source = best_fingerprints(a, b)
+    ra, ia = _split_inputs(fa)
+    rb, ib = _split_inputs(fb)
+
+    per: Dict[str, Dict[str, Any]] = {}
+    differences: List[Dict[str, Any]] = []
+    agreed = 0
+    for key in sorted(set(ra) & set(rb)):
+        shared = sorted(set(ra[key]) & set(rb[key]))
+        if not shared:
+            continue
+        st = per.setdefault(key[0], {'analysis': key[0], 'units': 0, 'fields': 0,
+                                     'agreed': 0, 'differed': 0, 'steps_differing': []})
+        st['units'] += 1
+        unit_differs = False
+        for name in shared:
+            va, vb = ra[key][name], rb[key][name]
+            st['fields'] += 1
+            if va == vb:
+                st['agreed'] += 1
+                agreed += 1
+                continue
+            st['differed'] += 1
+            unit_differs = True
+            differences.append({'analysis': key[0], 'step': key[1], 'field': name,
+                                'a': va, 'b': vb,
+                                'ratio': (vb / va) if va else None})
+        if unit_differs:
+            st['steps_differing'].append(key[1])
+
+    pa, pb = _params_by_key(a), _params_by_key(b)
+    inputs: List[Dict[str, Any]] = []
+    def side(echoes: Dict[str, Dict[UnitKey, float]], params: Dict[str, List[Any]],
+             key: str) -> Tuple[Any, str]:
+        # A side's echoes in its rows first: they are the settings its stored
+        # results were analysed with. The setting kept with its latest run
+        # where its rows do not echo it.
+        if echoes.get(key):
+            return _one([echoes[key][u] for u in sorted(echoes[key])]), 'summary rows'
+        if key in params:
+            return _one(params[key]), 'settings'
+        return None, ''
+
+    for key, (label, unit) in INPUTS.items():
+        (va, sa), (vb, sb) = side(ia, pa, key), side(ib, pb, key)
+        src = 'summary rows' if sa == sb == 'summary rows' else 'settings'
+        if va is None and vb is None:
+            continue
+        units = sorted({u for u in list(ia.get(key, {})) + list(ib.get(key, {}))})
+        inputs.append({'input': key, 'label': label, 'unit': unit, 'a': va, 'b': vb,
+                       'same': (va == vb) if (va is not None and vb is not None) else None,
+                       'from': src, 'analyses': sorted({u[0] for u in units}),
+                       'units': [list(u) for u in units]})
+    for key in sorted(set(pa) & set(pb)):
+        if key in INPUTS:
+            continue
+        va, vb = _one(pa[key]), _one(pb[key])
+        if va == vb:
+            continue
+        label, unit = (labels or {}).get(key, (key.replace('_', ' '), ''))
+        inputs.append({'input': key, 'label': label, 'unit': unit, 'a': va, 'b': vb,
+                       'same': False, 'from': 'settings', 'analyses': [], 'units': []})
+
+    explained = None
+    for inp in inputs:
+        va, vb = inp['a'], inp['b']
+        if (inp['same'] is not False or isinstance(va, (bool, list)) or isinstance(vb, (bool, list))
+                or not isinstance(va, (int, float)) or not isinstance(vb, (int, float))
+                or not va or not vb):
+            continue
+        q = vb / va
+        hits = [d for d in differences if d['ratio'] and _ratio_matches(d['ratio'], q)]
+        if hits and (explained is None or len(hits) > explained['count']):
+            ratios = []
+            for d in hits:
+                if not any(abs(d['ratio'] / r - 1) <= RATIO_TOL for r in ratios):
+                    ratios.append(d['ratio'])
+            explained = {'input': inp['input'], 'label': inp['label'],
+                         'count': len(hits), 'ratios': sorted(ratios)}
+
+    common = None
+    rs = [d['ratio'] for d in differences]
+    if len(rs) >= 2 and all(rs) and all(abs(r / rs[0] - 1) <= RATIO_TOL for r in rs):
+        common = rs[0]
+
+    return {'source': source, 'analyses': list(per.values()), 'agreed': agreed,
+            'differed': len(differences), 'differences': differences,
+            'inputs': inputs, 'explained': explained, 'common_ratio': common}
+
+
+def _same_files(ka: Set[str], kb: Set[str]) -> Tuple[Set[str], Set[str], Set[str]]:
+    """(in both, only in a, only in b) of two sets of file keys.
+
+    By path first; then, of the files left, those whose name is in each set
+    once, whatever their folders: the same files uploaded in another folder
+    layout (a zip one time, a folder with a subfolder the next) are still
+    the same files. A name two files carry on one side is left to its path,
+    so BOL/pol.csv and EOL/pol.csv never stand in for each other.
+    """
+    both = ka & kb
+    ra, rb = ka - both, kb - both
+    base = lambda k: k.rsplit('/', 1)[-1]                   # noqa: E731
+    ca, cb = Counter(base(k) for k in ra), Counter(base(k) for k in rb)
+    names = {n for n in ca if ca[n] == 1 and cb.get(n) == 1}
+    ma = {k for k in ra if base(k) in names}
+    mb = {k for k in rb if base(k) in names}
+    return both | ma, ra - ma, rb - mb
+
+
+def compare_files(a: Dict[str, Any], b: Dict[str, Any]) -> Dict[str, Any]:
+    """The two records' input files: how many each holds, how many both do
+    by name (_same_files), whether every file of the smaller set is in the
+    other, and whether a run of each was analysed from files of exactly the
+    same contents (their `content_sig`, kept for runs stored since)."""
+    ka = set(input_file_keys(a.get('input_files')))
+    kb = set(input_file_keys(b.get('input_files')))
+    both, a_only, b_only = _same_files(ka, kb)
+    ca = {str(j['content_sig']) for j in record_jobs(a) if j.get('content_sig')}
+    cb = {str(j['content_sig']) for j in record_jobs(b) if j.get('content_sig')}
+    return {
+        'a': len(ka), 'b': len(kb), 'shared': len(both),
+        # Every file of the smaller set is in the other.
+        'contained': bool(ka and kb) and (not a_only or not b_only),
+        'content_same': bool(ca & cb),
+        'a_only': sorted(a_only), 'b_only': sorted(b_only), 'both': sorted(both),
+    }
+
+
+def near_miss_class(files: Dict[str, Any], comparison: Dict[str, Any],
+                    via: List[str]) -> str:
+    """Where a pair that is not an exact duplicate is listed.
+
+    'files'  the same input files: a run of each from files of the same
+             contents, or every file of the smaller set in the other by name
+             with at least one result agreeing exactly (different cells never
+             do; files named alike for every sample would otherwise pass)
+    'names'  found by its names (spelling, extension, a character or two)
+    'data'   found by a value or files they share, and nothing more alike
+    """
+    if files.get('content_same') or (files.get('contained') and comparison.get('agreed', 0) >= 1):
+        return 'files'
+    if set(via) & {'name', 'name extension', 'name distance'}:
+        return 'names'
+    return 'data'

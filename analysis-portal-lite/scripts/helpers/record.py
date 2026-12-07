@@ -19,6 +19,7 @@ Content tiers (design doc §3.4, fork F):
 import base64
 import datetime
 import gzip
+import hashlib
 import json
 import math
 import os
@@ -974,11 +975,19 @@ def build_detail_record(*, job_id: str, sample_name: Optional[str], script: str,
                         stand: Optional[str] = None,
                         include_sidecars: bool = True,
                         compress_sidecars: bool = True,
-                        fc_deaths: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+                        fc_deaths: Optional[Dict[str, Any]] = None,
+                        params: Optional[Dict[str, Any]] = None,
+                        file_digests: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
     """Assemble the schema-2 detail bin body for one completed job.
 
     `fc_deaths`: an FC Durability analysis's death table, which an admin's
     dismissal of a false death is applied to (deaths.py).
+
+    `params`: the settings the run was analysed with, as `stored_params` keeps
+    them; `file_digests`: {input file: content digest}, kept only as their
+    signature (`content_sig`): one digest per file per run would grow a
+    re-pushed FC Durability record by tens of kB a push. Both describe this
+    one run, so a merge moves them into its entry in `jobs` (`job_entry`).
 
     metrics is nested bucket -> plot -> {conditions, values}. Each plot carries
     its own conditions, so no blending occurs across differing setpoints.
@@ -1036,6 +1045,11 @@ def build_detail_record(*, job_id: str, sample_name: Optional[str], script: str,
     }
     if summary:
         record['summary'] = summary
+    if isinstance(params, dict) and params:
+        record['params'] = json_safe(params)
+    csig = content_signature(file_digests) if isinstance(file_digests, dict) else ''
+    if csig:
+        record['content_sig'] = csig
     if isinstance(fc_deaths, dict):
         record['fc_deaths'] = json_safe(fc_deaths)
     # A declared stand carries the number; the derived one only ever recovers
@@ -1168,6 +1182,168 @@ def _trim_conditions(units: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
     return out
 
 
+# ─────────────────────────────────────────────────────────────────────
+#  What a run was analysed from and with
+# ─────────────────────────────────────────────────────────────────────
+#
+# Kept per run in a record's `jobs`, so the admin's duplicate scan can tell a
+# re-upload of the same files from a different measurement, and say which
+# setting changed between two analyses of the same data. Runs stored before
+# this carry none of it; their files are still in `input_files`.
+
+# Signature length in hex characters: 40 bits, so two different sets of files
+# share one by chance about once in a trillion pairs.
+SIG_HEX = 10
+# Content digest of one input file, in hex characters.
+DIGEST_HEX = 16
+# Signatures an index entry keeps, newest last: one per run, so a sample
+# re-run many times does not grow its entry without bound.
+MAX_ENTRY_SIGS = 12
+# Settings a form declares that are not settings of the analysis. The stand is
+# stored on its own (`stand`).
+NOT_SETTINGS = {'sample_name', 'image_format', 'stand'}
+
+
+def input_file_keys(input_files: Optional[List[Any]]) -> List[str]:
+    """Each input file as compared across uploads, sorted and deduplicated.
+
+    The path with its separators made '/' and lowercased, less the folders
+    every file shares: a zip whose top folder is named after the sample, and
+    the same files picked one by one, give the same keys. Folders below that
+    are kept, so BOL/pol.csv and EOL/pol.csv stay two files.
+    """
+    paths = []
+    for f in input_files or []:
+        text = str(f or '').replace('\\', '/').strip().lower()
+        if ' / ' in text:
+            # 'sample / file', as comparison jobs list theirs.
+            text = text.split(' / ')[-1]
+        parts = [x for x in text.split('/') if x not in ('', '.')]
+        if parts:
+            paths.append(parts)
+    if not paths:
+        return []
+    shared = 0
+    shortest = min(len(x) for x in paths)
+    while (shared < shortest - 1
+           and len({x[shared] for x in paths}) == 1):
+        shared += 1
+    return sorted({'/'.join(x[shared:]) for x in paths})
+
+
+def files_signature(input_files: Optional[List[Any]]) -> str:
+    """A signature of a set of input files by their names ('' for none)."""
+    keys = input_file_keys(input_files)
+    if not keys:
+        return ''
+    return hashlib.sha256('\n'.join(keys).encode('utf-8')).hexdigest()[:SIG_HEX]
+
+
+def content_signature(digests: Optional[Dict[str, Any]]) -> str:
+    """A signature of a set of input files by their contents ('' for none)."""
+    vals = sorted({str(v) for v in (digests or {}).values() if v})
+    if not vals:
+        return ''
+    return hashlib.sha256('\n'.join(vals).encode('utf-8')).hexdigest()[:SIG_HEX]
+
+
+def file_digest(content: bytes) -> str:
+    """The content digest an input file is stored with."""
+    return hashlib.sha256(content).hexdigest()[:DIGEST_HEX]
+
+
+def stored_params(params: Optional[Dict[str, Any]],
+                  declared: Optional[Dict[str, str]]) -> Dict[str, Any]:
+    """The settings a run was analysed with, as stored.
+
+    `declared` is {key: type} from the script's form: only those keys are kept,
+    less the ones that are not settings of the analysis (NOT_SETTINGS). A
+    number field is stored as a number, or not at all when it does not read as
+    one; anything else as a short text or a true/false.
+    """
+    out: Dict[str, Any] = {}
+    for key in sorted(declared or {}):
+        if key in NOT_SETTINGS or key not in (params or {}):
+            continue
+        value, kind = params[key], (declared or {}).get(key)
+        if isinstance(value, bool):
+            out[key] = value
+            continue
+        if kind == 'number':
+            try:
+                num = float(value)
+            except (TypeError, ValueError):
+                continue
+            if math.isfinite(num):
+                out[key] = num
+            continue
+        if isinstance(value, (int, float)):
+            if math.isfinite(float(value)):
+                out[key] = value
+            continue
+        text = str(value if value is not None else '').strip()
+        if text:
+            out[key] = text[:80]
+    return out
+
+
+def job_entry(record: Dict[str, Any]) -> Dict[str, Any]:
+    """One run's entry in a record's `jobs`, from that run's own record.
+
+    Its id, time and analyses, as always; for runs stored from now on, the
+    settings it was analysed with (`params`), and signatures of its input
+    files by name (`files_sig`) and by content (`content_sig`). A record
+    stored before carries none of those, and its files' names are all its
+    entry can be signed with.
+    """
+    job: Dict[str, Any] = {
+        'job_id': record.get('job_id', ''),
+        'timestamp': record.get('timestamp', ''),
+        'buckets': sorted((record.get('metrics') or {}).keys()),
+    }
+    params = record.get('params')
+    if isinstance(params, dict) and params:
+        job['params'] = json.loads(json.dumps(json_safe(params)))
+    sig = files_signature(record.get('input_files'))
+    if sig:
+        job['files_sig'] = sig
+    if record.get('content_sig'):
+        job['content_sig'] = str(record['content_sig'])
+    return job
+
+
+def record_jobs(record: Dict[str, Any]) -> List[Dict[str, Any]]:
+    """The runs a record holds: its `jobs`, or the record itself as one run
+    when it was written whole by one (a sample's first push)."""
+    jobs = record.get('jobs')
+    if isinstance(jobs, list) and jobs:
+        return [j for j in jobs if isinstance(j, dict)]
+    return [job_entry(record)]
+
+
+def entry_signatures(record: Dict[str, Any]) -> Tuple[List[str], List[str]]:
+    """(file signatures, content signatures) for a record's index entry: one
+    per run, oldest first. A record none of whose runs is signed (stored
+    before signatures) is signed by all its files' names together."""
+    jobs = record_jobs(record)
+    fsigs = [j['files_sig'] for j in jobs if j.get('files_sig')]
+    csigs = [j['content_sig'] for j in jobs if j.get('content_sig')]
+    if not fsigs:
+        whole = files_signature(record.get('input_files'))
+        fsigs = [whole] if whole else []
+    return _dedupe_tail(fsigs), _dedupe_tail(csigs)
+
+
+def _dedupe_tail(items: List[str]) -> List[str]:
+    """Distinct, in order, the last MAX_ENTRY_SIGS kept."""
+    seen, out = set(), []
+    for x in items:
+        if x and x not in seen:
+            seen.add(x)
+            out.append(x)
+    return out[-MAX_ENTRY_SIGS:]
+
+
 def build_index_entry(detail_record: Dict[str, Any], bin_id: str) -> Dict[str, Any]:
     """Build the lightweight index entry pointing at a detail bin.
 
@@ -1196,6 +1372,13 @@ def build_index_entry(detail_record: Dict[str, Any], bin_id: str) -> Dict[str, A
         stand = parse_stand(detail_record.get('input_files'))
     if stand:
         entry['stand'] = stand
+    # Signatures of the files each run was analysed from, which the admin's
+    # duplicate scan finds re-uploads by (dupdetect.signature_prefilter).
+    fsigs, csigs = entry_signatures(detail_record)
+    if fsigs:
+        entry['file_sigs'] = fsigs
+    if csigs:
+        entry['content_sigs'] = csigs
     # An FC Durability test's deaths, as the admin list and Recall show them:
     # the time of death, how many were found and dismissed, and how many
     # dismissals wait for an admin.
@@ -1689,11 +1872,10 @@ def merge_detail_record(existing: Optional[Dict[str, Any]],
     incoming = normalise_electrolyzer(incoming)
     if not existing:
         merged = json.loads(json.dumps(incoming))
-        merged['jobs'] = [{
-            'job_id': incoming.get('job_id', ''),
-            'timestamp': incoming.get('timestamp', ''),
-            'buckets': sorted((incoming.get('metrics') or {}).keys()),
-        }]
+        # A stored record merged into nothing (the first of a duplicate group)
+        # keeps every run it holds.
+        merged['jobs'] = json.loads(json.dumps(record_jobs(incoming)))
+        _runs_moved_to_jobs(merged)
         return merged
 
     existing = normalise_electrolyzer(existing)
@@ -1797,16 +1979,27 @@ def merge_detail_record(existing: Optional[Dict[str, Any]],
     # written before this field existed — which is all of them — carry no
     # `jobs` list. Seed it from the record's own identity so merging does not
     # erase the provenance of whatever was already there.
-    jobs = list(merged.get('jobs') or [])
-    if not jobs:
-        jobs = [{'job_id': existing.get('job_id', ''),
-                 'timestamp': existing.get('timestamp', ''),
-                 'buckets': sorted((existing.get('metrics') or {}).keys())}]
-    jobs.append({'job_id': incoming.get('job_id', ''),
-                 'timestamp': incoming.get('timestamp', ''),
-                 'buckets': sorted((incoming.get('metrics') or {}).keys())})
+    jobs = json.loads(json.dumps(record_jobs(existing)))
+    # A stored record merged in (duplicate merging) brings every run it
+    # holds; a run being pushed is one. A run already listed is not listed
+    # twice.
+    have = {(j.get('job_id', ''), j.get('timestamp', '')) for j in jobs}
+    for job in record_jobs(incoming):
+        ident = (job.get('job_id', ''), job.get('timestamp', ''))
+        if ident not in have:
+            have.add(ident)
+            jobs.append(json.loads(json.dumps(job)))
     merged['jobs'] = jobs
+    _runs_moved_to_jobs(merged)
     return merged
+
+
+def _runs_moved_to_jobs(merged: Dict[str, Any]) -> None:
+    """A record holding its runs in `jobs` keeps no one run's settings or
+    content signature at its top level: they would describe whichever run it
+    was first written by."""
+    merged.pop('params', None)
+    merged.pop('content_sig', None)
 
 
 def stand_number(value: Any) -> Optional[int]:
@@ -1885,6 +2078,14 @@ def merge_index_entry(existing: Optional[Dict[str, Any]],
     merged['sample_name'] = (incoming.get('sample_name')
                              or merged.get('sample_name', ''))
     merged['bin_id'] = incoming.get('bin_id') or merged.get('bin_id', '')
+    # A signature per run, from both: the scan finds a re-upload of any run
+    # the sample holds (dupdetect.signature_prefilter).
+    for key in ('file_sigs', 'content_sigs'):
+        sigs = _dedupe_tail(list(existing.get(key) or []) + list(incoming.get(key) or []))
+        if sigs:
+            merged[key] = sigs
+        else:
+            merged.pop(key, None)
     run_date = incoming.get('run_date') or merged.get('run_date')
     if run_date:
         merged['run_date'] = run_date

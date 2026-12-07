@@ -31,12 +31,13 @@ import json
 import re
 from collections import Counter
 from datetime import datetime, timezone
-from typing import Any, Callable, Dict, Iterable, List, Optional, Set
+from typing import Any, Callable, Dict, Iterable, List, Optional, Set, Tuple
 
 from scripts.helpers import deaths, dupdetect, jsonbin, registry
 from scripts.helpers.record import (
     FORBIDDEN_NAME_CHARS, PRE_ELX_TYPES, STAND_OPTIONS, build_index_entry,
-    decode_sidecars, guesses_stand, keep_filed_units, merge_detail_record, merge_index_entry,
+    DURABILITY_SCRIPT, char_block, decode_sidecars, guesses_stand, input_file_keys,
+    keep_filed_units, merge_detail_record, merge_index_entry,
     normalise_electrolyzer, old_electrolyzer_cells, parse_run_date,
     plot_bucket, stand_family, stand_number, touched_units, unplaced_rows,
 )
@@ -100,18 +101,23 @@ def _samples_locked(names: Iterable[str]):
         yield
 
 
-def _patch_index(change: Callable[[List[Dict[str, Any]]], List[Dict[str, Any]]]
-                 ) -> None:
+def _patch_index(change: Callable[[List[Dict[str, Any]]], List[Dict[str, Any]]],
+                 drop_marks_for: Optional[Iterable[str]] = None) -> None:
     """Rewrite the index as it stands now: change(runs) -> runs, under the lock.
 
     Read here rather than reusing the copy an operation started from, so
     entries written since — another sample's push, another admin change — are
     kept. The entries the operation itself changes cannot have moved on: their
     samples' locks are held.
+
+    `drop_marks_for`: entries deleted or merged, whose "not duplicates" marks
+    go in the same write (_drop_marks).
     """
     with jsonbin._index_lock:
         index = jsonbin.fetch_index()
         index['runs'] = change(_entries(index))
+        if drop_marks_for is not None:
+            _drop_marks(index, drop_marks_for)
         jsonbin._write_index(index)
 
 
@@ -176,17 +182,94 @@ def list_samples() -> Dict[str, Any]:
 #  Duplicates
 # ─────────────────────────────────────────────────────────────────────
 
-def find_duplicates() -> Dict[str, Any]:
-    """Groups of entries that look like the same sample stored twice.
+def _is_durability(entry: Dict[str, Any]) -> bool:
+    """Whether an entry holds an FC Durability account: merged in, it
+    displaces every measurement an earlier account filed, not only the units
+    both hold (record.displaced_by)."""
+    return (entry.get('script') == DURABILITY_SCRIPT
+            or any(char_block(str(u.get('step') or '')) for u in entry.get('Data') or []))
 
-    Two kinds of evidence, reported separately because they justify different
-    confidence: identical measurements over the overlapping units, and names
-    that differ only in punctuation or case. A name match also reports how many
-    fields agree, since a re-analysis with different inputs will differ on some
-    of them and that is worth seeing before merging.
+
+def _member(entry: Dict[str, Any], record: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+    """One entry as the duplicate cards show it."""
+    name = entry.get('sample_name') or ''
+    out = {
+        'key': _key(entry), 'sample_name': name,
+        'run_date': entry.get('run_date') or '',
+        'stand': entry.get('stand') or '',
+        'timestamp': entry.get('timestamp') or '',
+        'script': entry.get('script') or '',
+        'units': len(entry.get('Data') or []),
+        # (analysis, step) per unit: what a merge keeps, which the page adds
+        # up for a group's outcome line as merge_index_entry would.
+        'unit_keys': [[str(u.get('Analysis', '')), str(u.get('step', ''))]
+                      for u in entry.get('Data') or []],
+        'n_jobs': int(entry.get('n_jobs') or 1),
+        'bin_id': entry.get('bin_id') or '',
+        # A name without a valid YYMMDD start gives its sample no run date.
+        'date_ok': bool(parse_run_date(name)),
+        'durability': _is_durability(entry),
+    }
+    if record is not None:
+        out['files'] = len(input_file_keys(record.get('input_files')))
+    return out
+
+
+def _pair_summary(ka: str, kb: str, cmp: Dict[str, Any]) -> Dict[str, Any]:
+    """What a group card needs of one pair's comparison: how much agrees, and
+    which units differ, with the settings that changed between them."""
+    return {
+        'pair': [ka, kb],
+        'agreed': cmp['agreed'], 'differed': cmp['differed'],
+        'units_differing': sorted({(d['analysis'], d['step']) for d in cmp['differences']}),
+        'inputs_changed': [i for i in cmp['inputs'] if i.get('same') is False],
+        'explained': cmp['explained'],
+    }
+
+
+def _headline(cls: str, files: Dict[str, Any], cmp: Dict[str, Any]) -> Dict[str, Any]:
+    """The line under a near miss's names, as data the page words."""
+    changed = [i for i in cmp['inputs'] if i.get('same') is False]
+    if cls == 'files':
+        if changed:
+            first = changed[0]
+            if cmp.get('explained'):
+                first = next((i for i in changed if i['input'] == cmp['explained']['input']), first)
+            return {'kind': 'input', 'label': first['label'], 'unit': first['unit'],
+                    'a': first['a'], 'b': first['b'], 'more': len(changed) - 1}
+        return {'kind': 'unrecorded'}
+    return {'kind': 'files', 'shared': files['shared'], 'of': max(files['a'], files['b'])}
+
+
+_CLASS_ORDER = {'files': 0, 'names': 1, 'data': 2}
+# Ways a pair is found that are evidence on their own. A pair found only by
+# names a character or two apart, or by files named alike, is listed only when
+# something else agrees too (find_duplicates).
+_STRONG_VIA = {'measurements', 'name', 'name extension', 'file contents'}
+
+
+def find_duplicates() -> Dict[str, Any]:
+    """Groups of entries that look like the same sample stored twice, and the
+    pairs that came close.
+
+    Groups: identical measurements over the overlapping units, names that
+    differ only in punctuation or case, or the same input files with the
+    measurements agreeing. Each group carries its members as the cards show
+    them and every pair's agreement, since a re-analysis with different inputs
+    differs on some fields and that is worth seeing before merging.
+
+    Near misses: pairs compared and not matched, each compared in full
+    (dupdetect.compare_detail): the settings apart from the results, the
+    input files, and the class it is listed under (dupdetect.near_miss_class).
+    A pair found only by the weakest routes -- names a character or two apart,
+    files named alike -- is listed only when a value or a file agrees.
+
+    Pairs marked not duplicates are skipped, and listed under `marks`.
     """
     index = jsonbin.fetch_index()
     by_key = {_key(e): e for e in _entries(index)}
+    marks = _live_marks(index)
+    marked = {frozenset(m['keys']) for m in marks}
     cache: Dict[str, Dict[str, Any]] = {}
 
     def detail(entry):
@@ -198,101 +281,669 @@ def find_duplicates() -> Dict[str, Any]:
             cache[k] = jsonbin.fetch_detail_bin(entry.get('bin_id'), hydrate=False)
         return cache[k]
 
-    pairs, seen = [], set()
+    considered: Dict[frozenset, Dict[str, Any]] = {}
     rejected, unreadable = [], []
-    ext_pairs = set()
+    skipped: Set[frozenset] = set()
 
     def _consider(a, b, why):
-        """Compare one candidate pair, keeping the outcome either way.
+        """Compare one candidate pair once, keeping every route it was found
+        by and the outcome either way.
 
         A rejection used to be dropped on the floor, so a pair that was looked
         at and turned down was indistinguishable from one never considered —
         which is exactly the report someone gets when they can see two obvious
         duplicates and the tool says none. The reason is kept and shown.
         """
-        pk = (_key(a), _key(b))
-        if pk in seen:
+        ka, kb = _key(a), _key(b)
+        fk = frozenset((ka, kb))
+        if ka == kb:
             return None
+        if fk in marked:
+            skipped.add(fk)
+            return None
+        if fk in considered:
+            info = considered[fk]
+            if why not in info['via']:
+                info['via'].append(why)
+            return info['res']
+        info = considered[fk] = {'pair': (ka, kb), 'a': a, 'b': b, 'via': [why], 'res': None}
         try:
             res = dupdetect.compare_records(detail(a), detail(b))
         except Exception as exc:
             # A bin that cannot be read is not evidence of anything, and
             # swallowing it silently hid real failures behind "no duplicates".
-            unreadable.append({'pair': pk,
+            unreadable.append({'pair': (ka, kb),
                                'names': [a.get('sample_name', ''), b.get('sample_name', '')],
                                'error': f'{type(exc).__name__}: {exc}'})
             return None
-        if res.is_duplicate:
-            seen.add(pk)
-            pairs.append(pk)
-            return res
-        rejected.append({
-            'pair': pk, 'via': why,
-            'names': [a.get('sample_name', ''), b.get('sample_name', '')],
-            'matched': res.matched_fields, 'reason': res.reason,
-            'differing': ({'analysis': res.contradiction[0], 'step': res.contradiction[1],
-                           'field': res.contradiction[2], 'a': res.contradiction[3],
-                           'b': res.contradiction[4]} if res.contradiction else None),
-        })
-        return None
+        info['res'] = res
+        if not res.is_duplicate:
+            rejected.append({
+                'pair': (ka, kb), 'via': why,
+                'names': [a.get('sample_name', ''), b.get('sample_name', '')],
+                'matched': res.matched_fields, 'reason': res.reason,
+                'differing': ({'analysis': res.contradiction[0], 'step': res.contradiction[1],
+                               'field': res.contradiction[2], 'a': res.contradiction[3],
+                               'b': res.contradiction[4]} if res.contradiction else None),
+            })
+        return res
 
     for a, b in dupdetect.index_prefilter(index):
         _consider(a, b, 'measurements')
-
     # One name extending the other — the same cell recorded twice with a
     # qualifier appended. Neither of the other two prefilters can see it.
     for a, b in dupdetect.name_extension_prefilter(index):
-        res = _consider(a, b, 'name extension')
-        if res:
-            ext_pairs.add((_key(a), _key(b)))
+        _consider(a, b, 'name extension')
+    # A run of each analysed from the same files, by content or by name.
+    for a, b, how in dupdetect.signature_prefilter(index):
+        _consider(a, b, how)
+    # Names a character or two apart: a re-upload under a name typed again.
+    for a, b in dupdetect.name_distance_prefilter(index):
+        _consider(a, b, 'name distance')
 
-    name_pairs = []
+    name_pairs: Dict[frozenset, Tuple[str, str]] = {}
     for a, b in dupdetect.name_prefilter(index):
-        pk = (_key(a), _key(b))
-        if pk in seen:
+        ka, kb = _key(a), _key(b)
+        fk = frozenset((ka, kb))
+        if fk in marked:
+            skipped.add(fk)
             continue
-        try:
-            agreed, differed = dupdetect.field_agreement(detail(a), detail(b))
-        except Exception:
-            agreed, differed = 0, []
-        name_pairs.append({'pair': pk, 'agreed': agreed,
-                           'differed': [{'analysis': d[0], 'step': d[1],
-                                         'field': d[2], 'a': d[3], 'b': d[4]}
-                                        for d in differed[:6]],
-                           'differed_total': len(differed)})
-        pairs.append(pk)
+        name_pairs[fk] = (ka, kb)
 
-    groups = dupdetect.group_matches(pairs)
-    name_by_pair = {p['pair']: p for p in name_pairs}
+    dup_pairs = [info['pair'] for info in considered.values()
+                 if info['res'] is not None and info['res'].is_duplicate]
+    groups = dupdetect.group_matches(dup_pairs + list(name_pairs.values()))
+    group_of = {k: i for i, g in enumerate(groups) for k in g}
+
+    def compared(ka, kb):
+        try:
+            return dupdetect.compare_detail(detail(by_key[ka]), detail(by_key[kb]))
+        except Exception:
+            return None
 
     out = []
     for n, g in enumerate(groups, start=1):
-        names = sorted({by_key[k].get('sample_name', '') for k in g if k in by_key})
-        evidence, agreed, differed = 'measurements', None, []
-        if any(pk in ext_pairs for pk in
-               [(x, y) for x in g for y in g if x != y]):
-            evidence = 'name extension'
-        for pk, info in name_by_pair.items():
-            if pk[0] in g and pk[1] in g:
-                evidence = 'name'
-                agreed, differed = info['agreed'], info['differed']
-                break
+        # Oldest first, as they were analysed: the newest, whose values stand
+        # by default, last.
+        members = sorted((k for k in g if k in by_key),
+                         key=lambda k: (str(by_key[k].get('timestamp') or ''), k))
+        names = sorted({by_key[k].get('sample_name', '') for k in members})
+        links = [considered.get(frozenset((x, y))) for i, x in enumerate(members)
+                 for y in members[i + 1:]]
+        dup_links = [l for l in links if l and l['res'] is not None and l['res'].is_duplicate]
+        in_names = [fk for fk in name_pairs if fk <= set(members)]
+        kinds = []
+        if dup_links:
+            kinds.append('identical measurements')
+        if in_names:
+            kinds.append('name spelled two ways')
+        if any('name extension' in l['via'] for l in dup_links):
+            kinds.append('name extended')
+        if any(set(l['via']) & {'files', 'file contents'} for l in dup_links):
+            kinds.append('same files')
+        evidence = ('name' if in_names else
+                    'name extension' if any('name extension' in l['via'] for l in dup_links)
+                    else 'measurements')
+        pairs_info, agreed, differed_list = [], None, []
+        for i, x in enumerate(members):
+            for y in members[i + 1:]:
+                cmp = compared(x, y)
+                if cmp is None:
+                    continue
+                pairs_info.append(_pair_summary(x, y, cmp))
+        if pairs_info:
+            agreed = sum(p['agreed'] for p in pairs_info)
+        for fk in in_names:
+            cmp = compared(*name_pairs[fk])
+            if cmp:
+                differed_list += [{'analysis': d['analysis'], 'step': d['step'],
+                                   'field': d['field'], 'a': d['a'], 'b': d['b']}
+                                  for d in cmp['differences']]
+        rows = []
+        for k in members:
+            try:
+                rec = detail(by_key[k])
+            except Exception:
+                rec = None
+            rows.append(_member(by_key[k], rec))
+        newest = max(rows, key=lambda r: (r['timestamp'], r['key']))['key'] if rows else None
+        for r in rows:
+            r['newest'] = r['key'] == newest
         out.append({
             'group': n,
-            'keys': list(g),
+            'keys': members,
             'names': names,
             'evidence': evidence,
+            'evidence_kinds': kinds,
             'fields_agreed': agreed,
-            'fields_differed': differed,
-            'members': [{'key': k, 'sample_name': by_key[k].get('sample_name', ''),
-                         'run_date': by_key[k].get('run_date') or '',
-                         'stand': by_key[k].get('stand') or ''}
-                        for k in g if k in by_key],
+            'fields_differed': differed_list[:6],
+            'differs': any(p['differed'] for p in pairs_info),
+            'pairs': pairs_info,
+            'members': rows,
+            'marked_pairs': [sorted(fk) for fk in
+                             {frozenset(m['keys']) for m in marks} if fk <= set(members)],
         })
+
+    near = []
+    for info in considered.values():
+        ka, kb = info['pair']
+        res = info['res']
+        if res is None or res.is_duplicate:
+            continue
+        if ka in group_of and group_of.get(ka) == group_of.get(kb):
+            continue                    # compared within a group's card instead
+        try:
+            ra, rb = detail(info['a']), detail(info['b'])
+        except Exception:
+            continue
+        cmp = dupdetect.compare_detail(ra, rb)
+        files = dupdetect.compare_files(ra, rb)
+        via = info['via']
+        if not set(via) & _STRONG_VIA:
+            # Found only by a name a character or two off, or by files named
+            # alike: listed when a result agrees, or (for the names) a file.
+            if cmp['agreed'] == 0 and not ('name distance' in via and files['shared']):
+                continue
+        cls = dupdetect.near_miss_class(files, cmp, via)
+        near.append({
+            'pair': [ka, kb],
+            'names': [info['a'].get('sample_name', ''), info['b'].get('sample_name', '')],
+            'via': via, 'class': cls,
+            'headline': _headline(cls, files, cmp),
+            'agreed': cmp['agreed'], 'differed': cmp['differed'],
+            'files': {k: files[k] for k in ('a', 'b', 'shared', 'contained', 'content_same')},
+            'explained': cmp['explained'],
+            'members': [_member(info['a'], ra), _member(info['b'], rb)],
+            'reason': res.reason,
+        })
+    near.sort(key=lambda r: (_CLASS_ORDER[r['class']],
+                             -(r['agreed'] / max(1, r['agreed'] + r['differed'])),
+                             -r['agreed'], r['names']))
+
     return {'groups': out, 'scanned': len(_entries(index)),
-            'considered': len(pairs) + len(rejected),
+            'considered': len(considered) + len(set(name_pairs) - set(considered)),
             'rejected': rejected[:MAX_PREVIEW_ROWS],
-            'unreadable': unreadable[:MAX_PREVIEW_ROWS]}
+            'near_misses': near[:MAX_PREVIEW_ROWS],
+            'unreadable': unreadable[:MAX_PREVIEW_ROWS],
+            'marks': _describe_marks(marks, by_key),
+            'skipped_marked': len(skipped)}
+
+
+def compare_pair(a: str, b: str,
+                 labels: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+    """Two stored entries compared in full, for the near-miss detail: their
+    settings, input files and every result that differs."""
+    index = jsonbin.fetch_index()
+    by_key = {_key(e): e for e in _entries(index)}
+    missing = [k for k in (a, b) if k not in by_key]
+    if missing:
+        raise ValueError(f'no stored sample with key(s) {", ".join(missing)}: scan again')
+    if a == b:
+        raise ValueError('compare two different samples')
+    ra = jsonbin.fetch_detail_bin(by_key[a].get('bin_id'), hydrate=False)
+    rb = jsonbin.fetch_detail_bin(by_key[b].get('bin_id'), hydrate=False)
+    lab = {str(k): (str(v[0]), str(v[1] if len(v) > 1 else ''))
+           for k, v in (labels or {}).items() if isinstance(v, (list, tuple)) and v}
+    cmp = dupdetect.compare_detail(ra, rb, lab)
+    cmp['differences_total'] = len(cmp['differences'])
+    cmp['differences'] = cmp['differences'][:MAX_PREVIEW_ROWS]
+    files = dupdetect.compare_files(ra, rb)
+    for k in ('a_only', 'b_only', 'both'):
+        files[k] = files[k][:MAX_PREVIEW_ROWS]
+    return {'a': _member(by_key[a], ra), 'b': _member(by_key[b], rb),
+            'comparison': cmp, 'files': files}
+
+
+# ─────────────────────────────────────────────────────────────────────
+#  Pairs marked "not duplicates"
+# ─────────────────────────────────────────────────────────────────────
+#
+# Kept in the index beside the runs, {"not_duplicates": [{"keys": [a, b],
+# "marked": time, "note": text}]}, the two entry keys sorted. A scan skips a
+# marked pair. A mark goes when either entry is deleted or merged here, so a
+# merged sample is compared afresh. One whose entry went some other way (a
+# command-line tool) names an entry no longer listed: scans ignore it, and the
+# next write of the marks drops it.
+
+MARKS_KEY = 'not_duplicates'
+MAX_NOTE = 200
+
+
+def _marks(index: Dict[str, Any]) -> List[Dict[str, Any]]:
+    """The marks the index holds, well formed."""
+    out = []
+    for m in index.get(MARKS_KEY) or []:
+        if (isinstance(m, dict) and isinstance(m.get('keys'), list)
+                and len(m['keys']) == 2 and m['keys'][0] != m['keys'][1]):
+            out.append({'keys': sorted(str(k) for k in m['keys']),
+                        'marked': str(m.get('marked') or ''),
+                        'note': str(m.get('note') or '')})
+    return out
+
+
+def _live_marks(index: Dict[str, Any]) -> List[Dict[str, Any]]:
+    """Marks both of whose entries are still listed."""
+    live = {_key(e) for e in _entries(index)}
+    return [m for m in _marks(index) if set(m['keys']) <= live]
+
+
+def _drop_marks(index: Dict[str, Any], keys: Iterable[str]) -> None:
+    """Remove the marks naming any of `keys`, and any naming an entry no
+    longer listed. An index with none keeps no empty list."""
+    gone = {str(k) for k in keys}
+    kept = [m for m in _live_marks(index) if not set(m['keys']) & gone]
+    if kept:
+        index[MARKS_KEY] = kept
+    else:
+        index.pop(MARKS_KEY, None)
+
+
+def _describe_marks(marks: List[Dict[str, Any]],
+                    by_key: Dict[str, Dict[str, Any]]) -> List[Dict[str, Any]]:
+    out = [dict(m, names=[by_key[k].get('sample_name', '') if k in by_key else ''
+                          for k in m['keys']]) for m in marks]
+    out.sort(key=lambda m: m['marked'], reverse=True)
+    return out
+
+
+def _clean_mark_note(note: Any) -> str:
+    text = ''.join(c if ord(c) >= 32 else ' ' for c in str(note or ''))
+    return ' '.join(text.split())[:MAX_NOTE]
+
+
+def mark_not_duplicates(pairs: List[List[str]], note: str = '') -> Dict[str, Any]:
+    """Mark pairs of entries as different samples, so scans skip them.
+
+    For a group, every pair in it. A pair already marked keeps its mark.
+    Writes only the marks, under the index lock, to the index as it stands.
+    """
+    want = []
+    for p in pairs or []:
+        if not isinstance(p, (list, tuple)) or len(p) != 2:
+            raise ValueError('a pair is two entries')
+        a, b = str(p[0]), str(p[1])
+        if not a or not b or a == b:
+            raise ValueError('a pair is two different entries')
+        want.append(tuple(sorted((a, b))))
+    if not want:
+        raise ValueError('choose the pair to mark')
+    clean = _clean_mark_note(note)
+    with jsonbin._index_lock:
+        index = jsonbin.fetch_index()
+        live = {_key(e) for e in _entries(index)}
+        missing = sorted({k for p in want for k in p if k not in live})
+        if missing:
+            raise ValueError(f'no stored sample with key(s) {", ".join(missing)}: scan again')
+        marks = _live_marks(index)
+        have = {tuple(m['keys']) for m in marks}
+        added = 0
+        for p in want:
+            if p in have:
+                continue
+            have.add(p)
+            marks.append({'keys': list(p), 'marked': _now(), 'note': clean})
+            added += 1
+        index[MARKS_KEY] = marks
+        jsonbin._write_index(index)
+        by_key = {_key(e): e for e in _entries(index)}
+    return {'marked': added, 'marks': _describe_marks(marks, by_key)}
+
+
+def unmark_not_duplicates(keys: List[str]) -> Dict[str, Any]:
+    """Take a pair's mark away: the next scan compares it again."""
+    if not isinstance(keys, (list, tuple)) or len(keys) != 2:
+        raise ValueError('a pair is two entries')
+    p = sorted(str(k) for k in keys)
+    with jsonbin._index_lock:
+        index = jsonbin.fetch_index()
+        marks = _marks(index)
+        removed = any(m['keys'] == p for m in marks)
+        # A mark naming an entry no longer listed goes in the same write.
+        kept = [m for m in _live_marks(index) if m['keys'] != p]
+        if len(kept) != len(marks):
+            if kept:
+                index[MARKS_KEY] = kept
+            else:
+                index.pop(MARKS_KEY, None)
+            jsonbin._write_index(index)
+        by_key = {_key(e): e for e in _entries(index)}
+    return {'removed': removed, 'marks': _describe_marks(kept, by_key)}
+
+
+# ─────────────────────────────────────────────────────────────────────
+#  Merging duplicates
+# ─────────────────────────────────────────────────────────────────────
+
+_MERGE_ABOUT = (
+    'Taken before merging duplicates: the index, and every entry and record '
+    'the merges replaced, as they were. Restore lists again an entry a merge '
+    'unlisted (its bin was left in place); it does not undo a merge, which '
+    'rewrites the kept bin. To undo one, write these records and entries back.')
+
+
+def _new_name_problem(name: str, others: List[Dict[str, Any]]) -> Optional[str]:
+    """Why a name typed for a merged sample cannot be used, or None: the
+    checks a rename makes."""
+    bad = sorted({c for c in name if c in FORBIDDEN_NAME_CHARS})
+    if bad:
+        return (f'{name!r} contains {" ".join(bad)}, which Windows does not allow '
+                f'in a file name')
+    if any(ord(c) < 32 for c in name):
+        return 'a sample name cannot contain control characters'
+    if any(e.get('sample_name') == name for e in others):
+        # Sample-keyed merging identifies a sample by name: two entries under
+        # one name are merged into a single bin on the next push.
+        return (f'{name!r} is already used by another stored sample. Two entries '
+                f'under one name are merged into a single bin on the next push, '
+                f'so this would make two different cells share an identity.')
+    return None
+
+
+def _group_spec(groups: Any) -> List[Dict[str, Any]]:
+    """The groups asked for, checked for shape: each [{keys, keep_name,
+    new_name, prefer}], two entries at least, an entry in one group only."""
+    if not isinstance(groups, list) or not groups:
+        raise ValueError('choose a group to merge')
+    out = []
+    for n, g in enumerate(groups, start=1):
+        if not isinstance(g, dict):
+            raise ValueError(f'group {n} is not a group')
+        keys = list(dict.fromkeys(str(k) for k in (g.get('keys') or []) if k))
+        if len(keys) < 2:
+            raise ValueError(f'group {n}: a merge needs at least two entries')
+        name = str(g.get('keep_name') or '').strip()
+        if not name:
+            raise ValueError(f'group {n}: choose the name it keeps')
+        prefer = str(g.get('prefer') or '') or None
+        if prefer and prefer not in keys:
+            raise ValueError(f'group {n}: the entry whose values stand is not in the group')
+        out.append({'n': n, 'keys': keys, 'keep_name': name,
+                    'new_name': bool(g.get('new_name')), 'prefer': prefer})
+    return out
+
+
+def _spec_names(groups: Any) -> Set[str]:
+    """The names a merge of these groups keeps, for its locks."""
+    out = set()
+    for g in groups if isinstance(groups, list) else []:
+        if isinstance(g, dict):
+            out.add(str(g.get('keep_name') or '').strip())
+    return out
+
+
+def _spec_keys(groups: Any) -> List[str]:
+    out = []
+    for g in groups if isinstance(groups, list) else []:
+        if isinstance(g, dict):
+            out += [str(k) for k in g.get('keys') or []]
+    return out
+
+
+def _check_groups(spec: List[Dict[str, Any]], index: Dict[str, Any]) -> None:
+    """Every entry still listed, every name one the group may keep, and no two
+    groups ending under one name."""
+    entries = _entries(index)
+    by_key = {_key(e): e for e in entries}
+    seen: Dict[str, int] = {}
+    for g in spec:
+        missing = [k for k in g['keys'] if k not in by_key]
+        if missing:
+            raise ValueError(f"group {g['n']}: no stored sample with key(s) "
+                             f"{', '.join(missing)}: scan again")
+        for k in g['keys']:
+            if k in seen:
+                raise ValueError(f"{by_key[k].get('sample_name', k)!r} is in two of the groups: "
+                                 f"an entry merges into one sample only")
+            seen[k] = g['n']
+        if g['prefer'] and any(_is_durability(by_key[k]) for k in g['keys']):
+            raise ValueError(
+                f"group {g['n']}: an FC Durability run replaces every measurement an earlier "
+                f"run filed, not only the units both hold, so the newest run's measurements "
+                f"stand whole; values from another run cannot be chosen for it")
+        names = {by_key[k].get('sample_name', '') for k in g['keys']}
+        if g['keep_name'] in names:
+            g['new_name'] = False
+        elif not g['new_name']:
+            raise ValueError(
+                f"group {g['n']}: {g['keep_name']!r} is not one of this group's names "
+                f"({', '.join(sorted(names))}). A new name has to be asked for as one.")
+        else:
+            others = [e for e in entries if _key(e) not in set(g['keys'])]
+            problem = _new_name_problem(g['keep_name'], others)
+            if problem:
+                raise ValueError(f"group {g['n']}: {problem}")
+    counts = Counter(g['keep_name'] for g in spec)
+    twice = sorted(n for n, c in counts.items() if c > 1)
+    if twice:
+        raise ValueError(f'{twice[0]!r} is the name of more than one group. Each group is '
+                         f'its own sample, and two under one name would be merged into '
+                         f'one on the next push.')
+
+
+def _plan_group(g: Dict[str, Any], by_key: Dict[str, Dict[str, Any]],
+                records: Dict[str, Dict[str, Any]]) -> Dict[str, Any]:
+    """One group merged in memory: what would be written, and what it says.
+
+    Members merge oldest first, so the newest's units stand where two hold
+    one (merge_detail_record replaces what the incoming record covers) --
+    unless `prefer` names a member, which then merges last. The kept bin is
+    the one whose record merges last. The run date follows the kept name, as
+    a rename's does.
+    """
+    members = [by_key[k] for k in g['keys']]
+    # Oldest first; two analysed in the same second, by key, as the page
+    # orders them.
+    ordered = sorted(members, key=lambda e: (str(e.get('timestamp') or ''), _key(e)))
+    order = ordered
+    if g.get('prefer'):
+        order = [m for m in ordered if _key(m) != g['prefer']] + [by_key[g['prefer']]]
+    # The bin kept is the one whose record merges last: all it holds stands,
+    # so rewriting it loses nothing of its own, and whatever the merge
+    # displaces stays in the bins left in place.
+    survivor = order[-1].get('bin_id')
+
+    merged_detail, merged_entry = None, None
+    superseded_data: List[str] = []
+    for m in order:
+        record = records[_key(m)]
+        if m.get('bin_id') != survivor:
+            superseded_data += [r['bin'] for r in _blocks_of(record) if r.get('bin')]
+        merged_detail = merge_detail_record(merged_detail, record)
+        merged_entry = merge_index_entry(merged_entry, m)
+    keep = g['keep_name']
+    merged_detail['sample_name'] = keep
+    merged_entry['sample_name'] = keep
+    merged_entry['bin_id'] = survivor
+    run_date = parse_run_date(keep)
+    if run_date:
+        merged_entry['run_date'] = run_date
+    else:
+        merged_entry.pop('run_date', None)
+    keep_filed_units(merged_entry, merged_detail)
+    # One sample's dismissals of false OCV deaths, from every record merged,
+    # judged against the newest analysis's table, and the entry's deaths read
+    # off the merged record.
+    deaths.judge_merged(merged_detail, merged_entry, survivor)
+
+    values_from = _key(order[-1])
+    replaced: Set[Tuple[str, str]] = set()
+    agreeing: Set[Tuple[str, str]] = set()
+    changed: List[Dict[str, Any]] = []
+    for m in members:
+        if _key(m) == values_from:
+            continue
+        cmp = dupdetect.compare_detail(records[_key(m)], records[values_from])
+        diff_units = {(d['analysis'], d['step']) for d in cmp['differences']}
+        replaced |= diff_units
+        for i in cmp['inputs']:
+            if i.get('same') is False and i not in changed:
+                changed.append(i)
+        units_a = {(str(u.get('Analysis', '')), str(u.get('step', '')))
+                   for u in m.get('Data') or []}
+        units_b = {(str(u.get('Analysis', '')), str(u.get('step', '')))
+                   for u in by_key[values_from].get('Data') or []}
+        agreeing |= (units_a & units_b) - diff_units
+    agreeing -= replaced
+
+    had_date = any(m.get('run_date') for m in members)
+    # What the members' records file, under the current rules, against what
+    # the merged record files: an electrolyzer unit stored under earlier rules
+    # is re-filed by the merge, not dropped (normalise_electrolyzer).
+    before = set()
+    for m in members:
+        before |= touched_units(normalise_electrolyzer(records[_key(m)]))
+    after = touched_units(merged_detail)
+    return {
+        'n': g['n'], 'keys': list(g['keys']),
+        'names': sorted({m.get('sample_name', '') for m in members}),
+        'keep_name': keep, 'new_name': bool(g.get('new_name')),
+        'prefer': g.get('prefer'), 'values_from': values_from,
+        'survivor_bin': survivor,
+        'superseded_bins': [m.get('bin_id') for m in ordered if m.get('bin_id') != survivor],
+        # Their plot-data bins (FC Durability's measurements), left in place
+        # with them.
+        'superseded_plot_data_bins': superseded_data,
+        'units_after': len(merged_entry.get('Data') or []),
+        # Units a member held that the merged sample does not: displaced by
+        # the record merged after it -- an FC Durability account's
+        # measurements, all of them. They stay in the bins left in place.
+        'units_dropped': sorted([list(u) for u in before - after]),
+        'jobs_after': len(merged_detail.get('jobs') or []),
+        'stand_after': merged_entry.get('stand') or '',
+        'run_date_after': merged_entry.get('run_date') or '',
+        'run_date_lost': had_date and not run_date,
+        'entries_removed': len(members) - 1,
+        'values': {'from': values_from,
+                   'units_replaced': sorted([list(u) for u in replaced]),
+                   'units_agreeing': len(agreeing),
+                   'inputs_changed': changed},
+        '_detail': merged_detail, '_entry': merged_entry,
+    }
+
+
+def _public(plan: Dict[str, Any]) -> Dict[str, Any]:
+    return {k: v for k, v in plan.items() if not k.startswith('_')}
+
+
+def _write_plan(plan: Dict[str, Any]) -> None:
+    """Write one planned merge: the kept bin, then the index once, with the
+    marks that named any member dropped."""
+    jsonbin.update_detail_bin(plan['survivor_bin'], plan['_detail'])
+    drop = set(plan['keys'])
+    merged_entry = plan['_entry']
+    try:
+        _patch_index(lambda runs: [e for e in runs if _key(e) not in drop] + [merged_entry],
+                     drop_marks_for=drop)
+    except Exception as exc:
+        raise RuntimeError(
+            f"the merged record was written to bin {plan['survivor_bin']}, but the index "
+            f"could not be ({type(exc).__name__}: {exc}); its entries are listed as "
+            f"before") from exc
+    # Superseded bins are left in place rather than deleted: an orphan bin is
+    # an accepted state, and destroying data during a merge would make a
+    # reversible operation irreversible.
+
+
+def _token_view(record: Dict[str, Any]) -> Dict[str, Any]:
+    """A record as the merge token sees it: its plot data decoded. A read that
+    gathers plot data from characterization bins encodes it afresh, and the
+    compressed form carries the time it was made, so the encoded form of an
+    unchanged record differs from one second to the next."""
+    view = {k: v for k, v in record.items() if k != 'sidecars'}
+    view['sidecars'] = decode_sidecars(record) if record.get('sidecars') else {}
+    return view
+
+
+def _merge_token(spec: List[Dict[str, Any]], by_key: Dict[str, Dict[str, Any]],
+                 records: Dict[str, Dict[str, Any]]) -> str:
+    """A fingerprint of exactly what the merges would replace and how: the
+    groups asked for, and each member's entry and record as read. Apply goes
+    ahead only if it reads the same again."""
+    items = [[[g['keys'], g['keep_name'], g['new_name'], g['prefer']] for g in spec],
+             sorted([k, by_key[k], _token_view(records[k])] for g in spec for k in g['keys'])]
+    return hashlib.sha256(json.dumps(items, sort_keys=True, ensure_ascii=False)
+                          .encode()).hexdigest()
+
+
+@_locked_when_applied(lambda index, a: _names_for(index, _spec_keys(a['groups']))
+                      | _spec_names(a['groups']))
+def merge_groups(groups: List[Dict[str, Any]], prepare: bool = False,
+                 apply: bool = False, token: str = '') -> Dict[str, Any]:
+    """Merge several groups, each into one sample under its own name.
+
+    Three calls, as the electrolyzer rebuild's:
+
+      preview        each group merged in memory: the name it keeps, whose
+                     values stand, the bin that keeps them and the bins left
+                     in place, what the sample holds after. Writes nothing.
+      prepare=True   the same, plus a backup of the index and of every member's
+                     entry and record, and a `token` for exactly that state.
+                     Still writes nothing.
+      apply=True     with that prepare's groups and token: holds every
+                     member's lock and every kept name's, reads them again,
+                     and goes ahead only if they are still what the backup
+                     holds. Then merges the groups one after another; if one
+                     fails, the ones before it stay merged and the rest are
+                     not touched, and the result says which.
+
+    A group keeps one of its members' names, or a new one asked for as such
+    (`new_name`), checked as a rename checks it; no two groups may keep one
+    name, and an entry is in one group only. `prefer` names the member whose
+    values stand where two hold a unit, and whose bin is kept; by default the
+    newest's. Not for an FC Durability account, whose newest run stands whole.
+    """
+    spec = _group_spec(groups)
+    index = jsonbin.fetch_index()
+    _check_groups(spec, index)
+    by_key = {_key(e): e for e in _entries(index)}
+    keys = [k for g in spec for k in g['keys']]
+
+    if apply and not token:
+        raise ValueError('review the merges first: their backup has to be taken '
+                         'before anything is written')
+    records: Dict[str, Dict[str, Any]] = {}
+    for k in keys:
+        try:
+            records[k] = jsonbin.fetch_detail_bin(by_key[k].get('bin_id'))
+        except Exception as exc:
+            raise RuntimeError(
+                f"could not read {by_key[k].get('sample_name', k)!r} "
+                f"({type(exc).__name__}: {exc}); nothing was changed") from exc
+    now_token = _merge_token(spec, by_key, records)
+
+    if apply:
+        if now_token != token:
+            raise ValueError('The store changed after the backup was taken, so nothing '
+                             'was written. Scan again.')
+        merged, failed = [], None
+        for g in spec:
+            try:
+                plan = _plan_group(g, by_key, records)
+                _write_plan(plan)
+            except Exception as exc:
+                failed = {'n': g['n'], 'keep_name': g['keep_name'],
+                          'error': f'{type(exc).__name__}: {exc}'[:400]}
+                break
+            merged.append({'n': g['n'], 'keep_name': g['keep_name'],
+                           'survivor_bin': plan['survivor_bin']})
+        done = {m['n'] for m in merged}
+        return {'applied': bool(merged), 'merged': merged, 'failed': failed,
+                'untouched': [g['n'] for g in spec
+                              if g['n'] not in done and (not failed or g['n'] != failed['n'])]}
+
+    plans = [_plan_group(g, by_key, records) for g in spec]
+    out = {'groups': [_public(p) for p in plans],
+           'entries_before': len(keys), 'entries_after': len(spec), 'applied': False}
+    if prepare:
+        out['token'] = now_token
+        out['backup'] = {
+            'kind': 'analysis-portal-backup', 'version': 1, 'written': _now(),
+            'about': _MERGE_ABOUT, 'index': index,
+            'removed': [by_key[k] for k in keys],
+            'purged': [{'bin_id': by_key[k].get('bin_id'), 'record': records[k]}
+                       for k in keys],
+        }
+    return out
 
 
 @_locked_when_applied(lambda index, a: _names_for(index, a['keys'])
@@ -301,9 +952,9 @@ def merge_duplicate_group(keys: List[str], keep_name: str,
                           apply: bool = False) -> Dict[str, Any]:
     """Merge one group into a single entry under ``keep_name``.
 
-    One group per call. Each group is a different physical sample and takes its
-    own name decision; applying one name across groups would give distinct
-    cells the same identity and sample-keyed merging would then collapse them.
+    One group per call, under one of its own names. The page merges through
+    merge_groups, which reviews several at once and can give a new name; this
+    stays for the scripts that call it.
     """
     index = jsonbin.fetch_index()
     by_key = {_key(e): e for e in _entries(index)}
@@ -318,50 +969,25 @@ def merge_duplicate_group(keys: List[str], keep_name: str,
             'Renaming to something new is almost always a mistyped command; '
             'rename deliberately afterwards instead.')
 
-    ordered = sorted(members, key=lambda e: str(e.get('timestamp') or ''))
-    survivor = ordered[-1].get('bin_id')
-
-    merged_detail, merged_entry = None, None
-    superseded_data: List[str] = []
-    for m in ordered:
-        record = jsonbin.fetch_detail_bin(m.get('bin_id'))
-        if m.get('bin_id') != survivor:
-            superseded_data += [r['bin'] for r in _blocks_of(record) if r.get('bin')]
-        merged_detail = merge_detail_record(merged_detail, record)
-        merged_entry = merge_index_entry(merged_entry, m)
-    merged_detail['sample_name'] = keep_name
-    merged_entry['sample_name'] = keep_name
-    merged_entry['bin_id'] = survivor
-    keep_filed_units(merged_entry, merged_detail)
-    # One sample's dismissals of false OCV deaths, from every record merged,
-    # judged against the newest analysis's table, and the entry's deaths read
-    # off the merged record.
-    deaths.judge_merged(merged_detail, merged_entry, survivor)
-
-    superseded = [m.get('bin_id') for m in ordered if m.get('bin_id') != survivor]
+    g = {'n': 1, 'keys': [_key(m) for m in members], 'keep_name': keep_name,
+         'new_name': False, 'prefer': None}
+    records = {_key(m): jsonbin.fetch_detail_bin(m.get('bin_id')) for m in members}
+    plan = _plan_group(g, by_key, records)
     preview = {
         'keep_name': keep_name,
-        'survivor_bin': survivor,
-        'superseded_bins': superseded,
-        # Their plot-data bins (FC Durability's measurements), left in place
-        # with them.
-        'superseded_plot_data_bins': superseded_data,
-        'units_after': len(merged_entry.get('Data') or []),
-        'entries_removed': len(members) - 1,
+        'survivor_bin': plan['survivor_bin'],
+        'superseded_bins': plan['superseded_bins'],
+        'superseded_plot_data_bins': plan['superseded_plot_data_bins'],
+        'units_after': plan['units_after'],
+        'entries_removed': plan['entries_removed'],
         'applied': False,
     }
     if not apply:
         return preview
 
     preview['backup'] = _snapshot([_key(m) for m in members])
-    jsonbin.update_detail_bin(survivor, merged_detail)
-    drop = {_key(m) for m in members}
-    _patch_index(lambda runs: [e for e in runs if _key(e) not in drop]
-                 + [merged_entry])
+    _write_plan(plan)
     preview['applied'] = True
-    # Superseded bins are left in place rather than deleted: an orphan bin is
-    # an accepted state, and destroying data during a merge would make a
-    # reversible operation irreversible.
     return preview
 
 
@@ -649,7 +1275,8 @@ def delete_samples(keys: List[str], purge: bool = False,
                                f'Try again, or remove them without purging.')
 
     drop = set(keys)
-    _patch_index(lambda runs: [e for e in runs if _key(e) not in drop])
+    _patch_index(lambda runs: [e for e in runs if _key(e) not in drop],
+                 drop_marks_for=drop)
 
     deleted, failed = 0, []
     if purge:

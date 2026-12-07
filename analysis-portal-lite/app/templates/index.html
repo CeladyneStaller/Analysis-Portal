@@ -776,6 +776,159 @@
 
   .adm-list { width: 100%; min-height: 120px; }
 
+  /* The modal's buttons: .btn has no style of its own elsewhere in the sheet,
+     so in here it gets one, and the go/danger/warn states keep theirs over it. */
+  .adm-modal .btn { background: var(--surface-raised); border: 1px solid var(--border);
+    color: var(--text); border-radius: var(--radius); padding: 7px 14px; font-size: 13px;
+    font-family: var(--font); cursor: pointer; }
+  .adm-modal .btn:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
+  .adm-modal .btn-sm { padding: 4px 10px; font-size: 11.5px; }
+  .adm-modal .btn-go { background: var(--green-bg); color: var(--green); border-color: var(--green); }
+  .adm-modal .btn-go:hover:not(:disabled) { color: var(--green); border-color: var(--green); }
+  .adm-modal .btn-danger { color: var(--red); border-color: var(--red); }
+  .adm-modal .btn-danger:hover:not(:disabled) { color: var(--red); border-color: var(--red); }
+  .adm-modal .btn-warn { color: var(--amber); border-color: var(--amber); }
+  .adm-modal .btn-warn:hover:not(:disabled) { color: var(--amber); border-color: var(--amber); }
+  .adm-modal .btn-accent { background: var(--accent-glow); color: var(--accent);
+    border-color: var(--accent); }
+  .adm-modal .btn[hidden] { display: none; }
+
+  /* ── Admin › Duplicates ─────────────────────────────────────── */
+  #admDupScanRow { align-items: center; }
+  .adm-seg { display: inline-flex; border: 1px solid var(--border); border-radius: var(--radius);
+    overflow: hidden; margin-bottom: 14px; }
+  .adm-seg button { background: none; border: none; border-right: 1px solid var(--border);
+    color: var(--text-dim); padding: 6px 14px; font-size: 12.5px; font-family: var(--font);
+    display: inline-flex; gap: 7px; align-items: center; cursor: pointer; }
+  .adm-seg button:last-child { border-right: none; }
+  .adm-seg button.on { background: var(--accent-glow); color: var(--accent); }
+  .adm-seg .n { font-family: var(--mono); font-size: 11px; }
+  .adm-grp { border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden;
+    margin-bottom: 14px; }
+  .adm-grp.on { border-color: #2f6f9f;
+    border-color: color-mix(in srgb, var(--accent) 55%, var(--border)); }
+  .adm-grp-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 9px 12px;
+    background: var(--bg); border-bottom: 1px solid var(--border); }
+  .adm-grp-head .tick { display: flex; align-items: center; gap: 8px; font-size: 13px;
+    font-weight: 500; cursor: pointer; }
+  .adm-grp-head .tick.off { color: var(--text-dim); cursor: default; }
+  .adm-grp-stat { font-size: 12px; color: var(--text-dim); }
+  .adm-grp input[type=checkbox], .adm-grp input[type=radio], .adm-panel input[type=radio] {
+    accent-color: var(--accent); margin: 0; }
+  .adm-grp input[type=checkbox] { width: 15px; height: 15px; }
+  .adm-grp-row { display: grid; grid-template-columns: 22px minmax(0, 1fr) 160px; gap: 10px;
+    align-items: center; padding: 9px 12px; border-bottom: 1px solid var(--border); }
+  .adm-grp-row.out { background: var(--bg); }
+  .adm-grp-row .nm { font-size: 13px; font-weight: 500; display: flex; align-items: center;
+    gap: 8px; flex-wrap: wrap; overflow-wrap: anywhere; }
+  .adm-grp-row.out .nm { color: var(--text-dim); }
+  .adm-grp-row .meta { font-size: 11.5px; color: var(--text-dim); margin-top: 2px; }
+  .adm-grp-nn { padding-top: 8px; padding-bottom: 8px; }
+  .adm-grp-nn input[type=text] { width: 100%; max-width: 380px; box-sizing: border-box;
+    font-size: 12.5px; padding: 6px 10px; }
+  .adm-grp-pick { display: flex; align-items: center; gap: 7px; font-size: 12px;
+    color: var(--text-dim); cursor: pointer; }
+  .adm-grp-pick.on { color: var(--accent); }
+  .adm-grp-vals { display: flex; align-items: center; gap: 16px; flex-wrap: wrap;
+    padding: 9px 12px 9px 44px; border-bottom: 1px solid var(--border); font-size: 12px; }
+  .adm-grp-vals label { display: flex; align-items: center; gap: 6px; cursor: pointer; }
+  .adm-grp-out { padding: 10px 12px; background: var(--accent-glow); font-size: 12.5px;
+    line-height: 1.55; }
+  .adm-grp-out b { font-weight: 600; color: var(--accent); }
+  .adm-grp-out.warn { background: var(--amber-bg); color: var(--amber); }
+  .adm-tag { border-radius: 99px; padding: 1px 8px; font-size: 10px; font-family: var(--mono);
+    font-weight: 400; background: var(--surface-raised); color: var(--text-dim); }
+  .adm-hint { display: inline-flex; align-items: center; gap: 4px; font-size: 11px;
+    font-weight: 400; color: var(--amber); }
+  .adm-panel { border: 1px solid var(--accent); border-radius: var(--radius); padding: 12px;
+    display: flex; flex-direction: column; gap: 11px; }
+  .adm-panel .ttl { font-size: 13px; font-weight: 600; }
+  .adm-panel fieldset { border: none; margin: 0; padding: 0; display: flex;
+    flex-direction: column; gap: 6px; }
+  .adm-panel legend { padding: 0; margin-bottom: 6px; font-size: 11px; color: var(--text-dim); }
+  .adm-panel fieldset label { display: flex; align-items: center; gap: 7px; font-size: 12.5px;
+    cursor: pointer; flex-wrap: wrap; }
+  .adm-panel input[type=text] { font-size: 12.5px; padding: 5px 9px; }
+  .adm-panel fieldset input[type=text] { width: 260px; }
+  .adm-mark { margin: 10px 12px; max-width: 620px; }
+  .adm-mark-text { font-size: 12.5px; line-height: 1.5; }
+  .adm-mark-why { display: block; font-size: 11px; color: var(--text-dim); margin-bottom: 5px; }
+  .adm-mark input[type=text] { width: 100%; box-sizing: border-box; }
+  .adm-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .adm-link { font-size: 12px; color: var(--accent); }
+  .adm-nm { display: grid; grid-template-columns: 268px minmax(0, 1fr); gap: 16px;
+    align-items: start; }
+  .adm-nm-list { border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
+  .adm-nm-list .adm-prevhead { border-bottom: 1px solid var(--border); }
+  .adm-nm-sect { padding: 9px 10px 5px; font-size: 10.5px; letter-spacing: .05em;
+    text-transform: uppercase; color: var(--text-dim); }
+  .adm-nm-item { display: flex; flex-direction: column; gap: 3px; width: 100%; text-align: left;
+    background: none; border: none; border-left: 3px solid transparent;
+    border-bottom: 1px solid var(--border); color: var(--text); font-family: var(--font);
+    padding: 9px 10px 9px 9px; cursor: pointer; }
+  .adm-nm-item:hover { background: var(--accent-glow); }
+  .adm-nm-item.on { border-left-color: var(--accent); background: var(--accent-glow); }
+  .adm-nm-item .nm { font-size: 12.5px; font-weight: 500; overflow-wrap: anywhere; }
+  .adm-nm-item .hl { font-size: 11.5px; color: var(--text-dim); }
+  .adm-nm-item .hl.warn { color: var(--amber); }
+  .adm-nm-item .ct { font-size: 11px; font-family: var(--mono); color: var(--text-dim); }
+  .adm-nm-more { display: flex; align-items: center; gap: 8px; padding: 4px 10px 11px; }
+  .adm-nm-more .adm-note { flex: 1; }
+  .adm-nm-bad { padding: 6px 10px; font-size: 11.5px; color: var(--red);
+    border-bottom: 1px solid var(--border); overflow-wrap: anywhere; }
+  .adm-nm-detail { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+  .adm-nm-detail .adm-secthead { margin-bottom: 6px; }
+  .adm-nm-ab { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .adm-nm-card { border: 1px solid var(--border); border-radius: var(--radius); padding: 9px 11px;
+    display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+  .adm-nm-card .k { font-size: 10.5px; font-family: var(--mono); color: var(--text-dim); }
+  .adm-nm-card .nm { font-size: 13px; font-weight: 500; display: flex; gap: 8px; align-items: center;
+    flex-wrap: wrap; overflow-wrap: anywhere; }
+  .adm-nm-card .sub { font-size: 11.5px; color: var(--text-dim); }
+  .adm-verdict { border: 1px solid #2f6f9f;
+    border-color: color-mix(in srgb, var(--accent) 55%, var(--border)); background: var(--accent-glow);
+    border-radius: var(--radius); padding: 10px 12px; font-size: 12.5px; line-height: 1.55; }
+  .adm-verdict b { font-weight: 600; }
+  .adm-cmp { width: 100%; border-collapse: collapse; border: 1px solid var(--border);
+    font-size: 12.5px; }
+  .adm-cmp th { text-align: left; font-size: 10.5px; font-weight: 500; color: var(--text-dim);
+    padding: 6px 10px; border-bottom: 1px solid var(--border); }
+  .adm-cmp td { padding: 6px 10px; border-bottom: 1px solid var(--border); }
+  .adm-cmp tr:last-child td { border-bottom: none; }
+  .adm-cmp .r { text-align: right; }
+  .adm-cmp .num { font-family: var(--mono); font-size: 11.5px; }
+  .adm-cmp .chg { color: var(--amber); }
+  .adm-cmp.sub { border-top: none; background: var(--bg); font-size: 12px; }
+  .adm-cmp.sub tbody { font-size: 11.5px; }
+  .adm-cmp.sub td:first-child, .adm-cmp.sub th:first-child { padding-left: 22px; }
+  .adm-nm-rest { font-family: var(--font); font-size: 12px; color: var(--text-dim); }
+  .adm-files { display: flex; align-items: center; gap: 10px; border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 8px 10px; font-size: 12.5px; flex-wrap: wrap; }
+  .adm-nm-files { display: flex; gap: 18px; flex-wrap: wrap; border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 10px 12px; max-height: 220px; overflow: auto; }
+  .adm-marks-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px;
+    align-items: center; padding: 10px 12px; border-bottom: 1px solid var(--border); }
+  .adm-marks-row:last-child { border-bottom: none; }
+  .adm-marks-row .nm { display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+    font-size: 13px; font-weight: 500; overflow-wrap: anywhere; }
+  .adm-marks-row .sub { font-size: 11.5px; color: var(--text-dim); margin-top: 3px; }
+  .adm-marks-row .sub .note { color: var(--text); }
+  .adm-rev-head { display: flex; align-items: baseline; gap: 12px; margin-bottom: 14px; }
+  .adm-rev-head h2 { margin: 0; font-size: 15px; font-weight: 600; }
+  .adm-rev { border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden;
+    margin-bottom: 14px; }
+  .adm-rev-top { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 10px 12px;
+    background: var(--bg); border-bottom: 1px solid var(--border); font-size: 13px; }
+  .adm-rev-name { font-weight: 600; color: var(--accent); }
+  .adm-rev-n { display: inline-flex; align-items: center; justify-content: center; width: 20px;
+    height: 20px; border-radius: 99px; background: var(--surface-raised); font-family: var(--mono);
+    font-size: 11px; color: var(--text-dim); }
+  .adm-rev-grid { display: grid; grid-template-columns: 112px minmax(0, 1fr); gap: 7px 14px;
+    padding: 11px 12px; font-size: 12.5px; line-height: 1.5; }
+  .adm-rev-grid .k { color: var(--text-dim); }
+  .adm-rev-note { border: 1px solid var(--border); background: var(--bg); border-radius: var(--radius);
+    padding: 10px 12px; font-size: 12.5px; line-height: 1.55; color: var(--text-dim); }
+
   /* ── Admin › Deaths: dismissing a false OCV death ─────────── */
   .adm-dd { display: grid; grid-template-columns: 232px minmax(0, 1fr); gap: 16px;
     align-items: start; }
@@ -4547,6 +4700,9 @@ function vfRenderControls(rows) {
 function applyViewFilters() {
   // Client-side filtering over the already-fetched index — no round trip.
   const sample = document.getElementById('vf-sample').value.trim().toLowerCase();
+  // '|' separates names to match any of (no sample name can hold one): the
+  // admin's near misses open both samples of a pair this way.
+  const samples = sample.split('|').map(x => x.trim()).filter(Boolean);
   const script = document.getElementById('vf-script').value;
   // Several analyses may be selected; a row qualifies if it holds any of them.
   const stand = document.getElementById('vf-stand').value;
@@ -4555,7 +4711,8 @@ function applyViewFilters() {
   const fam = vfFamily();
 
   const passes = r => {
-    if (sample && !String(r.sample_name || '').toLowerCase().includes(sample)) return false;
+    if (samples.length
+        && !samples.some(q => String(r.sample_name || '').toLowerCase().includes(q))) return false;
     if (script && r.script !== script) return false;
     if (stand && !standMatches(r.stand, stand)) return false;
     // timestamps are ISO Z, so a plain string prefix compare works by date
@@ -14291,11 +14448,14 @@ function admPane(i, btn) {
   ADM_STATE = { pane: i };
   const apply = document.getElementById('admApply');
   apply.className = 'btn ' + (i === 3 ? 'btn-danger' : 'btn-go');
-  apply.textContent = ['Merge group', 'Rename', 'Set stand', 'Unlist', 'Rebuild',
+  apply.textContent = ['Review merges…', 'Rename', 'Set stand', 'Unlist', 'Rebuild',
                        'Dismiss death'][i];
   apply.disabled = true;
+  // Duplicates' review has Back where the other panes have Close.
+  document.getElementById('admBack').hidden = true;
+  document.getElementById('admCloseBtn').hidden = false;
   document.getElementById('admFoot').textContent = [
-    'Merging is one group at a time.',
+    'Nothing is written until you review the merges.',
     'Writes the index and the detail record together.',
     'Writes the index and the detail record together.',
     'Restore and remove are applied separately.',
@@ -14438,130 +14598,1150 @@ function admPickToggle(hostId, key) {
 const admPicked = hostId => [...(ADM_PICKS[hostId] || [])];
 
 // ── duplicates ──────────────────────────────────────────────────
+//
+// One scan, three views. Duplicates: the groups found, each ticked on its own
+// and merged under the name chosen for it — one of its members', or a new one
+// asked for as such. Nothing is preselected: recency is no evidence that a
+// name is right. Near misses: pairs compared and not matched, each compared in
+// full, then merged as one sample or marked as two. Not duplicates: the pairs
+// marked, which scans skip.
+//
+// Ticked groups are reviewed before anything is written: the server merges
+// them in memory and takes their backup (admin.merge_groups, prepare), and
+// Merge writes them one after another, only if the store is still what the
+// backup holds.
+const ADM_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug',
+                    'Sep', 'Oct', 'Nov', 'Dec'];
+// '2026-11-18' -> '18 Nov 2026'
+function admDay(iso) {
+  const m = String(iso || '').match(/^(\d{4})-(\d{2})-(\d{2})/);
+  return m ? `${Number(m[3])} ${ADM_MONTHS[Number(m[2]) - 1]} ${m[1]}` : '';
+}
+// '2026-11-19T14:02:00Z' -> '19 Nov 14:02', as stored (UTC)
+function admWhen(ts) {
+  const m = String(ts || '').match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}:\d{2})/);
+  return m ? `${Number(m[3])} ${ADM_MONTHS[Number(m[2]) - 1]} ${m[4]}` : '';
+}
+// A setting or result as read: 0.4 -> '0.40', 25 -> '25.0', 30.71 -> '30.71'
+function admNum(v) {
+  if (Array.isArray(v)) return v.map(admNum).join(' / ');
+  if (typeof v !== 'number' || !isFinite(v)) return v == null ? '—' : String(v);
+  if (Number.isInteger(v) && Math.abs(v) < 1e4) return v.toFixed(1);
+  const s = String(Number(v.toPrecision(5)));
+  return /\.\d$/.test(s) ? s + '0' : s;
+}
+const admRatio = r => '×' + Number(r).toFixed(3);
+// The run date a name gives its sample (record.parse_run_date), or ''.
+function admRunDate(name) {
+  const m = String(name || '').match(/^(\d{2})(\d{2})(\d{2})(?=[_\-]|$)/);
+  if (!m) return '';
+  const y = 2000 + Number(m[1]), mo = Number(m[2]), d = Number(m[3]);
+  const t = new Date(Date.UTC(y, mo - 1, d));
+  return (t.getUTCFullYear() === y && t.getUTCMonth() === mo - 1 && t.getUTCDate() === d)
+    ? `${y}-${m[2]}-${m[3]}` : '';
+}
+const ADM_ANALYSES = { polcurve: 'Polarization curve', eis: 'EIS',
+                       crossover: 'H₂ crossover', ecsa: 'ECSA' };
+const admAnalysis = a => ADM_ANALYSES[a] || a;
+// How a setting reads inside a sentence.
+const ADM_SHORT = { loading: 'Pt loading', geo_area: 'geometric area',
+                    membrane_thickness: 'membrane thickness' };
+const admInputShort = i => ADM_SHORT[i.input] || i.label;
+const admInputCap = i => { const t = admInputShort(i); return t.charAt(0).toUpperCase() + t.slice(1); };
+// Analyses in the order the run detail shows them, the rest after.
+const ADM_ORDER = ['polcurve', 'eis', 'crossover', 'ecsa'];
+const admByOrder = (a, b) => ((ADM_ORDER.indexOf(a) + 1 || 99) - (ADM_ORDER.indexOf(b) + 1 || 99))
+                             || String(a).localeCompare(String(b));
+const admAnd = xs => xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`;
+const admPairKey = p => [...p].sort().join('|');
+// The newest of members: by when analysed, then by key, as the server orders
+// them (admin._plan_group), so the page and the merge agree on a tie.
+const admStamp = m => `${m.timestamp || ''}\u0000${m.key}`;
+const admNewest = ms => ms.reduce((a, b) => (admStamp(b) > admStamp(a) ? b : a));
+const admPlural = (n, one, many) => `${n} ${n === 1 ? one : (many || one + 's')}`;
+
 function admPaneDuplicates() {
+  ADM_STATE.dup = { scan: null, sub: 'dups', g: {}, added: [], addedSeq: 0,
+                    nearSel: null, nearCmp: {}, panel: null, showData: false,
+                    showFiles: false, showDiffs: false, review: null, flash: '' };
   document.getElementById('admBody').innerHTML = `
-    <p class="adm-lede">Finds entries that are the same sample stored twice —
-      identical measurements under different names, or one name spelled two
-      ways. Merging keeps the newer value per (analysis, step) and leaves the
-      superseded bin in place.</p>
-    <div class="adm-row">
-      <button class="btn" onclick="admScan()">Scan for duplicates</button>
-      <span class="adm-note" id="admScanNote">Reads every detail bin; takes a
+    <p class="adm-lede" id="admDupLede"></p>
+    <div class="adm-row" id="admDupScanRow">
+      <button class="btn" id="admScanBtn" onclick="admScan()">Scan for duplicates</button>
+      <span class="adm-note" id="admScanNote">Reads every sample's record; takes a
         few seconds.</span>
     </div>
     <div id="admDupOut"></div>`;
-}
-async function admScan() {
-  const note = document.getElementById('admScanNote');
-  note.textContent = 'Scanning…';
-  try {
-    const d = await adminPost('duplicates', {});
-    ADM_STATE.groups = d.groups || [];
-    ADM_STATE.rejected = d.rejected || [];
-    ADM_STATE.unreadable = d.unreadable || [];
-    note.textContent = `Scanned ${d.scanned} entries, compared ${d.considered || 0} pair(s).`;
-    admRenderGroups();
-  } catch (e) { note.textContent = e.message; }
-}
-// Pairs that were compared and turned down, with the reason. Without this a
-// rejection looks identical to never having been considered, which is the
-// report someone gets when they can see two obvious duplicates on screen and
-// the tool says none.
-function admNearMisses() {
-  const rej = ADM_STATE.rejected || [];
-  const bad = ADM_STATE.unreadable || [];
-  if (!rej.length && !bad.length) return '';
-  return `
-    <div class="adm-prev" style="margin-top:12px">
-      <div class="adm-prevhead">Considered and not matched
-        <span class="adm-spacer"></span>
-        <span class="adm-dim" style="text-transform:none;letter-spacing:0">
-          ${rej.length + bad.length} pair(s)</span></div>
-      <div class="adm-prevbody"><table><tbody>
-        ${rej.map(r => `<tr>
-          <td>${escapeHtml(r.names[0])}<br>${escapeHtml(r.names[1])}</td>
-          <td class="adm-mono adm-dim">via ${escapeHtml(r.via)}</td>
-          <td class="adm-mono adm-dim">${escapeHtml(r.reason)}</td>
-          <td class="adm-mono">${r.differing
-            ? `${escapeHtml(r.differing.field)}<br>`
-              + `${escapeHtml(String(r.differing.a))} vs ${escapeHtml(String(r.differing.b))}`
-            : `${r.matched} field(s) agreed`}</td></tr>`).join('')}
-        ${bad.map(r => `<tr>
-          <td>${escapeHtml(r.names[0])}<br>${escapeHtml(r.names[1])}</td>
-          <td class="adm-mono adm-dim">could not read</td>
-          <td class="adm-mono adm-dim" colspan="2">${escapeHtml(r.error)}</td></tr>`).join('')}
-      </tbody></table></div>
-    </div>
-    <p class="adm-note">A pair is only called a duplicate when every field they
-      share agrees exactly. Two runs of the same cell that were re-analysed can
-      differ below the precision the table displays, which is what the column
-      on the right shows.</p>`;
+  admDupLede();
+  admDupFoot();
 }
 
-function admRenderGroups() {
-  const gs = ADM_STATE.groups || [];
+function admDupLede() {
+  const st = ADM_STATE.dup;
+  const el = document.getElementById('admDupLede');
+  if (!el || !st) return;
+  el.textContent = {
+    dups: 'Finds entries that are the same sample stored twice. Tick each group you '
+      + 'want merged and choose the name it keeps: one of its names, or a new one. You '
+      + 'review what will be written before anything is.',
+    near: 'Pairs that looked alike but did not match exactly. Compare a pair, then '
+      + 'merge it as one sample or mark it as two different samples.',
+    marks: 'Pairs you marked as two different samples. Scans skip them, so they no '
+      + 'longer come up as duplicates or near misses.',
+  }[st.sub];
+}
+
+async function admScan() {
+  const note = document.getElementById('admScanNote');
+  const btn = document.getElementById('admScanBtn');
+  note.textContent = 'Scanning…';
+  btn.disabled = true;
+  try {
+    admDupLoad(await adminPost('duplicates', {}));
+  } catch (e) {
+    note.textContent = e.message;
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+function admDupLoad(d) {
+  const st = ADM_STATE.dup;
+  Object.assign(st, { scan: d, g: {}, added: [], nearSel: null, nearCmp: {},
+                      panel: null, review: null });
+  (d.groups || []).forEach(g => { st.g['g' + g.group] = admDupNewState(g.members); });
+  document.getElementById('admScanBtn').textContent = 'Scan again';
+  admDupScanNote();
+  admDupRender();
+}
+
+function admDupNewState(members) {
+  return { tick: false, include: new Set(members.map(m => m.key)), name: null,
+           newName: '', prefer: null, marking: false, note: '' };
+}
+
+function admDupScanNote() {
+  const d = ADM_STATE.dup.scan;
+  const el = document.getElementById('admScanNote');
+  if (!d || !el) return;
+  const bits = [`Scanned ${admPlural(d.scanned, 'entry', 'entries')}`,
+                `compared ${admPlural(d.considered || 0, 'pair')}`];
+  if (d.skipped_marked) {
+    bits.push(`${admPlural(d.skipped_marked, 'pair')} you marked not duplicates `
+              + `${d.skipped_marked === 1 ? 'was' : 'were'} skipped`);
+  }
+  if ((d.unreadable || []).length) bits.push(`${d.unreadable.length} could not be read`);
+  el.textContent = bits.join(' · ');
+}
+
+// The groups the cards show: the scan's, then the pairs added from near misses.
+function admDupGroups() {
+  const st = ADM_STATE.dup;
+  if (!st || !st.scan) return [];
+  const out = (st.scan.groups || []).map(g => ({
+    gid: 'g' + g.group, members: g.members, pairs: g.pairs || [],
+    kinds: g.evidence_kinds || [], marked: g.marked_pairs || [], added: false }));
+  st.added.forEach(a => out.push(a));
+  out.forEach((g, i) => { g.n = i + 1; });
+  return out;
+}
+
+// The near misses not added to the merges.
+function admDupNear() {
+  const st = ADM_STATE.dup;
+  if (!st || !st.scan) return [];
+  const added = new Set(st.added.map(a => a.nearKey));
+  return (st.scan.near_misses || []).filter(x => !added.has(admPairKey(x.pair)));
+}
+
+// An FC Durability account merged in replaces every measurement an earlier
+// one filed, so its newest run stands whole: no values from another.
+function admDupDurability(g) {
+  const s = ADM_STATE.dup.g[g.gid];
+  return g.members.some(m => s.include.has(m.key) && m.durability);
+}
+
+function admDupName(g) {
+  const s = ADM_STATE.dup.g[g.gid];
+  return s.name === '__new__' ? s.newName.trim() : (s.name || '');
+}
+
+// Why a typed name cannot be kept, or '': the checks a rename makes, and no
+// two groups under one name. The server checks again.
+function admNewNameProblem(name, g) {
+  if (!name) return 'Type the new name, or choose one of the group\'s.';
+  const bad = sampleNameError(name);
+  if (bad) return bad;
+  const mine = new Set(g.members.map(m => m.key));
+  if (ADM_SAMPLES.some(x => x.sample_name === name && !mine.has(x.key))) {
+    return `${name} is already used by another stored sample: two entries under one `
+      + 'name are merged into a single bin on the next push.';
+  }
+  return '';
+}
+
+// Whether a group can be ticked: {ok, msg} and, when some are left out, `left`.
+function admDupCheck(g) {
+  const st = ADM_STATE.dup;
+  const s = st.g[g.gid];
+  const inc = g.members.filter(m => s.include.has(m.key));
+  const out = g.members.filter(m => !s.include.has(m.key));
+  const left = out.length
+    ? ` ${inc.length} of ${g.members.length} entries would merge; `
+      + `${out.map(m => m.sample_name).join(', ')} ${out.length === 1 ? 'is' : 'are'} left out.`
+    : '';
+  if (inc.length < 2) return { ok: false, msg: 'Tick at least two entries to merge.' + left };
+  const marked = (g.marked || []).find(p => p.every(k => s.include.has(k)));
+  if (marked) {
+    const nm = k => (g.members.find(m => m.key === k) || {}).sample_name || k;
+    return { ok: false, msg: `${nm(marked[0])} and ${nm(marked[1])} were marked not `
+      + 'duplicates: leave one of them out.' };
+  }
+  const name = admDupName(g);
+  if (s.name === '__new__') {
+    const p = admNewNameProblem(name, g);
+    if (p) return { ok: false, msg: p };
+  } else if (!name) {
+    return { ok: false, msg: 'Choose the name this sample keeps, then tick the group.' + left };
+  } else if (!inc.some(m => m.sample_name === name)) {
+    return { ok: false, msg: 'That name belongs to an entry left out: choose another.' + left };
+  }
+  const shared = admDupGroups().find(o => o.gid !== g.gid && st.g[o.gid].tick
+                                          && o.members.some(m => s.include.has(m.key) && st.g[o.gid].include.has(m.key)));
+  if (shared) {
+    const m = shared.members.find(x => s.include.has(x.key) && st.g[shared.gid].include.has(x.key));
+    return { ok: false, msg: `${m.sample_name} is also in group ${shared.n}: an entry merges into one `
+      + 'sample only. Leave it out of one of them.' };
+  }
+  const twice = admDupGroups().find(o => o.gid !== g.gid && st.g[o.gid].tick
+                                         && admDupName(o) === name);
+  if (twice) return { ok: false, msg: `Group ${twice.n} keeps that name too: each group is its `
+    + 'own sample and needs its own name.' };
+  return { ok: true, left };
+}
+
+// The groups to merge, as merge-groups takes them.
+function admDupSpecs() {
+  const st = ADM_STATE.dup;
+  return admDupGroups().filter(g => st.g[g.gid].tick && admDupCheck(g).ok).map(g => {
+    const s = st.g[g.gid];
+    const spec = { keys: g.members.filter(m => s.include.has(m.key)).map(m => m.key),
+                   keep_name: admDupName(g) };
+    if (s.name === '__new__') spec.new_name = true;
+    if (s.prefer && s.include.has(s.prefer) && !admDupDurability(g)) spec.prefer = s.prefer;
+    return spec;
+  });
+}
+
+function admDupRender() {
+  const st = ADM_STATE.dup;
   const host = document.getElementById('admDupOut');
-  if (!gs.length) {
-    host.innerHTML = '<div class="adm-empty">No duplicates found.</div>'
-      + admNearMisses();
+  if (!st || !host) return;
+  const review = !!st.review;
+  document.getElementById('admDupLede').style.display = review ? 'none' : '';
+  document.getElementById('admDupScanRow').style.display = review ? 'none' : '';
+  admDupLede();
+  if (review) {
+    host.innerHTML = admDupReviewHtml();
+  } else if (st.scan) {
+    const nG = admDupGroups().length, nN = admDupNear().length;
+    const nM = (st.scan.marks || []).length;
+    const tab = (k, label, n) => `<button class="${st.sub === k ? 'on' : ''}"
+        onclick="admDupSub('${k}')">${label} <span class="n">${n}</span></button>`;
+    host.innerHTML = `
+      <div class="adm-seg">${tab('dups', 'Duplicates', nG)}${tab('near', 'Near misses', nN)}${
+        tab('marks', 'Not duplicates', nM)}</div>
+      ${st.sub === 'dups' ? admDupGroupsHtml() : st.sub === 'near' ? admNearHtml() : admMarksHtml()}`;
+  } else {
+    host.innerHTML = '';
+  }
+  admDupFoot();
+}
+
+function admDupSub(k) {
+  ADM_STATE.dup.sub = k;
+  ADM_STATE.dup.panel = null;
+  ADM_STATE.dup.flash = '';
+  admDupRender();
+}
+
+function admDupFoot() {
+  const st = ADM_STATE.dup;
+  if (!st || ADM_PANE !== 0) return;
+  const apply = document.getElementById('admApply');
+  const foot = document.getElementById('admFoot');
+  const back = document.getElementById('admBack');
+  const close = document.getElementById('admCloseBtn');
+  if (st.review) {
+    const n = st.review.groups.length;
+    apply.textContent = `Merge ${admPlural(n, 'group')}`;
+    apply.disabled = false;
+    foot.textContent = `${st.review.prep.entries_before} entries become ${st.review.prep.entries_after}`;
+    back.hidden = false;
+    close.hidden = true;
     return;
   }
-  host.innerHTML = `
-    <div class="adm-prev">
-      <div class="adm-prevhead">${gs.length} group(s) found
+  back.hidden = true;
+  close.hidden = false;
+  const n = admDupSpecs().length;
+  apply.textContent = n ? `Review ${admPlural(n, 'merge')}…` : 'Review merges…';
+  apply.disabled = !n;
+  foot.textContent = st.flash || (n
+    ? `${admPlural(n, 'group')} ticked · nothing is written until you review ${n === 1 ? 'it' : 'them'}`
+    : 'Nothing is written until you review the merges.');
+}
+
+// A change to one group: its tick is dropped if it no longer holds, and the
+// view drawn again.
+function admDupChanged(gid) {
+  const st = ADM_STATE.dup;
+  st.flash = '';
+  const g = admDupGroups().find(x => x.gid === gid);
+  if (g && st.g[gid].tick && !admDupCheck(g).ok) st.g[gid].tick = false;
+  // Another group's name may have stopped clashing, or started to.
+  admDupGroups().forEach(o => {
+    if (st.g[o.gid].tick && !admDupCheck(o).ok) st.g[o.gid].tick = false;
+  });
+  admDupRender();
+}
+
+function admDupTick(gid, on) {
+  const g = admDupGroups().find(x => x.gid === gid);
+  if (!g) return;
+  ADM_STATE.dup.g[gid].tick = !!on && admDupCheck(g).ok;
+  admDupChanged(gid);
+}
+function admDupInclude(gid, i) {
+  const g = admDupGroups().find(x => x.gid === gid);
+  const s = ADM_STATE.dup.g[gid];
+  const k = g.members[i].key;
+  s.include.has(k) ? s.include.delete(k) : s.include.add(k);
+  admDupChanged(gid);
+}
+function admDupPickName(gid, i) {
+  const g = admDupGroups().find(x => x.gid === gid);
+  ADM_STATE.dup.g[gid].name = g.members[i].sample_name;
+  admDupChanged(gid);
+}
+function admDupPickNew(gid) {
+  ADM_STATE.dup.g[gid].name = '__new__';
+  admDupChanged(gid);
+  const inp = document.getElementById('admNN-' + gid);
+  if (inp) inp.focus();
+}
+// Typing a new name chooses it. The card is drawn again, so the caret is put
+// back where it was.
+function admDupTypeName(gid, el) {
+  const s = ADM_STATE.dup.g[gid];
+  s.newName = el.value;
+  s.name = '__new__';
+  const pos = el.selectionStart;
+  admDupChanged(gid);
+  const inp = document.getElementById('admNN-' + gid);
+  if (inp) { inp.focus(); inp.setSelectionRange(pos, pos); }
+}
+function admDupPrefer(gid, i) {
+  const g = admDupGroups().find(x => x.gid === gid);
+  ADM_STATE.dup.g[gid].prefer = g.members[i].key;
+  admDupChanged(gid);
+}
+
+// The member whose values stand where two hold a unit: the one chosen, else
+// the newest of those included (admin.merge_groups).
+function admDupValuesFrom(g) {
+  const s = ADM_STATE.dup.g[g.gid];
+  const inc = g.members.filter(m => s.include.has(m.key));
+  if (s.prefer && s.include.has(s.prefer) && !admDupDurability(g)) return s.prefer;
+  return admNewest(inc).key;
+}
+
+function admDupMeta(m, extra) {
+  const bits = [m.run_date ? `run ${admDay(m.run_date)}` : 'no run date',
+                `analysed ${admWhen(m.timestamp)}`, scriptDisplayName(m.script),
+                admPlural(m.units, 'unit')];
+  if (m.files != null) bits.push(admPlural(m.files, 'file'));
+  if (m.stand) bits.push(m.stand);
+  if (extra) bits.push(extra);
+  return bits.filter(Boolean).map(escapeHtml).join(' · ');
+}
+
+// What a member's settings were, where they differ inside the group.
+function admDupInputsOf(g, key) {
+  const out = [];
+  (g.pairs || []).forEach(p => {
+    const side = p.pair[0] === key ? 'a' : p.pair[1] === key ? 'b' : null;
+    if (!side) return;
+    (p.inputs_changed || []).forEach(i => {
+      const t = `${admInputCap(i)} ${admNum(i[side])}${i.unit ? ' ' + i.unit : ''}`;
+      if (!out.includes(t)) out.push(t);
+    });
+  });
+  return out.join(' · ');
+}
+
+function admDupOutcome(g, check) {
+  if (!check.ok) return `<div class="adm-grp-out warn">${escapeHtml(check.msg)}</div>`;
+  const s = ADM_STATE.dup.g[g.gid];
+  const inc = g.members.filter(m => s.include.has(m.key));
+  const name = admDupName(g);
+  const units = new Set();
+  inc.forEach(m => (m.unit_keys || []).forEach(u => units.add(u.join('\u0000'))));
+  const vf = admDupValuesFrom(g);
+  const vfm = inc.find(m => m.key === vf);
+  const pairs = (g.pairs || []).filter(p => p.pair.every(k => s.include.has(k)));
+  let values = 'the values agree exactly';
+  if (pairs.some(p => p.differed)) {
+    const repl = new Map();
+    let setting = '';
+    pairs.filter(p => p.pair.includes(vf) && p.differed).forEach(p => {
+      (p.units_differing || []).forEach(([a, st]) => {
+        if (!repl.has(a)) repl.set(a, new Set());
+        repl.get(a).add(st);
+      });
+      const i = (p.inputs_changed || [])[0];
+      if (i && !setting) setting = ` (${admInputShort(i)} ${admNum(p.pair[0] === vf ? i.a : i.b)})`;
+    });
+    const others = inc.filter(m => m.key !== vf);
+    const mine = new Set((vfm.unit_keys || []).map(u => u.join('\u0000')));
+    const shared = new Set();
+    others.forEach(m => (m.unit_keys || []).forEach(u => {
+      const k = u.join('\u0000');
+      if (mine.has(k) && !(repl.get(u[0]) || new Set()).has(u[1])) shared.add(k);
+    }));
+    const n = [...repl.values()].reduce((t, x) => t + x.size, 0);
+    if (n) {
+      const what = [...repl.entries()].map(([a, x]) => `${x.size} ${admAnalysis(a)} `
+        + `unit${x.size === 1 ? '' : 's'}`).join(' and ');
+      values = `${vfm.sample_name}'s values stand: its ${what}${setting} replace `
+        + `${others.map(m => m.sample_name).join(' and ')}'s`
+        + (shared.size ? `, and the other ${shared.size === 1 ? 'unit agrees'
+                                                             : `${shared.size} units agree`} exactly` : '');
+    } else {
+      values = `${vfm.sample_name}'s values stand where two hold a unit`;
+    }
+  }
+  const rest = inc.length - 1;
+  const dateless = admRunDate(name) ? '' : ' · it has no run date: the name does not start with one';
+  // A durability account displaces more than the units both hold: the review
+  // counts what the merge keeps.
+  const count = admDupDurability(g)
+    ? 'its FC Durability measurements are the newest run\'s, and the review lists any it drops'
+    : admPlural(units.size, 'unit');
+  const where = vf === admNewest(inc).key ? 'the newest entry\'s bin'
+    : `${vfm.sample_name}'s bin, whose values stand`;
+  return `<div class="adm-grp-out"><span class="adm-arrow">→</span> ${inc.length} entries become 1 `
+    + `sample named <b>${escapeHtml(name)}</b> · ${escapeHtml(count)} · ${escapeHtml(values)} · `
+    + `stored in ${escapeHtml(where)}; ${rest === 1 ? 'the other bin is' : `the other ${rest} bins are`} `
+    + `left in place, unlisted${escapeHtml(check.left || '')}${escapeHtml(dateless)}</div>`;
+}
+
+function admDupStat(g) {
+  const s = ADM_STATE.dup.g[g.gid];
+  const pairs = (g.pairs || []).filter(p => p.pair.every(k => s.include.has(k)));
+  if (!pairs.length) return '';
+  const agreed = pairs.reduce((t, p) => t + p.agreed, 0);
+  const differed = pairs.reduce((t, p) => t + p.differed, 0);
+  if (!differed) return `${admPlural(agreed, 'field')} agree exactly`;
+  const ex = pairs.map(p => p.explained).find(Boolean);
+  const all = ex && pairs.every(p => !p.differed || (p.explained && p.explained.count === p.differed));
+  return `${differed} of ${agreed + differed} fields differ`
+    + (all ? `, all from the ${ADM_SHORT[ex.input] || ex.label}` : '');
+}
+
+const ADM_KIND_PILL = {
+  'identical measurements': 'keep', 'name spelled two ways': '', 'name extended': '',
+  'same files': '', 'added from near misses': 'warn' };
+
+function admDupCard(g) {
+  const st = ADM_STATE.dup;
+  const s = st.g[g.gid];
+  const check = admDupCheck(g);
+  const gid = g.gid;
+  const newest = admNewest(g.members);
+  const incN = g.members.filter(m => s.include.has(m.key));
+  const newestInc = incN.length ? admNewest(incN) : null;
+  const rows = g.members.map((m, i) => {
+    const on = s.include.has(m.key);
+    const chosen = on && s.name !== '__new__' && s.name === m.sample_name;
+    const tag = !newestInc || m.key !== newestInc.key ? ''
+      : (newestInc.key === newest.key ? 'newest' : 'newest ticked');
+    const hint = m.date_ok ? '' : `<span class="adm-hint"><svg aria-hidden="true" width="12" height="12"
+        viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+        stroke-linejoin="round"><path d="M12 3 2 21h20L12 3z"></path><path d="M12 10v5"></path>
+        <path d="M12 18h.01"></path></svg>no valid date at the start of the name</span>`;
+    return `
+      <div class="adm-grp-row${on ? '' : ' out'}">
+        <input type="checkbox" ${on ? 'checked' : ''} aria-label="Include ${escapeAttr(m.sample_name)}"
+               onchange="admDupInclude('${gid}', ${i})">
+        <div style="min-width:0">
+          <div class="nm">${escapeHtml(m.sample_name)}${tag ? ` <span class="adm-tag">${tag}</span>` : ''}${hint}</div>
+          <div class="meta">${admDupMeta(m, admDupInputsOf(g, m.key))}</div>
+        </div>
+        ${on ? `<label class="adm-grp-pick${chosen ? ' on' : ''}"><input type="radio" name="admName-${gid}"
+                 ${chosen ? 'checked' : ''} onchange="admDupPickName('${gid}', ${i})">${
+                 chosen ? 'Keeps this name' : 'Keep this name'}</label>`
+             : '<span class="adm-note">Left out, stays as it is</span>'}
+      </div>`;
+  }).join('');
+  const isNew = s.name === '__new__';
+  const newRow = `
+    <div class="adm-grp-row adm-grp-nn">
+      <span></span>
+      <input type="text" id="admNN-${gid}" placeholder="Or type a new name" aria-label="New name for group ${g.n}"
+             value="${escapeAttr(s.newName)}" oninput="admDupTypeName('${gid}', this)">
+      <label class="adm-grp-pick${isNew ? ' on' : ''}"><input type="radio" name="admName-${gid}"
+             ${isNew ? 'checked' : ''} onchange="admDupPickNew('${gid}')">Use the new name</label>
+    </div>`;
+  const pairs = (g.pairs || []).filter(p => p.pair.every(k => s.include.has(k)));
+  const vf = incN.length >= 2 ? admDupValuesFrom(g) : null;
+  const vals = (vf && admDupDurability(g)) ? `
+    <div class="adm-grp-vals"><span class="adm-dim">FC Durability: the newest run's measurements
+      stand whole, since a durability run replaces every measurement an earlier one filed.</span></div>`
+    : (vf && pairs.some(p => p.differed)) ? `
+    <div class="adm-grp-vals">
+      <span class="adm-dim">Where both have a unit, use the values of</span>
+      ${g.members.map((m, i) => [m, i]).reverse().map(([m, i]) => s.include.has(m.key)
+        ? `<label class="${m.key === vf ? '' : 'adm-dim'}">
+        <input type="radio" name="admVals-${gid}" ${m.key === vf ? 'checked' : ''}
+               onchange="admDupPrefer('${gid}', ${i})">${escapeHtml(m.sample_name)}${
+               newestInc && m.key === newestInc.key ? ' (newest)' : ''}</label>` : '').join('')}
+    </div>` : '';
+  const pills = g.kinds.map(k => `<span class="adm-pill ${ADM_KIND_PILL[k] || ''}">${escapeHtml(k)}</span>`).join('');
+  const side = g.added
+    ? `<button class="btn btn-sm" onclick="admDupReturn('${gid}')">Return to near misses</button>`
+    : `<button class="btn btn-sm" onclick="admDupMarkOpen('${gid}')">Not duplicates…</button>`;
+  const mark = s.marking ? admMarkFormHtml(
+      `${g.members.map(m => m.sample_name).join(', ')} stay separate, and scans stop pairing them.`,
+      s.note, `admDupMarkNote('${gid}', this.value)`, `admDupMarkCancel('${gid}')`,
+      `admDupMarkSend('${gid}')`, 'This marks every pair in the group.') : '';
+  return `
+    <section class="adm-grp${s.tick ? ' on' : ''}">
+      <div class="adm-grp-head">
+        <label class="tick${check.ok ? '' : ' off'}"><input type="checkbox" ${s.tick ? 'checked' : ''}
+               ${check.ok ? '' : 'disabled'} onchange="admDupTick('${gid}', this.checked)">Merge group ${g.n}</label>
+        ${pills}
+        <span class="adm-grp-stat">${escapeHtml(admDupStat(g))}</span>
         <span class="adm-spacer"></span>
-        <span class="adm-dim" style="text-transform:none;letter-spacing:0">
-          one group per apply</span></div>
-      <div class="adm-prevbody"><table><tbody>
-      ${gs.map((g, i) => `
-        <tr><td><input type="radio" name="admGrp" ${i === 0 ? 'checked' : ''}
-                 onchange="admPickGroup(${i})"></td>
-          <td>${g.names.map(n => escapeHtml(n)).join('<br>')}</td>
-          <td class="adm-mono adm-dim">${g.evidence === 'name'
-            ? 'name differs only in punctuation' : 'identical measurements'}</td>
-          <td>${g.fields_agreed != null
-            ? `<span class="adm-pill ${g.fields_differed.length ? 'warn' : 'keep'}">`
-              + `${g.fields_agreed} field(s) agree${g.fields_differed.length
-                  ? `, ${g.fields_differed.length}+ differ` : ''}</span>`
-            : '<span class="adm-pill keep">exact</span>'}</td></tr>`).join('')}
-      </tbody></table></div>
+        ${side}
+      </div>
+      ${mark}${rows}${newRow}${vals}${admDupOutcome(g, check)}
+    </section>`;
+}
+
+function admDupGroupsHtml() {
+  const gs = admDupGroups();
+  if (!gs.length) {
+    return '<div class="adm-empty">No duplicates found.'
+      + (admDupNear().length ? ' Pairs that came close are under Near misses.' : '') + '</div>';
+  }
+  return gs.map(admDupCard).join('') + `
+    <p class="adm-note">Nothing is preselected. The name is yours to choose, because recency is
+      no evidence that a name is right. A new name must not belong to another stored sample.
+      The name and the values are separate choices: the newest entry's values stand unless you
+      pick another's.</p>`;
+}
+
+function admDupReturn(gid) {
+  const st = ADM_STATE.dup;
+  st.added = st.added.filter(a => a.gid !== gid);
+  delete st.g[gid];
+  admDupChanged(gid);
+}
+
+// ── marking pairs not duplicates ──
+function admMarkFormHtml(text, note, oninput, oncancel, onsend, foot) {
+  return `
+    <div class="adm-panel adm-mark">
+      <div class="ttl">Not the same sample</div>
+      <div class="adm-mark-text">${escapeHtml(text)}</div>
+      <div>
+        <label class="adm-mark-why" for="admMarkWhy">Why (optional, shown in the list of pairs marked)</label>
+        <input type="text" id="admMarkWhy" maxlength="200" value="${escapeAttr(note || '')}"
+               oninput="${oninput}">
+      </div>
+      <div class="adm-actions">
+        <span class="adm-note" style="flex:1;min-width:200px">${escapeHtml(foot || '')}</span>
+        <button class="btn" onclick="${oncancel}">Cancel</button>
+        <button class="btn btn-accent" onclick="${onsend}">Mark not duplicates</button>
+      </div>
+    </div>`;
+}
+
+function admDupMarkOpen(gid) {
+  ADM_STATE.dup.g[gid].marking = true;
+  admDupRender();
+  const el = document.getElementById('admMarkWhy');
+  if (el) el.focus();
+}
+function admDupMarkNote(gid, v) { ADM_STATE.dup.g[gid].note = v; }
+function admDupMarkCancel(gid) {
+  ADM_STATE.dup.g[gid].marking = false;
+  admDupRender();
+}
+
+async function admMarkSend(pairs, note) {
+  const st = ADM_STATE.dup;
+  const d = await adminPost('not-duplicates', { pairs, note });
+  st.scan.marks = d.marks || [];
+  return d;
+}
+
+async function admDupMarkSend(gid) {
+  const st = ADM_STATE.dup;
+  const g = admDupGroups().find(x => x.gid === gid);
+  if (!g) return;
+  const keys = g.members.map(m => m.key);
+  const pairs = [];
+  keys.forEach((a, i) => keys.slice(i + 1).forEach(b => pairs.push([a, b])));
+  try {
+    await admMarkSend(pairs, st.g[gid].note);
+  } catch (e) { alert(e.message); return; }
+  st.scan.groups = (st.scan.groups || []).filter(x => 'g' + x.group !== gid);
+  delete st.g[gid];
+  st.flash = `Marked: scans no longer pair ${g.members.map(m => m.sample_name).join(', ')}.`;
+  admDupRender();
+}
+
+function admMarksHtml() {
+  const marks = (ADM_STATE.dup.scan && ADM_STATE.dup.scan.marks) || [];
+  if (!marks.length) {
+    return '<div class="adm-empty">No pairs are marked not duplicates.</div>';
+  }
+  const arrow = `<svg aria-label="and" role="img" width="18" height="10" viewBox="0 0 18 10" fill="none"
+      stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M1 5h16"></path><path d="M4 2 1 5l3 3"></path><path d="M14 2l3 3-3 3"></path></svg>`;
+  return `
+    <section class="adm-prev">
+      <div class="adm-prevhead">${admPlural(marks.length, 'pair')} marked not duplicates · scans skip them</div>
+      ${marks.map((m, i) => `
+        <div class="adm-marks-row">
+          <div style="min-width:0">
+            <div class="nm"><span>${escapeHtml(m.names[0] || m.keys[0])}</span><span class="adm-dim">${arrow}</span>
+              <span>${escapeHtml(m.names[1] || m.keys[1])}</span></div>
+            <div class="sub">marked ${escapeHtml(admDay(m.marked))}${m.note
+              ? ` · <span class="note">${escapeHtml(m.note)}</span>` : ''}</div>
+          </div>
+          <button class="btn btn-sm" onclick="admMarkUndo(${i})">Undo</button>
+        </div>`).join('')}
+    </section>
+    <p class="adm-note">Undo puts the pair back into the next scan. A mark is dropped when either
+      sample is deleted or merged, so a merged sample is compared afresh.</p>`;
+}
+
+async function admMarkUndo(i) {
+  const st = ADM_STATE.dup;
+  const m = (st.scan.marks || [])[i];
+  if (!m) return;
+  try {
+    const d = await adminPost('not-duplicates/undo', { keys: m.keys });
+    st.scan.marks = d.marks || [];
+  } catch (e) { alert(e.message); return; }
+  st.flash = 'Mark taken away: the pair comes back in the next scan.';
+  admDupRender();
+}
+
+// ── near misses ──
+const ADM_CLASS = [
+  ['files', 'Same files, an input differs', ''],
+  ['names', 'Names alike, data differ', ''],
+  ['data', 'Different data', 'Share a few values by chance'],
+];
+
+function admNearHeadline(x) {
+  const h = x.headline || {};
+  if (h.kind === 'input') {
+    return `<span class="hl warn">${escapeHtml(h.label)} ${escapeHtml(admNum(h.a))} → `
+      + `${escapeHtml(admNum(h.b))}${h.unit ? ' ' + escapeHtml(h.unit) : ''}${
+        h.more ? ` · ${h.more} more` : ''}</span>`;
+  }
+  if (h.kind === 'unrecorded') return '<span class="hl warn">Same files; no recorded setting differs</span>';
+  return `<span class="hl">${h.shared ? `${h.shared} of ${h.of} file names shared` : 'no file names shared'}</span>`;
+}
+
+function admNearHtml() {
+  const st = ADM_STATE.dup;
+  const near = admDupNear();
+  const bad = st.scan.unreadable || [];
+  if (!near.length && !bad.length) return '<div class="adm-empty">No near misses.</div>';
+  const item = (x, i) => `
+    <button class="adm-nm-item${st.nearSel === admPairKey(x.pair) ? ' on' : ''}" onclick="admNearSelect(${i})">
+      <span class="nm">${escapeHtml(x.names[0])}</span>
+      <span class="nm">${escapeHtml(x.names[1])}</span>
+      ${admNearHeadline(x)}
+      <span class="ct">${x.agreed} agree · ${x.differed} differ</span>
+    </button>`;
+  const list = ADM_CLASS.map(([cls, title, caption]) => {
+    const xs = near.map((x, i) => [x, i]).filter(([x]) => x.class === cls);
+    if (!xs.length) return '';
+    const open = cls !== 'data' || st.showData;
+    return `<div class="adm-nm-sect">${escapeHtml(title)} · ${xs.length}</div>`
+      + (open ? xs.map(([x, i]) => item(x, i)).join('')
+         : `<div class="adm-nm-more"><span class="adm-note">${escapeHtml(caption)}</span>
+              <button class="btn btn-sm" onclick="admNearShowData()">Show ${xs.length}</button></div>`);
+  }).join('');
+  const unread = bad.length ? `<div class="adm-nm-sect">Could not be read · ${bad.length}</div>`
+    + bad.map(r => `<div class="adm-nm-bad" title="${escapeAttr(r.error)}">${escapeHtml(r.names[0])}<br>`
+      + `${escapeHtml(r.names[1])}</div>`).join('') : '';
+  return `
+    <div class="adm-nm">
+      <div class="adm-nm-list">
+        <div class="adm-prevhead">${admPlural(near.length, 'pair')}, most alike first</div>
+        ${list}${unread}
+      </div>
+      <div class="adm-nm-detail" id="admNearDetail">${admNearDetailHtml()}</div>
+    </div>`;
+}
+
+function admNearShowData() {
+  ADM_STATE.dup.showData = true;
+  admDupRender();
+}
+
+async function admNearSelect(i) {
+  const st = ADM_STATE.dup;
+  const x = admDupNear()[i];
+  if (!x) return;
+  const key = admPairKey(x.pair);
+  Object.assign(st, { nearSel: key, panel: null, showFiles: false, showDiffs: false, flash: '' });
+  admDupRender();
+  if (st.nearCmp[key]) return;
+  try {
+    st.nearCmp[key] = await adminPost('compare', { a: x.pair[0], b: x.pair[1] });
+  } catch (e) {
+    st.nearCmp[key] = { error: e.message };
+  }
+  if (st.nearSel === key) admDupRender();
+}
+
+function admNearCurrent() {
+  const st = ADM_STATE.dup;
+  const x = admDupNear().find(y => admPairKey(y.pair) === st.nearSel);
+  return x ? { x, c: st.nearCmp[st.nearSel] } : null;
+}
+
+function admNearVerdict(x, c) {
+  const cmp = c.comparison, f = c.files;
+  const ex = cmp.explained;
+  const short = ex ? (ADM_SHORT[ex.input] || ex.label) : '';
+  const filesTxt = f.contained
+    ? (f.a === f.b ? `All ${f.shared} input file names match` : 'Every file of the smaller upload is in the other')
+    : (f.shared ? `${f.shared} of ${Math.max(f.a, f.b)} input file names are in both` : 'No input file names are shared');
+  const counts = `${admPlural(cmp.agreed, 'result')} agree exactly and ${cmp.differed} differ`;
+  if (x.class === 'files') {
+    if (!cmp.differed) {
+      return `<b>The same data.</b> ${filesTxt}, and every result both hold agrees exactly, `
+        + 'but too few of them to call it a duplicate.';
+    }
+    if (ex && ex.count === cmp.differed) {
+      return `<b>Likely the same data, analysed twice with a different ${escapeHtml(short)}.</b> `
+        + `${filesTxt}, and every result agrees exactly except the ${cmp.differed} that depend on the `
+        + `${escapeHtml(short)}.`;
+    }
+    if (cmp.inputs.some(i => i.same === false)) {
+      return `<b>The same input files, analysed with different settings.</b> ${filesTxt}; ${counts}`
+        + (ex ? `, ${ex.count} of them by exactly the ${escapeHtml(short)}'s ratio` : '') + '.';
+    }
+    return `<b>The same input files, with different results.</b> ${filesTxt}, but no setting the `
+      + `store records differs: one it does not record, or the script, changed. ${counts}.`;
+  }
+  if (x.class === 'names') return `<b>Names alike, but the data differ.</b> ${counts}. ${filesTxt}.`;
+  return `<b>Different data that share ${admPlural(cmp.agreed, 'value')}.</b> ${filesTxt}.`;
+}
+
+function admNearCardHtml(k, m, newer) {
+  return `
+    <div class="adm-nm-card">
+      <span class="k">${k}</span>
+      <span class="nm">${escapeHtml(m.sample_name)}${newer ? ' <span class="adm-tag">newer</span>' : ''}</span>
+      <span class="sub">${escapeHtml([m.run_date ? `run ${admDay(m.run_date)}` : 'no run date',
+                                      `analysed ${admWhen(m.timestamp)}`].join(' · '))}</span>
+      <span class="sub">${escapeHtml([scriptDisplayName(m.script), admPlural(m.units, 'unit'),
+                                      m.files != null ? admPlural(m.files, 'file') : '', m.stand]
+                                      .filter(Boolean).join(' · '))}</span>
+    </div>`;
+}
+
+function admNearDetailHtml() {
+  const st = ADM_STATE.dup;
+  const cur = admNearCurrent();
+  if (!cur) return '<div class="adm-empty">Choose a pair to compare it.</div>';
+  const { x, c } = cur;
+  if (!c) return '<div class="adm-empty">Comparing…</div>';
+  if (c.error) return `<div class="adm-empty">${escapeHtml(c.error)}</div>`;
+  const cmp = c.comparison, f = c.files;
+  const bNewer = admNewest([c.a, c.b]).key === c.b.key;
+  const fromRows = cmp.inputs.every(i => i.from === 'summary rows');
+  const inputs = cmp.inputs.length ? `
+    <div>
+      <div class="adm-secthead">Inputs</div>
+      <table class="adm-cmp"><thead><tr>
+        <th>Input, as ${fromRows ? 'the results record' : 'the runs record'} it</th><th class="r">A</th><th class="r">B</th>
+      </tr></thead><tbody>
+      ${cmp.inputs.map(i => {
+        const same = i.same === true;
+        const cls = same ? 'adm-dim' : (i.same === false ? 'chg' : '');
+        // Where the rows echo it: one analysis's steps, or the analyses.
+        const where = (i.analyses || []).length === 1
+          ? `${admAnalysis(i.analyses[0])} ${(i.units || []).map(x => x[1]).filter(Boolean).join(', ')}`.trim()
+          : [...(i.analyses || [])].sort(admByOrder).map(admAnalysis).join(', ');
+        return `<tr><td>${escapeHtml(i.label)}${where
+            ? ` <span class="adm-dim">· ${escapeHtml(where)}</span>` : ''}</td>
+          <td class="r num ${cls}">${escapeHtml(admNum(i.a))}</td>
+          <td class="r num ${cls}">${escapeHtml(admNum(i.b))}${i.unit ? ' ' + escapeHtml(i.unit) : ''}${
+            same ? ' · same' : ''}</td></tr>`;
+      }).join('')}
+      </tbody></table>
+    </div>` : '';
+  const content = f.content_same ? ' · the same contents' : '';
+  const files = `
+    <div class="adm-files">
+      <span class="adm-secthead" style="margin:0">Input files</span>
+      <span>${f.contained && f.a === f.b ? `${f.shared} of ${f.a} file names in both`
+        : `${f.shared} of ${Math.max(f.a, f.b)} file names in both`}${content}</span>
+      <span class="adm-spacer"></span>
+      <button class="btn btn-sm" onclick="admNearToggle('showFiles')">${st.showFiles ? 'Hide the files' : 'Show the files'}</button>
     </div>
-    <div id="admGrpMembers"></div>
-    <div class="adm-row"><div class="grow">
-      <label>Keep which name</label>
-      <select id="admKeepName"></select></div></div>
-    <p class="adm-note">The name is not chosen for you — recency is not evidence
-      of correctness, and merging under a typo would discard the right name
-      along with the record that held it.</p>` + admNearMisses();
-  admPickGroup(0);
+    ${st.showFiles ? `<div class="adm-nm-files">${[['In both', f.both], ['Only in A', f.a_only], ['Only in B', f.b_only]]
+      .filter(([, l]) => l.length).map(([t, l]) => `<div><span class="adm-secthead">${t} · ${l.length}</span>`
+      + `<div class="adm-mono">${l.map(escapeHtml).join('<br>')}</div></div>`).join('')}</div>` : ''}`;
+  const diffs = cmp.differences || [];
+  const multi = new Set(diffs.map(d => d.analysis)).size > 1;
+  const showN = st.showDiffs ? diffs.length : 3;
+  const rest = diffs.slice(3);
+  const restSteps = [...new Set(rest.map(d => d.step))];
+  const restRatio = rest.length && rest.every(d => d.ratio && Math.abs(d.ratio / rest[0].ratio - 1) <= 1e-6)
+    ? `, all ${admRatio(rest[0].ratio)}` : '';
+  const diffTable = diffs.length ? `
+    <table class="adm-cmp sub"><thead><tr>
+      <th>Step</th><th>${multi ? 'Field that differs' : `${escapeHtml(admAnalysis(diffs[0].analysis))} field that differs`}</th>
+      <th class="r">A</th><th class="r">B</th><th class="r">B ÷ A</th></tr></thead><tbody class="adm-mono">
+      ${diffs.slice(0, showN).map(d => `<tr><td>${escapeHtml(multi ? `${admAnalysis(d.analysis)} ${d.step}` : d.step)}</td>
+        <td>${escapeHtml(d.field)}</td><td class="r">${escapeHtml(admNum(d.a))}</td>
+        <td class="r">${escapeHtml(admNum(d.b))}</td>
+        <td class="r chg">${d.ratio ? admRatio(d.ratio) : '—'}</td></tr>`).join('')}
+      ${!st.showDiffs && rest.length ? `<tr><td colspan="5" class="adm-nm-rest">${rest.length} more in `
+        + `${escapeHtml(admAnd(restSteps))}${restRatio} · <a href="#" onclick="admNearToggle('showDiffs');return false">show them</a></td></tr>` : ''}
+      ${(cmp.differences_total || 0) > diffs.length ? `<tr><td colspan="5" class="adm-nm-rest">and `
+        + `${cmp.differences_total - diffs.length} more not listed</td></tr>` : ''}
+    </tbody></table>` : '';
+  const ex = cmp.explained;
+  let why = '';
+  if (ex) {
+    const inp = cmp.inputs.find(i => i.input === ex.input) || {};
+    const ratios = ex.ratios.map(admRatio).join(' or ');
+    const change = `${escapeHtml(admNum(inp.a))} → ${escapeHtml(admNum(inp.b))}${inp.unit ? ' ' + escapeHtml(inp.unit) : ''}`;
+    why = ex.count === cmp.differed
+      ? `Every result that differs is ${ratios} in B: what changing the ${escapeHtml(ADM_SHORT[ex.input] || ex.label)} (${change}) does.`
+      : `${ex.count} of the ${cmp.differed} results that differ are ${ratios} in B: what changing the `
+        + `${escapeHtml(ADM_SHORT[ex.input] || ex.label)} (${change}) does.`;
+  } else if (cmp.common_ratio) {
+    why = `Every result that differs is ${admRatio(cmp.common_ratio)} in B, which no recorded setting accounts for.`;
+  }
+  const results = cmp.analyses.length ? `
+    <div>
+      <div class="adm-secthead">Results</div>
+      <table class="adm-cmp"><thead><tr><th>Analysis</th><th class="r">Units in both</th>
+        <th class="r">Fields</th><th>Compared</th></tr></thead><tbody>
+        ${[...cmp.analyses].sort((x, y) => admByOrder(x.analysis, y.analysis)).map(a => `<tr><td>${escapeHtml(admAnalysis(a.analysis))}</td>
+          <td class="r num">${a.units}</td><td class="r num">${a.fields}</td>
+          <td>${a.differed ? `<span class="adm-pill warn">${a.agreed} agree · ${a.differed} differ</span>`
+                           : '<span class="adm-pill keep">all agree</span>'}</td></tr>`).join('')}
+      </tbody></table>
+      ${diffTable}
+      ${why ? `<p class="adm-note" style="margin:8px 0 0">${why}</p>` : ''}
+    </div>` : '<div class="adm-empty">The two share no analysis units.</div>';
+  const panel = st.panel ? (st.panel.kind === 'mark'
+    ? admMarkFormHtml(`${c.a.sample_name} and ${c.b.sample_name} stay separate, and scans stop pairing them.`,
+        st.panel.note, 'admNearMarkNote(this.value)', 'admNearPanel(null)', 'admNearMarkSend()', '')
+    : admNearMergeHtml(c)) : '';
+  return `
+    <div class="adm-nm-ab">${admNearCardHtml('A', c.a, !bNewer)}${admNearCardHtml('B', c.b, bNewer)}</div>
+    <div class="adm-verdict">${admNearVerdict(x, c)}</div>
+    ${inputs}${files}${results}
+    <div class="adm-actions">
+      <button class="btn btn-accent" onclick="admNearPanel('merge')">Treat as duplicates…</button>
+      <button class="btn" onclick="admNearPanel('mark')">Not the same sample…</button>
+      <span class="adm-spacer"></span>
+      <a href="#" onclick="admNearRecall();return false" class="adm-link">Open both in Recall</a>
+    </div>
+    ${panel}`;
 }
-function admPickGroup(i) {
-  ADM_STATE.group = i;
-  const g = (ADM_STATE.groups || [])[i];
-  if (!g) return;
-  // Members are ticked too. A group of three can hold one entry that is not
-  // actually the same cell — matching is evidence, not proof — and merging it
-  // in would be the corruption this tool exists to undo.
-  admPickInit('admGrpMembers', g.keys);
-  admPickRender('admGrpMembers',
-    (g.members || []).map(m => ({ ...m, badge: 'in this group' })),
-    admGroupChanged);
-  admGroupChanged();
+
+function admNearToggle(k) {
+  ADM_STATE.dup[k] = !ADM_STATE.dup[k];
+  admDupRender();
 }
-function admGroupChanged() {
-  const g = (ADM_STATE.groups || [])[ADM_STATE.group || 0];
-  if (!g) return;
-  const picked = new Set(admPicked('admGrpMembers'));
-  const names = (g.members || []).filter(m => picked.has(m.key))
-                                 .map(m => m.sample_name);
-  const uniq = [...new Set(names)];
-  const keep = document.getElementById('admKeepName');
-  keep.innerHTML = admOpts(uniq, uniq[0]);
-  // Two entries are the minimum for a merge; one ticked is nothing to do.
-  document.getElementById('admApply').disabled = picked.size < 2;
-  document.getElementById('admFoot').textContent = picked.size < 2
-    ? 'Tick at least two entries to merge.'
-    : `Merging ${picked.size} entr(ies) — one group at a time.`;
+
+function admNearPanel(kind) {
+  const st = ADM_STATE.dup;
+  const cur = admNearCurrent();
+  if (!kind || !cur || !cur.c || cur.c.error) { st.panel = null; admDupRender(); return; }
+  const newer = admNewest([cur.c.a, cur.c.b]).key;
+  st.panel = kind === 'mark' ? { kind, note: '' }
+    : { kind, name: null, newName: '', prefer: newer };
+  admDupRender();
+  if (kind === 'mark') {
+    const el = document.getElementById('admMarkWhy');
+    if (el) el.focus();
+  }
+}
+function admNearMarkNote(v) { ADM_STATE.dup.panel.note = v; }
+
+function admNearMergeProblem(c) {
+  const p = ADM_STATE.dup.panel;
+  if (!p.name) return 'Choose the name it keeps.';
+  if (p.name !== '__new__') return '';
+  const g = { gid: '', members: [c.a, c.b] };
+  return admNewNameProblem(p.newName.trim(), g);
+}
+
+function admNearMergeHtml(c) {
+  const st = ADM_STATE.dup;
+  const p = st.panel;
+  const ms = [c.a, c.b];
+  const newer = admNewest(ms).key;
+  const problem = admNearMergeProblem(c);
+  const inputOf = m => {
+    const i = (c.comparison.inputs || []).find(y => y.same === false);
+    return i ? ` · ${admInputCap(i)} ${admNum(m.key === c.a.key ? i.a : i.b)}` : '';
+  };
+  const byNewer = ms.map((m, i) => [m, i])
+    .sort((x, y) => (y[0].key === newer) - (x[0].key === newer));
+  const n = admDupGroups().length + 1;
+  return `
+    <div class="adm-panel">
+      <div class="ttl">Merge as one sample</div>
+      <fieldset><legend>Name it keeps</legend>
+        ${ms.map((m, i) => `<label class="${p.name === m.sample_name ? '' : 'adm-dim'}"><input type="radio" name="admNmName"
+          ${p.name === m.sample_name ? 'checked' : ''} onchange="admNearSet('name', ${i})">${escapeHtml(m.sample_name)}</label>`).join('')}
+        <label class="${p.name === '__new__' ? '' : 'adm-dim'}"><input type="radio" name="admNmName"
+          ${p.name === '__new__' ? 'checked' : ''} onchange="admNearSet('new')">New name
+          <input type="text" id="admNmNew" placeholder="Type a new name" aria-label="New name"
+                 value="${escapeAttr(p.newName)}" oninput="admNearType(this)"></label>
+      </fieldset>
+      ${c.comparison.differed && !c.a.durability && !c.b.durability ? `<fieldset><legend>Where both have a unit, use the values of</legend>
+        ${byNewer.map(([m, i]) => `<label class="${p.prefer === m.key ? '' : 'adm-dim'}"><input type="radio" name="admNmVals"
+          ${p.prefer === m.key ? 'checked' : ''} onchange="admNearSet('prefer', ${i})">${escapeHtml(m.sample_name)}
+          <span class="adm-dim">${m.key === newer ? ' · newer' : ''}${escapeHtml(inputOf(m))}</span></label>`).join('')}
+      </fieldset>` : ''}
+      <div class="adm-actions">
+        <span class="adm-note${problem && p.name ? ' warn' : ''}" style="flex:1;min-width:220px">${escapeHtml(
+          problem && p.name ? problem
+          : `Adds the pair to Duplicates as group ${n}. Nothing is written until you review and merge.`)}</span>
+        <button class="btn" onclick="admNearPanel(null)">Cancel</button>
+        <button class="btn btn-accent" onclick="admNearAdd()" ${problem ? 'disabled' : ''}>Add to merges</button>
+      </div>
+    </div>`;
+}
+
+function admNearSet(what, i) {
+  const st = ADM_STATE.dup;
+  const cur = admNearCurrent();
+  if (!cur || !st.panel) return;
+  const ms = [cur.c.a, cur.c.b];
+  if (what === 'name') st.panel.name = ms[i].sample_name;
+  else if (what === 'new') st.panel.name = '__new__';
+  else if (what === 'prefer') st.panel.prefer = ms[i].key;
+  admDupRender();
+  if (what === 'new') {
+    const el = document.getElementById('admNmNew');
+    if (el) el.focus();
+  }
+}
+function admNearType(el) {
+  const st = ADM_STATE.dup;
+  st.panel.newName = el.value;
+  st.panel.name = '__new__';
+  const pos = el.selectionStart;
+  admDupRender();
+  const inp = document.getElementById('admNmNew');
+  if (inp) { inp.focus(); inp.setSelectionRange(pos, pos); }
+}
+
+function admNearAdd() {
+  const st = ADM_STATE.dup;
+  const cur = admNearCurrent();
+  if (!cur || !cur.c || cur.c.error || admNearMergeProblem(cur.c)) return;
+  const { x, c } = cur;
+  const cmp = c.comparison;
+  const gid = 'n' + (++st.addedSeq);
+  const newer = admNewest([c.a, c.b]).key;
+  const units = [];
+  (cmp.differences || []).forEach(d => {
+    if (!units.some(u => u[0] === d.analysis && u[1] === d.step)) units.push([d.analysis, d.step]);
+  });
+  st.added.push({
+    gid, nearKey: admPairKey(x.pair), added: true, marked: [],
+    kinds: ['added from near misses'],
+    members: [c.a, c.b].map(m => ({ ...m, newest: m.key === newer })),
+    pairs: [{ pair: [c.a.key, c.b.key], agreed: cmp.agreed, differed: cmp.differed,
+              units_differing: units, inputs_changed: cmp.inputs.filter(i => i.same === false),
+              explained: cmp.explained }],
+  });
+  const p = st.panel;
+  st.g[gid] = { tick: true, include: new Set([c.a.key, c.b.key]), name: p.name,
+                newName: p.newName, prefer: p.prefer, marking: false, note: '' };
+  const g = admDupGroups().find(y => y.gid === gid);
+  if (!admDupCheck(g).ok) st.g[gid].tick = false;
+  Object.assign(st, { nearSel: null, panel: null });
+  st.flash = `Added to Duplicates as group ${g.n}.`;
+  admDupRender();
+}
+
+async function admNearMarkSend() {
+  const st = ADM_STATE.dup;
+  const cur = admNearCurrent();
+  if (!cur) return;
+  try {
+    await admMarkSend([cur.x.pair], st.panel.note);
+  } catch (e) { alert(e.message); return; }
+  const key = admPairKey(cur.x.pair);
+  st.scan.near_misses = (st.scan.near_misses || []).filter(y => admPairKey(y.pair) !== key);
+  Object.assign(st, { nearSel: null, panel: null });
+  st.flash = `Marked: scans no longer pair ${cur.x.names[0]} and ${cur.x.names[1]}.`;
+  admDupRender();
+}
+
+// Both samples in Recall: its search takes names separated by '|' (which no
+// sample name can hold) as alternatives.
+function admNearRecall() {
+  const cur = admNearCurrent();
+  if (!cur) return;
+  adminClose();
+  switchTab('view');
+  const inp = document.getElementById('vf-sample');
+  if (inp) {
+    inp.value = cur.x.names.join('|');
+    applyViewFilters();
+  }
+}
+
+// ── review and merge ──
+function admDupReviewHtml() {
+  const st = ADM_STATE.dup;
+  const { prep, gids } = st.review;
+  const gs = admDupGroups();
+  const n = prep.groups.length;
+  const bin = b => `<span class="adm-mono adm-dim">…${escapeHtml(String(b || '').slice(-4))}</span>`;
+  const cards = prep.groups.map((p, i) => {
+    const g = gs.find(y => y.gid === gids[i]) || { members: [], pairs: [], n: i + 1 };
+    const name = k => ((g.members.find(m => m.key === k) || {}).sample_name) || k;
+    const vf = p.values.from;
+    const repl = p.values.units_replaced || [];
+    let values;
+    if (!repl.length) {
+      const pairs = (g.pairs || []).filter(q => q.pair.every(k => p.keys.includes(k)));
+      const agreed = pairs.reduce((t, q) => t + q.agreed, 0);
+      values = `The same in both entries${agreed ? `: ${admPlural(agreed, 'field')} agree exactly` : ''}.`;
+    } else {
+      const by = new Map();
+      repl.forEach(([a, s]) => { if (!by.has(a)) by.set(a, []); by.get(a).push(s); });
+      const what = [...by.entries()].map(([a, s]) => `${admAnalysis(a)} ${s.join(', ').replace(/, ([^,]*)$/, ' and $1')}`).join('; ');
+      const ic = (p.values.inputs_changed || [])[0];
+      let setting = '';
+      if (ic) {
+        // inputs_changed is from the other member to vf: b is vf's.
+        setting = `, from a ${ADM_SHORT[ic.input] || ic.label} of ${admNum(ic.b)}${ic.unit ? ' ' + ic.unit : ''}`;
+      }
+      values = `${name(vf)}'s, where both have a unit. ${what} take its values${setting}.`
+        + (p.values.units_agreeing ? ` The other ${p.values.units_agreeing === 1 ? 'unit agrees'
+                                                   : `${p.values.units_agreeing} units agree`} exactly.` : '');
+    }
+    const survivorKey = p.keys.find(k => (g.members.find(m => m.key === k) || {}).bin_id === p.survivor_bin) || '';
+    const left = p.superseded_bins.map(b => {
+      const k = p.keys.find(y => (g.members.find(m => m.key === y) || {}).bin_id === b) || b;
+      return `${escapeHtml(name(k))}'s bin ${bin(b)}`;
+    }).join(', ');
+    const plots = p.superseded_plot_data_bins.length
+      ? ` and ${p.superseded_plot_data_bins.length === 1 ? 'its plot data' : 'their plot data'} `
+        + p.superseded_plot_data_bins.map(bin).join(', ') : '';
+    const after = [`1 entry`, admPlural(p.units_after, 'unit'), `${admPlural(p.jobs_after, 'analysis', 'analyses')} on file`,
+                   p.stand_after ? `stand ${p.stand_after}` : '',
+                   p.run_date_after ? `run ${admDay(p.run_date_after)}` : 'no run date'].filter(Boolean).join(' · ');
+    return `
+      <section class="adm-rev">
+        <div class="adm-rev-top">
+          <span class="adm-rev-n">${g.n}</span>
+          ${p.names.map(x => `<span>${escapeHtml(x)}</span>`).join('<span class="adm-dim">+</span>')}
+          <span class="adm-arrow">→</span>
+          <b class="adm-rev-name">${escapeHtml(p.keep_name)}</b>
+          ${p.new_name ? '<span class="adm-pill">new name</span>' : ''}
+          ${repl.length ? '<span class="adm-pill warn">the data differ</span>' : ''}
+          ${(p.units_dropped || []).length ? '<span class="adm-pill warn">units dropped</span>' : ''}
+        </div>
+        <div class="adm-rev-grid">
+          <span class="k">Values</span><span>${escapeHtml(values)}</span>
+          <span class="k">Stored in</span><span>${escapeHtml(name(survivorKey))}'s bin ${bin(p.survivor_bin)}, under the name ${escapeHtml(p.keep_name)}.</span>
+          <span class="k">Left in place</span><span>${left}${plots}, no longer listed.</span>
+          ${(p.units_dropped || []).length ? `<span class="k">Not kept</span><span class="adm-note warn">${
+            escapeHtml(admDroppedText(p, name))}</span>` : ''}
+          <span class="k">After</span><span>${escapeHtml(after)}${p.run_date_lost
+            ? ' <span class="adm-note warn">· the name gives no run date, so the sample loses the one it had</span>' : ''}</span>
+        </div>
+      </section>`;
+  }).join('');
+  return `
+    <div class="adm-rev-head"><h2>Review ${admPlural(n, 'merge')}</h2>
+      <span class="adm-note">Nothing has been written yet.</span></div>
+    ${cards}
+    <div class="adm-rev-note">A backup of the ${prep.entries_before} entries downloads before anything is
+      written. The groups merge one after another: if one fails, those before it stay merged and the
+      rest are left as they are.</div>`;
+}
+
+// The units a merge does not keep, as the review names them.
+function admDroppedText(p, name) {
+  const by = new Map();
+  p.units_dropped.forEach(([a, s]) => { if (!by.has(a)) by.set(a, []); by.get(a).push(s || '(no step)'); });
+  const parts = [...by.entries()].sort((x, y) => admByOrder(x[0], y[0]))
+    .map(([a, s]) => `${admAnalysis(a)} ${s.length > 6 ? `${s.slice(0, 6).join(', ')} and ${s.length - 6} more`
+                                                        : admAnd(s)}`);
+  return `${parts.join('; ')}: displaced by ${name(p.values.from)}'s record, which merges last. `
+    + 'They stay in the bins left in place.';
+}
+
+function admDupBack() {
+  ADM_STATE.dup.review = null;
+  admDupRender();
+}
+
+// Apply, on the Duplicates pane: first the review, then the merge.
+async function admDupApply(btn, label) {
+  const st = ADM_STATE.dup;
+  if (!st.review) {
+    const groups = admDupSpecs();
+    if (!groups.length) { btn.disabled = false; btn.textContent = label; return; }
+    const gids = admDupGroups().filter(g => st.g[g.gid].tick && admDupCheck(g).ok).map(g => g.gid);
+    const prep = await adminPost('merge-groups', { groups, prepare: true });
+    st.review = { groups, gids, prep };
+    admDupRender();
+    return;
+  }
+  const { groups, prep } = st.review;
+  const saved = adminSaveBackup(prep.backup, 'merge');
+  // The page can start a download but cannot see it finish: a blocked or
+  // cancelled download looks the same from here. So ask.
+  if (!saved || !confirm(`The backup has been downloaded as ${saved}. Check that it was saved, `
+        + `then press OK to merge ${admPlural(groups.length, 'group')}.`)) {
+    if (!saved) alert('The backup could not be saved, so nothing was changed.');
+    admDupFoot();
+    return;
+  }
+  const res = await adminPost('merge-groups', { groups, apply: true, token: prep.token });
+  const merged = res.merged || [];
+  let msg = merged.length ? `Merged ${admPlural(merged.length, 'group')} — backup saved as ${saved}.`
+    : 'Nothing was merged.';
+  if (res.failed) {
+    msg += ` The merge of ${res.failed.keep_name} failed: ${res.failed.error}.`
+      + (res.untouched.length ? ` ${admPlural(res.untouched.length, 'group')} after it ${
+        res.untouched.length === 1 ? 'was' : 'were'} not touched.` : '');
+  }
+  await adminRefresh();
+  admPane(0);
+  await admScan();
+  ADM_STATE.dup.flash = msg;
+  admDupFoot();
+  if (res.failed) alert(msg);
 }
 
 // ── rename ──────────────────────────────────────────────────────
@@ -15595,8 +16775,10 @@ async function adminApply() {
   let res = null, ddKey = null;
   try {
     if (ADM_PANE === 0) {
-      res = await adminPost('merge', { keys: admPicked('admGrpMembers'),
-        keep_name: document.getElementById('admKeepName').value, apply: true });
+      // Reviewed first, then merged with the backup the review took
+      // (admDupApply), which reports in the pane itself.
+      await admDupApply(btn, label);
+      return;
     } else if (ADM_PANE === 1) {
       res = await adminPost('rename', { ...ADM_STATE.rename,
         new_name: ADM_STATE.rename.name, apply: true });
@@ -17656,7 +18838,8 @@ document.addEventListener('keydown', e => {
       <span class="adm-note" id="admFoot">Nothing is written until you apply,
         and a backup downloads automatically when you do.</span>
       <span class="adm-spacer"></span>
-      <button class="btn" onclick="adminClose()">Close</button>
+      <button class="btn" id="admBack" onclick="admDupBack()" hidden>Back</button>
+      <button class="btn" id="admCloseBtn" onclick="adminClose()">Close</button>
       <button class="btn btn-go" id="admApply" onclick="adminApply()" disabled>Apply</button>
     </div>
   </div>
