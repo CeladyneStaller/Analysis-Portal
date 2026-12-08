@@ -35,7 +35,7 @@ from typing import Any, Callable, Dict, Iterable, List, Optional, Set, Tuple
 
 from scripts.helpers import deaths, dupdetect, jsonbin, registry
 from scripts.helpers.record import (
-    FORBIDDEN_NAME_CHARS, PRE_ELX_TYPES, STAND_OPTIONS, build_index_entry,
+    FORBIDDEN_NAME_CHARS, PRE_ELX_TYPES, STAND_OPTIONS, build_index_entry, clean_claims, person_email, record_analysts,
     DURABILITY_SCRIPT, char_block, decode_sidecars, guesses_stand, input_file_keys,
     keep_filed_units, merge_detail_record, merge_index_entry,
     normalise_electrolyzer, old_electrolyzer_cells, parse_run_date,
@@ -754,6 +754,14 @@ def _plan_group(g: Dict[str, Any], by_key: Dict[str, Dict[str, Any]],
     merged_detail['sample_name'] = keep
     merged_entry['sample_name'] = keep
     merged_entry['bin_id'] = survivor
+    # Who analysed it, by their latest run in the merged record, not by the order the members merged in (`prefer`
+    # merges an older member last); anyone the entries named that its runs don't goes first.
+    analysts = record_analysts(merged_detail)
+    named = [w for w in merged_entry.get('by') or [] if w not in analysts] + analysts
+    if named:
+        merged_entry['by'] = named
+    else:
+        merged_entry.pop('by', None)
     run_date = parse_run_date(keep)
     if run_date:
         merged_entry['run_date'] = run_date
@@ -1122,6 +1130,98 @@ def set_stand(keys: List[str], stand: str, apply: bool = False,
     changed = {r['key'] for r in changes}
     _patch_index(lambda runs: [dict(e, stand=stand) if _key(e) in changed else e
                                for e in runs])
+    preview['applied'] = True
+    return preview
+
+
+# ─────────────────────────────────────────────────────────────────────
+#  Claims ("This was mine", owners.py): only the admin takes one back
+# ─────────────────────────────────────────────────────────────────────
+
+def list_claims() -> Dict[str, Any]:
+    """Every claim on a stored sample, newest first: {claims: [{key, sample_name, e, name, at}], people}."""
+    index = jsonbin.fetch_index()
+    people = index.get('people') if isinstance(index.get('people'), dict) else {}
+    rows = []
+    for e in _entries(index):
+        for c in clean_claims(e.get('claims')):
+            rows.append({'key': _key(e), 'sample_name': e.get('sample_name', ''), 'e': c['e'],
+                         'name': str(people.get(c['e']) or ''), 'at': c['at']})
+    rows.sort(key=lambda r: (r['sample_name'].lower(), r['e']))
+    rows.sort(key=lambda r: r['at'], reverse=True)
+    return {'claims': rows, 'total': len(rows)}
+
+
+def _claim_items(items: Any) -> List[Tuple[str, str]]:
+    out: List[Tuple[str, str]] = []
+    for it in items if isinstance(items, list) else []:
+        if not isinstance(it, dict):
+            raise ValueError('Each claim is named by its sample and person.')
+        k, who = str(it.get('key') or '').strip(), person_email(it.get('e'))
+        if not k or not who:
+            raise ValueError('Each claim is named by its sample and person.')
+        if (k, who) not in out:
+            out.append((k, who))
+    if not out:
+        raise ValueError('No claims were chosen.')
+    return out
+
+
+@_locked_when_applied(lambda index, a: _names_for(index, [k for k, _ in _claim_items(a['items'])]))
+def remove_claims(items: List[Dict[str, Any]], apply: bool = False) -> Dict[str, Any]:
+    """Take claims back: items [{key, e}], each a sample and the person whose claim goes.
+
+    Written to each record, then to the index once, after the backup every apply takes. The samples themselves
+    don't change.
+    """
+    pairs = _claim_items(items)
+    index = jsonbin.fetch_index()
+    by_key = {_key(e): e for e in _entries(index)}
+    people = index.get('people') if isinstance(index.get('people'), dict) else {}
+    rows, gone = [], {}
+    for k, who in pairs:
+        e = by_key.get(k)
+        if e is None:
+            raise ValueError(f'no stored sample with key {k}')
+        if who not in {c['e'] for c in clean_claims(e.get('claims'))}:
+            raise ValueError(f'{e.get("sample_name") or k} has no claim by {people.get(who) or who}')
+        rows.append({'key': k, 'sample_name': e.get('sample_name', ''), 'e': who,
+                     'name': str(people.get(who) or '')})
+        gone.setdefault(k, set()).add(who)
+    preview = {'removals': rows[:MAX_PREVIEW_ROWS], 'total': len(rows), 'applied': False}
+    if not apply:
+        return preview
+
+    def kept(claims: Any, k: str) -> List[Dict[str, str]]:
+        return [c for c in clean_claims(claims) if c['e'] not in gone[k]]
+
+    preview['backup'] = _snapshot(sorted(gone))
+    for k in sorted(gone):
+        e = by_key[k]
+        if not e.get('bin_id'):
+            continue
+        rec = jsonbin.fetch_detail_bin(e['bin_id'], hydrate=False)
+        left = kept(rec.get('claims'), k)
+        if left:
+            rec['claims'] = left
+        else:
+            rec.pop('claims', None)
+        jsonbin.update_detail_bin(e['bin_id'], rec, current_blocks=_blocks_of(rec))
+
+    def change(runs):
+        out = []
+        for e in runs:
+            k = _key(e)
+            if k in gone:
+                e = dict(e)
+                left = kept(e.get('claims'), k)
+                if left:
+                    e['claims'] = left
+                else:
+                    e.pop('claims', None)
+            out.append(e)
+        return out
+    _patch_index(change)
     preview['applied'] = True
     return preview
 

@@ -3150,6 +3150,136 @@
     .folder-order-head { flex-wrap: wrap; }
     .folder-order-meta { display: none; }
   }
+
+  /* ─── Use a past sample (December 2026) ─────────────────────────────────────────────────────────────────────
+     The Sample Name field searches the stored samples (yours first) and fills the form from one; Recall starts a
+     new analysis from a sample, shows only yours, and claims samples from before who ran what was recorded. */
+  .ns-wrap { position: relative; }
+  .ns-wrap > input { padding-right: 40px !important; }
+  .ns-btn {
+    position: absolute; right: 6px; top: 50%; transform: translateY(-50%);
+    width: 28px; height: 28px; display: grid; place-items: center;
+    background: transparent; border: none; border-radius: 5px; color: var(--text-dim); cursor: pointer;
+  }
+  .ns-btn:hover, .ns-wrap.open .ns-btn { background: var(--accent-strong); color: var(--accent); }
+  .ns-btn svg { width: 15px; height: 15px; }
+  .ns-list {
+    position: absolute; left: 0; right: 0; top: calc(100% + 4px); z-index: 60; display: none;
+    background: var(--surface); border: 1px solid var(--border-hover); border-radius: 8px;
+    box-shadow: 0 18px 40px rgba(0, 0, 0, .45); overflow: hidden; text-align: left;
+  }
+  .ns-wrap.open .ns-list { display: block; }
+  .sample-table .ns-list { min-width: 420px; }
+  .ns-group {
+    display: flex; align-items: center; gap: 8px; padding: 8px 12px 4px;
+    font-size: 10.5px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--text-dim);
+  }
+  .ns-group .ns-n { font-family: var(--mono); font-weight: 500; background: var(--surface-raised);
+    border-radius: 9px; padding: 0 7px; letter-spacing: 0; }
+  .ns-group .ns-hint { margin-left: auto; text-transform: none; letter-spacing: 0; font-weight: 400; font-size: 11px; }
+  .ns-row {
+    display: block; width: 100%; text-align: left; padding: 7px 12px; background: transparent; border: none;
+    border-left: 2px solid transparent; color: var(--text); font-family: var(--font); cursor: pointer;
+  }
+  .ns-row.hi { background: var(--accent-strong); border-left-color: var(--accent); }
+  .ns-row .ns-name { display: block; font-size: 13.5px; font-weight: 500; }
+  .ns-row .ns-name mark { background: var(--accent-strong); color: var(--text); border-radius: 2px; padding: 0 1px; }
+  .ns-row .ns-meta { display: block; font-size: 11.5px; color: var(--text-dim); margin-top: 1px; }
+  .ns-more, .ns-empty { padding: 5px 12px 7px; font-size: 11.5px; color: var(--text-dim); }
+  .ns-foot { border-top: 1px solid var(--border); background: var(--surface-raised); padding: 10px 12px 11px;
+    font-size: 12px; color: var(--text-dim); line-height: 1.45; }
+  .ns-foot b { color: var(--text); font-weight: 500; }
+  .ns-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 7px 0; }
+  .ns-chip { border-radius: 4px; padding: 2px 8px; font-size: 12px; background: var(--accent-glow);
+    border: 1px solid var(--accent-strong); color: var(--text); white-space: nowrap; }
+  .ns-keys { border-top: 1px solid var(--border); padding: 7px 12px; font-size: 11.5px; color: var(--text-dim);
+    display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .ns-keys kbd { display: inline-block; min-width: 16px; text-align: center; padding: 0 5px;
+    border: 1px solid var(--border-hover); border-bottom-width: 2px; border-radius: 4px;
+    font-family: var(--mono); font-size: 10.5px; color: var(--text); background: var(--surface-raised); line-height: 16px; }
+
+  .lk-box { max-width: 980px; box-sizing: border-box; border: 1px solid var(--accent-strong); background: var(--accent-glow);
+    border-radius: var(--radius); padding: 11px 14px 9px; margin-bottom: 14px; }
+  .lk-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 5px; }
+  .lk-head svg { width: 15px; height: 15px; color: var(--accent); flex: none; }
+  .lk-title { font-size: 13.5px; font-weight: 600; }
+  .lk-meta { font-size: 12px; color: var(--text-dim); }
+  .lk-btns { margin-left: auto; display: flex; gap: 8px; flex-wrap: wrap; }
+  .lk-btn { background: var(--surface-raised); border: 1px solid var(--border); color: var(--text);
+    border-radius: var(--radius); padding: 5px 11px; font-size: 12px; font-family: var(--font); cursor: pointer;
+    display: inline-flex; align-items: center; gap: 6px; }
+  .lk-btn:hover { border-color: var(--accent); color: var(--accent); }
+  .lk-btn svg { width: 13px; height: 13px; }
+  .lk-btn.go { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+  .lk-btn.go:hover:not(:disabled) { filter: brightness(1.1); color: #fff; }
+  .lk-btn:disabled { opacity: .4; cursor: default; }
+  .lk-line { display: grid; grid-template-columns: 104px minmax(0, 1fr); gap: 12px; padding: 5px 0;
+    font-size: 12.5px; line-height: 1.5; }
+  .lk-line .lk-k { color: var(--text-dim); font-size: 11px; font-weight: 600; text-transform: uppercase;
+    letter-spacing: .04em; padding-top: 2px; }
+  .params-grid .lk-filled, .sample-table input.lk-filled { border-color: rgba(71, 181, 255, .45); }
+  .lk-tag { display: inline-flex; align-items: center; gap: 5px; margin-left: 8px; color: var(--accent);
+    font-size: 11px; font-weight: 500; letter-spacing: 0; }
+  .lk-tag::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
+  .lk-rownote { font-size: 12px; color: var(--text-dim); margin: -8px 0 14px; line-height: 1.5; max-width: 980px; }
+  .lk-rownote .lk-btn { margin-left: 8px; padding: 2px 9px; vertical-align: middle; }
+  .lk-rownote .lk-rowline + .lk-rowline { margin-top: 4px; }
+  .lk-box.lk-notice { border-color: var(--border); background: var(--surface-raised); }
+  .lk-box.lk-notice .lk-title { font-weight: 500; font-size: 13px; }
+
+  .vf-own { display: none; align-items: center; gap: 6px; height: 30px; padding: 0 11px;
+    background: var(--surface-raised); border: 1px solid var(--border); color: var(--text-dim);
+    border-radius: var(--radius); font-family: var(--font); font-size: 12.5px; font-weight: 500;
+    text-transform: none; letter-spacing: 0; cursor: pointer; }
+  .vf-own.show { display: inline-flex; }
+  .vf-own.on { background: var(--accent-glow); border-color: var(--accent-strong); color: var(--accent); }
+  .vf-own svg { width: 13px; height: 13px; flex: none; }
+  .vf-own:first-of-type { margin-left: auto; }
+  .vf-own.show ~ .count { margin-left: 0; }
+  .vf-claimbar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 12px 18px 0;
+    padding: 10px 12px; border: 1px solid var(--accent-strong); background: var(--accent-glow);
+    border-radius: var(--radius); font-size: 12.5px; line-height: 1.45; }
+  .vf-claimbar[hidden] { display: none; }
+  .vf-claimbar svg { width: 15px; height: 15px; color: var(--accent); flex: none; }
+  .vf-claimbar .sp { margin-left: auto; }
+  .vf-claimbar .done { color: var(--text-dim); }
+  .runs-table td.vr-tick, .runs-table th.vr-tick { width: 28px; padding-right: 4px; }
+  .runs-table .vr-tick input { accent-color: var(--accent); width: 15px; height: 15px; margin: 1px 0 0; cursor: pointer; }
+
+  .rd-new { position: relative; display: inline-flex; }
+  .rd-tool-btn.rd-new-btn { color: var(--accent); border-color: var(--accent); background: var(--accent-glow);
+    font-weight: 500; display: inline-flex; align-items: center; gap: 6px; }
+  .rd-new-btn svg { width: 12px; height: 12px; }
+  .rd-menu { position: absolute; left: 0; top: calc(100% + 4px); z-index: 30; width: 330px; display: none;
+    background: var(--surface); border: 1px solid var(--border-hover); border-radius: 8px;
+    box-shadow: 0 18px 40px rgba(0, 0, 0, .45); overflow: hidden; }
+  .rd-new.open .rd-menu { display: block; }
+  .rd-menu .rd-menu-h, .rd-menu .rd-menu-f { display: block; }
+  .rd-menu .rd-menu-h { padding: 8px 12px 4px; font-size: 10.5px; font-weight: 600; text-transform: uppercase;
+    letter-spacing: .06em; color: var(--text-dim); }
+  .rd-menu button { display: flex; width: 100%; align-items: center; gap: 8px; background: transparent; border: none;
+    border-left: 2px solid transparent; padding: 8px 12px; color: var(--text); font-family: var(--font);
+    font-size: 13px; text-align: left; cursor: pointer; }
+  .rd-menu button:hover, .rd-menu button:focus { background: var(--accent-strong); border-left-color: var(--accent); outline: none; }
+  .rd-menu .rd-last { margin-left: auto; border-radius: 99px; padding: 0 8px; font-size: 10.5px;
+    font-family: var(--mono); background: var(--surface-raised); color: var(--text-dim); }
+  .rd-menu .rd-menu-f { border-top: 1px solid var(--border); padding: 8px 12px 9px; font-size: 11.5px;
+    color: var(--text-dim); line-height: 1.45; }
+  .rd-meta { margin-left: auto; font-size: 12px; color: var(--text-dim); }
+  .rd-claim { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 8px 12px;
+    border: 1px solid var(--border); background: var(--surface); border-radius: var(--radius);
+    margin-bottom: 14px; font-size: 12.5px; }
+  .rd-claim svg { width: 15px; height: 15px; color: var(--text-dim); flex: none; }
+  .rd-claim.mine svg { color: var(--accent); }
+  .rd-claim .sp { margin-left: auto; }
+
+  .adm-claims { width: 100%; border-collapse: collapse; }
+  .adm-claims th { text-align: left; color: var(--text-dim); font-weight: 600; font-size: 11px;
+    text-transform: uppercase; letter-spacing: .04em; padding: 7px 10px; border-bottom: 1px solid var(--border); }
+  .adm-claims td { padding: 8px 10px; border-bottom: 1px solid var(--border); font-size: 13px; }
+  .adm-claims td.when { font-family: var(--mono); font-size: 12px; color: var(--text-dim); }
+  .adm-claims tr.on td { background: var(--accent-glow); }
+  .adm-claims input { accent-color: var(--accent); width: 15px; height: 15px; margin: 0; }
 </style>
 </head>
 <body>
@@ -3316,7 +3446,7 @@ const PortalSignin = (function () {
     <!-- who is signed in, and Sign out: filled in by the server (app/signin.py, with_who), left out when the
          portal has no sign-in (SIGNIN=off) -->
     <!--who--><span class="who-sep" aria-hidden="true"></span>
-    <span class="who" id="whoBox" title="__WHO_EMAIL__"><span class="who-av" aria-hidden="true">__WHO_INITIALS__</span><span class="who-name">__WHO_NAME__</span></span>
+    <span class="who" id="whoBox" title="__WHO_EMAIL__" data-who-email="__WHO_EMAIL__"><span class="who-av" aria-hidden="true">__WHO_INITIALS__</span><span class="who-name">__WHO_NAME__</span></span>
     <button class="theme-toggle who-out" id="signOutBtn" onclick="PortalSignin.signOut()"
             title="Sign out of the portal on this browser">
       <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></svg>
@@ -3335,7 +3465,8 @@ const PortalSignin = (function () {
   <div class="tabview active" id="view-analysis">
 
   <!-- ─── Upload ─────────────────────────────── -->
-  <div class="section">
+  <!-- section-menus: the Sample Name search's list may reach past the card (December 2026) -->
+  <div class="section section-menus">
     <div class="section-head">New Analysis</div>
     <div class="section-body">
 
@@ -3446,6 +3577,11 @@ const PortalSignin = (function () {
     <div class="section section-menus">
       <div class="section-head">
         Analysis History
+        <!-- yours, and claiming samples from before who ran what was recorded: with a sign-in only (December 2026) -->
+        <button type="button" class="vf-own" id="vfMine" aria-pressed="false" onclick="vfSetMine(!VF_MINE)"
+                title="Only the samples you analysed or claimed">Only samples I analysed</button>
+        <button type="button" class="vf-own" id="vfClaim" aria-pressed="false" onclick="vfSetClaim(!VF_CLAIM)"
+                title="Claim samples you analysed before the portal recorded who ran what">Claim past samples</button>
         <span class="count" id="viewCount">0</span>
         <button class="view-refresh" onclick="loadViewRuns(true)"
                 title="Refetch the run index">Refresh</button>
@@ -3519,6 +3655,7 @@ const PortalSignin = (function () {
         </div>
         <div class="vf-pop" id="vfStepPop"></div>
         <div class="vf-chips" id="vfChips"></div>
+        <div class="vf-claimbar" id="vfClaimBar" hidden></div>
         <div class="view-meta" id="viewMeta"></div>
         <div id="viewRunsHost">
           <div class="empty">Open this tab to load analysis history</div>
@@ -4093,7 +4230,11 @@ async function loadViewRuns(force, quiet) {
     const same = quiet && json === _viewShown;
     _viewShown = json;
     const was = new Map(_viewRuns.map(e => [runKey(e), runStamp(e)]));
+    const runsWere = _viewRuns;
     _viewRuns = data.runs || [];
+    _viewPeople = data.people || {};
+    // A stored sample's settings read for its fill go with its old entry (Use a past sample).
+    if (typeof lkForgetSettings === 'function') lkForgetSettings(runsWere, _viewRuns);
     viewForgetRuns(_viewRuns.filter(e => was.has(runKey(e)) && was.get(runKey(e)) !== runStamp(e))
       .map(runKey));
     _viewFacets = data.facets || _viewFacets;
@@ -4202,6 +4343,8 @@ function clearAllFilters() {
   VF_ANALYSES = new Set();
   VF_COLS = null;
   VF_COND = {};
+  VF_MINE = false;
+  vfOwnSync();
   applyViewFilters();
 }
 
@@ -4241,6 +4384,9 @@ function renderFilterChips(active) {
       + `<span class="x" title="Use every condition again"`
       + ` onclick="vfClearSteps('${escapeAttr(a)}')">×</span></span>`);
   });
+  if (active.mine) chips.push(
+    `<span class="vf-chip"><span class="k">analysed by</span>me`
+    + `<span class="x" title="Show everyone’s samples" onclick="vfSetMine(false)">×</span></span>`);
   if (VF_COLS) chips.push(
     `<span class="vf-chip"><span class="k">columns</span>${VF_COLS.size} chosen`
     + `<span class="x" title="Follow the filter again"`
@@ -4713,6 +4859,9 @@ function applyViewFilters() {
   const passes = r => {
     if (samples.length
         && !samples.some(q => String(r.sample_name || '').toLowerCase().includes(q))) return false;
+    // Only mine; in claim mode, only what can be claimed (December 2026).
+    if (VF_MINE && !lkIsMine(r, LK_ME)) return false;
+    if (VF_CLAIM && !lkClaimable(r)) return false;
     if (script && r.script !== script) return false;
     if (stand && !standMatches(r.stand, stand)) return false;
     // timestamps are ISO Z, so a plain string prefix compare works by date
@@ -4755,7 +4904,7 @@ function applyViewFilters() {
   _vfRows = rows;
   vfRenderControls(rows);
   if (VF_STEP_POP_FOR) vfSyncStepPop();
-  renderFilterChips({ sample, script, stand, since, until });
+  renderFilterChips({ sample, script, stand, since, until, mine: VF_MINE });
   // The Comparisons picker is built from the same index, so it follows a load.
   if (document.getElementById('cmpPick')) cmpRenderPick();
   renderViewRuns(rows);
@@ -5078,7 +5227,9 @@ function setSort(key) {
 function renderViewRuns(rows) {
   const host = document.getElementById('viewRunsHost');
   if (!rows.length) {
-    host.innerHTML = '<div class="empty">No runs match these filters</div>';
+    host.innerHTML = VF_CLAIM
+      ? '<div class="empty">No samples to claim match these filters: each is recorded or claimed</div>'
+      : '<div class="empty">No runs match these filters</div>';
     return;
   }
   // Grouped once there is something to group by. Unfiltered and unoverridden
@@ -5141,9 +5292,14 @@ function renderViewRuns(rows) {
       return `<td class="num${tone}${sep}" title="${escapeAttr(title)}">`
            + `${escapeHtml(fmtNum(e.value))}${many}</td>`;
     }).join('');
+    // Claim mode: a tick, which doesn't open the row.
+    const tick = VF_CLAIM ? `<td class="vr-tick" onclick="event.stopPropagation()"><input type="checkbox"
+        data-key="${escapeAttr(runKey(r))}" aria-label="Claim ${escapeAttr(r.sample_name || '')}"
+        ${VF_TICKS.has(runKey(r)) ? 'checked' : ''}
+        onchange="vfTick('${escapeAttr(runKey(r))}', this.checked)"></td>` : '';
     return `<tr class="run-row" data-job="${escapeAttr(runKey(r))}"
         onclick="openRunDetail('${escapeAttr(runKey(r))}')">
-      <td class="sample-cell">${escapeHtml(r.sample_name || '—')}</td>
+      ${tick}<td class="sample-cell">${escapeHtml(r.sample_name || '—')}</td>
       <td class="mono" title="${escapeAttr(runDateTitle(r))}">${escapeHtml(runDateLabel(r))}</td>
       <td class="stand-cell">${escapeHtml(r.stand || '—')}</td>
       <td>${analysisStrip(r)}</td>
@@ -5162,7 +5318,7 @@ function renderViewRuns(rows) {
   // The group title is where the step scope belongs: it is the heading over
   // exactly the columns the scope changes.
   const band = grouped ? `<tr class="vr-gband">
-      <th colspan="4"></th>
+      <th colspan="${VF_CLAIM ? 5 : 4}"></th>
       ${groups.map((g, gi) => {
         const c = vfCondCount(rows, g.analysis);
         return `<th colspan="${g.metrics.length}"`
@@ -5176,8 +5332,11 @@ function renderViewRuns(rows) {
       }).join('')}
     </tr>` : '';
 
+  const allTicked = VF_CLAIM && rows.length > 0 && rows.every(r => VF_TICKS.has(runKey(r)));
   host.innerHTML = `<table class="runs-table">
     <thead>${band}<tr>
+      ${VF_CLAIM ? `<th class="vr-tick"><input type="checkbox" id="vfTickAll" aria-label="Tick every listed sample"
+          ${allTicked ? 'checked' : ''} onchange="vfTickAll(this.checked)"></th>` : ''}
       ${sortable('sample', 'Sample')}
       ${sortable('date', 'Run date')}
       <th>Stand</th><th>Analyses</th>
@@ -5320,7 +5479,11 @@ function renderRunDetail(detail, key) {
   html += `<button class="rd-tool-btn rd-dl-run"
                    onclick="downloadXlsx('${escapeAttr(jobId)}')">
              ⭳ Download xlsx — whole sample</button>`;
+  // A new analysis from this sample, who analysed it last, and claiming it (December 2026).
+  const own = rdOwnBits(detail, jobId);
+  html += own.btn + own.meta;
   html += `</div>`;
+  html += own.strip;
   // An FC Durability test's dismissed OCV deaths, and any waiting for an admin.
   if ((!only || anaOf(only) === 'fc_durability') && fam !== 'elx') {
     html += rdDeathsBlock(detail, jobId);
@@ -14447,9 +14610,9 @@ function admPane(i, btn) {
     b.classList.toggle('on', Number(b.dataset.pane) === i));
   ADM_STATE = { pane: i };
   const apply = document.getElementById('admApply');
-  apply.className = 'btn ' + (i === 3 ? 'btn-danger' : 'btn-go');
+  apply.className = 'btn ' + (i === 3 || i === 6 ? 'btn-danger' : 'btn-go');
   apply.textContent = ['Review merges…', 'Rename', 'Set stand', 'Unlist', 'Rebuild',
-                       'Dismiss death'][i];
+                       'Dismiss death', 'Remove claims'][i];
   apply.disabled = true;
   // Duplicates' review has Back where the other panes have Close.
   document.getElementById('admBack').hidden = true;
@@ -14460,9 +14623,10 @@ function admPane(i, btn) {
     'Writes the index and the detail record together.',
     'Restore and remove are applied separately.',
     'Rewrites the records it re-files, then the index once.',
-    'Writes the index and the detail record together. Restore puts a death back.'][i];
+    'Writes the index and the detail record together. Restore puts a death back.',
+    'Writes each sample’s record, then the index once. A backup is taken first and downloads.'][i];
   [admPaneDuplicates, admPaneRename, admPaneStand, admPaneAddDelete,
-   admPaneRebuild, admPaneDeaths][i]();
+   admPaneRebuild, admPaneDeaths, admPaneClaims][i]();
 }
 
 const admOpts = (list, sel) => list.map(v =>
@@ -16771,7 +16935,7 @@ async function adminApply() {
   const btn = document.getElementById('admApply');
   const label = btn.textContent;
   btn.disabled = true; btn.textContent = 'Working…';
-  const tag = ['merge', 'rename', 'stand', 'delete', 'elx-rebuild', 'deaths'][ADM_PANE];
+  const tag = ['merge', 'rename', 'stand', 'delete', 'elx-rebuild', 'deaths', 'claims'][ADM_PANE];
   let res = null, ddKey = null;
   try {
     if (ADM_PANE === 0) {
@@ -16823,6 +16987,10 @@ async function adminApply() {
       ddKey = st.key;
       viewForgetRuns([ddKey]);
       ADM_DD_WANT = { key: ddKey };
+    } else if (ADM_PANE === 6) {
+      // Claims taken back: each record, then the index; the backup the server took first comes back.
+      res = await adminPost('claims/remove', { items: admClaimsItems(ADM_STATE.claims), apply: true });
+      LK_SETTINGS.clear();
     } else {
       const purge = document.getElementById('admPurge').checked;
       // A purge is irreversible, so the confirm names what is about to go and
@@ -16975,6 +17143,7 @@ const fiFolder = document.getElementById('fi-folder');
 const fiMulti = document.getElementById('fi-multi');
 
 function setUploadMode(mode) {
+  lkRowsAbandon();
   uploadMode = mode;
   document.getElementById('btn-files').classList.toggle('active', mode === 'files');
   document.getElementById('btn-folder').classList.toggle('active', mode === 'folder');
@@ -17098,6 +17267,7 @@ function addFiles(list) {
 const DATA_EXTENSIONS = ['.csv', '.txt', '.tsv', '.fcd'];
 
 function addFolderFiles(list) {
+  lkRowsAbandon();
   files = [];
   clearFolderOrder();
   // ... and the sample table Identify Samples made for the previous parent.
@@ -17310,6 +17480,7 @@ function clearFolderOrder() {
 
 function identifySamples() {
   if (!files.length) return;
+  lkRowsAbandon();
 
   const script = document.getElementById('sel').value;
   const isSeq = SEQUENTIAL_FOLDER_SCRIPTS.includes(script);
@@ -17554,12 +17725,15 @@ function renderSampleTable() {
       <td><span class="sample-folder">${esc(s.displayName)}/</span></td>
       <td><input type="text" data-sample-name value="${esc(s.sampleName)}"
                  oninput="markSampleName(this, null); validateAllSampleNames();"
-                 onchange="samples[${i}].sampleName=this.value"></td>
+                 onchange="samples[${i}].sampleName=this.value; lkRowNotes()"></td>
       <td>${s.files.length}</td>
     </tr>`;
   });
   html += '</tbody></table>';
   wrap.innerHTML = html;
+  // Each row's name searches the stored samples too (lkAttach).
+  wrap.querySelectorAll('input[data-sample-name]').forEach((el, i) => lkAttach(el, i));
+  lkRowNotes();
 
   // Update per-sample dropdown
   const sel = document.getElementById('sample-select');
@@ -17765,6 +17939,8 @@ function showStandRequired(needing, shared) {
 
 function wireSampleNameField() {
   const el = document.querySelector('[data-param="sample_name"]');
+  // The search of the stored samples (lkAttach, December 2026).
+  if (el) lkAttach(el, -1);
   if (!el || el.dataset.nameWired) return;
   el.dataset.nameWired = '1';
   el.addEventListener('input', () => { sampleNameReplaceable = false; validateAllSampleNames(); });
@@ -17870,6 +18046,9 @@ document.getElementById('sel').addEventListener('change', () => {
   renderParams();
   autoPopulateSampleName();
   updateIdentifyBtn();
+  // A fill from a stored sample is made again for the new script's form, the table's too.
+  lkRefill();
+  lkRefillRows();
 });
 
 function renderParams() {
@@ -18020,6 +18199,7 @@ document.getElementById('go').addEventListener('click', async () => {
 
       markSubmittedName(submittedName);
       resetStandToKeep();
+      lkAfterSubmit();
       files = []; samples = [];
       document.getElementById('sample-container').style.display = 'none';
       renderChips();
@@ -18063,6 +18243,7 @@ document.getElementById('go').addEventListener('click', async () => {
 
       markSubmittedName(submittedName);
       resetStandToKeep();
+      lkAfterSubmit();
       files = []; orderedFolders = [];
       document.getElementById('folder-order-container').style.display = 'none';
       renderChips();
@@ -18097,6 +18278,7 @@ document.getElementById('go').addEventListener('click', async () => {
 
       markSubmittedName(submittedName);
       resetStandToKeep();
+      lkAfterSubmit();
       files = [];
       renderChips();
     }
@@ -18795,6 +18977,1368 @@ document.addEventListener('keydown', e => {
     init();
   }
 })();
+
+// ═══ Use a past sample (December 2026) ══════════════════════════════════════════════════════════════════════════
+// Since the sign-in, every run pushed keeps who analysed it; the index lists them per sample (`by`) and names them
+// (`people`). A sample stored before that can be claimed ("This was mine": `claims`), and only the admin takes a
+// claim back. Three things read it:
+//   - the Sample Name field searches the stored samples, yours first, and fills the form from one (lkFill): its
+//     name, and the settings its runs kept or its results carry (GET /api/view/runs/{key}/settings);
+//   - Recall's "Only samples I analysed", and "New analysis from this sample" in a run's detail;
+//   - claim mode in Recall, and the claim strip in a run's detail; the admin's Claims pane takes claims back.
+// Who is signed in is in the header's who block (app/signin.py, with_who); with no sign-in (SIGNIN=off) none of
+// "yours" or claiming appears, and the search lists every sample as one list.
+
+// Who is signed in: {email, name}, or null.
+var LK_ME = (function () {
+  const b = document.querySelector('[data-who-email]');
+  const e = String((b && b.getAttribute('data-who-email')) || '').trim().toLowerCase();
+  if (!e || e.startsWith('__') || e.indexOf('@') < 0) return null;
+  const n = b.querySelector('.who-name');
+  return { email: e, name: String((n && n.textContent) || '').trim() };
+})();
+var _viewPeople = {};          // {email: name}, from the run list (viewstore.index_people)
+var LK_FILL = null;            // the form's fill, while it stands (lkFill)
+var LK_ROWFILLS = {};          // sample-table row -> its fill, for Undo (lkFillRow)
+var LK_ROWBASE = null;         // the table before its first row fill: {allMatched, shared, unticked}
+var LK_ROWNOTE = '';           // what became of the table's fills when the script changed
+var LK_NOTICE = '';            // what became of the form's fill when the script changed
+var LK_SETTINGS = new Map();   // "key\u0000script" -> the settings read (or the promise of them)
+var VF_MINE = false;           // Recall: only samples I analysed or claimed
+var VF_CLAIM = false;          // Recall: claim mode
+var VF_TICKS = new Set();      // claim mode: the samples ticked
+var VF_CLAIMED = null;         // claim mode: what the last claim said
+
+const LK_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+// Samples per group in the name search.
+const LK_MAX = 6;
+const LK_NEVER = ['sample_name', 'image_format', 'stand'];
+const LK_ICON_HISTORY = '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/></svg>';
+const LK_ICON_FILL = '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>';
+const LK_ICON_UNDO = '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>';
+const LK_ICON_CARET = '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>';
+const LK_ICON_CHECK = '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>';
+const LK_ICON_USER_PLUS = '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6M22 11h-6"/></svg>';
+const LK_ICON_USER_CHECK = '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="m16 11 2 2 4-4"/></svg>';
+
+// ── words ────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+// "9 Jan", or "24 Nov 2026" when not this year; '' for no date.
+function lkDay(iso, now) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(iso || ''));
+  if (!m) return '';
+  const year = (now || new Date()).getUTCFullYear();
+  const day = `${Number(m[3])} ${LK_MONTHS[Number(m[2]) - 1] || '?'}`;
+  return Number(m[1]) === year ? day : `${day} ${m[1]}`;
+}
+
+// "8 Jan 2027": always with its year.
+function lkDate(iso) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(iso || ''));
+  return m ? `${Number(m[3])} ${LK_MONTHS[Number(m[2]) - 1] || '?'} ${m[1]}` : '';
+}
+
+// A form label as a phrase and its unit: "Geometric Area (cm²)" -> {name: "Geometric area", unit: "cm²"}. A
+// parenthesis that isn't a unit ("for folder scan") goes; "seconds" reads "s".
+function lkFieldWords(label) {
+  const text = String(label || '').trim();
+  const m = /^(.*?)\s*\(([^)]*)\)\s*$/.exec(text);
+  let name = m ? m[1] : text, unit = '';
+  if (m) {
+    const first = m[2].split(',')[0].trim();
+    if (first && !/^[a-z]{3,}\s/.test(first)) unit = first === 'seconds' ? 's' : first;
+  }
+  const words = name.split(/\s+/).filter(Boolean);
+  name = words.map((w, i) => (i === 0 || /[A-Z].*[A-Z]|\d|_|^Pt$|^Tafel$/.test(w)) ? w : w.toLowerCase()).join(' ');
+  return { name, unit };
+}
+
+// A value as the form shows it, with its unit: "25 cm²", "a2", "60 s".
+function lkValueText(value, unit) {
+  const v = typeof value === 'number' ? String(Math.round(value * 1e6) / 1e6) : String(value);
+  return unit ? `${v} ${unit}` : v;
+}
+
+// A list read as words: "a", "a and b", "a, b and c".
+function lkAnd(items) {
+  const xs = (items || []).filter(Boolean);
+  return xs.length < 2 ? (xs[0] || '') : xs.slice(0, -1).join(', ') + ' and ' + xs[xs.length - 1];
+}
+
+// A person by name: the people map's, else the email's first part.
+function lkPerson(email, people) {
+  const e = String(email || '');
+  const n = (people || {})[e];
+  return n || (e ? e.split('@')[0] : '');
+}
+
+// ── whose samples ────────────────────────────────────────────────────────────────────────────────────────────────
+
+function lkClaims(entry) {
+  return Array.isArray(entry && entry.claims) ? entry.claims.filter(c => c && c.e) : [];
+}
+function lkBy(entry) {
+  return Array.isArray(entry && entry.by) ? entry.by.filter(Boolean) : [];
+}
+// Mine: I analysed it, or claimed it.
+function lkIsMine(entry, me) {
+  if (!me || !entry) return false;
+  return lkBy(entry).includes(me.email) || lkClaims(entry).some(c => c.e === me.email);
+}
+// Claimable: nobody is recorded on it and nobody has claimed it.
+function lkClaimable(entry) {
+  return !!entry && !lkBy(entry).length && !lkClaims(entry).length;
+}
+
+// Whether a sample name matches the search, as Recall's search does: any '|' alternative within the name.
+function lkMatches(name, query) {
+  const q = String(query || '').toLowerCase().split('|').map(x => x.trim()).filter(Boolean);
+  if (!q.length) return true;
+  const n = String(name || '').toLowerCase();
+  return q.some(x => n.includes(x));
+}
+
+// The samples the name search lists: {yours, others, moreYours, moreOthers}, each newest first and at most LK_MAX.
+// `fam`, the form's family: samples of the other one are left out. With no one signed in, or an empty search,
+// "others" holds what isn't yours; an empty search lists only yours (with no sign-in: the newest samples).
+function lkListGroups(runs, query, me, fam, inFam) {
+  const q = String(query || '').trim();
+  const fits = (runs || []).filter(r => r && r.sample_name && (!fam || !inFam || inFam(r, fam))
+                                     && lkMatches(r.sample_name, q));
+  const newest = (a, b) => String(b.timestamp || '').localeCompare(String(a.timestamp || ''))
+    || String(a.sample_name).localeCompare(String(b.sample_name));
+  fits.sort(newest);
+  const yours = me ? fits.filter(r => lkIsMine(r, me)) : [];
+  let others = me ? fits.filter(r => !lkIsMine(r, me)) : fits;
+  if (!q && me) others = [];
+  return { yours: yours.slice(0, LK_MAX), others: others.slice(0, LK_MAX),
+           moreYours: Math.max(0, yours.length - LK_MAX), moreOthers: Math.max(0, others.length - LK_MAX) };
+}
+
+// A listed sample's second line: "Fuel Cell Performance Analysis · analysed 9 Jan by J. Park · FCTS 3".
+function lkRowMeta(entry, me, people, now, label) {
+  const parts = [];
+  if (entry.script) parts.push(label ? label(entry.script) : entry.script);
+  let when = entry.timestamp ? `analysed ${lkDay(entry.timestamp, now)}` : '';
+  const by = lkBy(entry), last = by[by.length - 1];
+  const mineClaim = me && lkClaims(entry).find(c => c.e === me.email);
+  if (last && !(me && last === me.email)) when += `${when ? ' ' : ''}by ${lkPerson(last, people)}`;
+  if (when) parts.push(when);
+  // Claims are a signed-in person's: with no sign-in none is said.
+  if (me && mineClaim && !by.includes(me.email)) parts.push('claimed by you');
+  else if (me && !by.length && lkClaims(entry).length && !mineClaim) parts.push(`claimed by ${lkPerson(lkClaims(entry)[0].e, people)}`);
+  if (entry.stand) parts.push(entry.stand);
+  return parts.join(' · ');
+}
+
+// ── the fill ─────────────────────────────────────────────────────────────────────────────────────────────────────
+
+// What a fill would do to the form: `fields`, the form's declared fields ({key, label, type, options}); `current`,
+// {key: value} as the form holds them. -> {set: {key: text}, filled: [key], notRecorded: [key],
+// disagree: [key], skipped: [key]} for the form's settings; the name, image format and stand are never set.
+function lkFillPlan(settings, fields, current) {
+  const plan = { set: {}, filled: [], notRecorded: [], disagree: [], skipped: [] };
+  const got = (settings && settings.fields) || {};
+  (fields || []).forEach(f => {
+    const key = f && f.key;
+    if (!key || LK_NEVER.includes(key)) return;
+    const g = got[key] || { status: 'not_recorded' };
+    if (g.status === 'run' || g.status === 'results') {
+      let text = typeof g.value === 'number' ? String(Math.round(g.value * 1e6) / 1e6) : String(g.value);
+      if (f.type === 'select') {
+        const opts = (f.options || []).map(o => String(o.value));
+        if (!opts.includes(text)) { plan.skipped.push(key); return; }
+      }
+      plan.set[key] = text;
+      plan.filled.push(key);
+    } else if (g.status === 'disagree') {
+      plan.disagree.push(key);
+    } else {
+      plan.notRecorded.push(key);
+    }
+  });
+  return plan;
+}
+
+// Where a fill's values came from, for its line: "from its 8 Jan run", "from its stored results", "from its runs
+// and results" (several runs: the latest's date).
+function lkFrom(settings, plan, now) {
+  const got = (settings && settings.fields) || {};
+  const runs = [...new Set(plan.filled.filter(k => got[k].status === 'run').map(k => got[k].at))].sort();
+  const results = plan.filled.some(k => got[k].status === 'results');
+  if (runs.length && results) return 'from its runs and stored results';
+  if (runs.length === 1) return `from its ${lkDay(runs[0], now)} run`;
+  if (runs.length) return `from its runs (the latest ${lkDay(runs[runs.length - 1], now)})`;
+  return results ? 'from its stored results' : '';
+}
+
+// The analyses results were read from, as the box says it: "its ECSA results".
+function lkResultsWord(analyses, label) {
+  const names = [...new Set((analyses || []).map(a => label ? label(a) : a))];
+  return `its ${names.length ? lkAnd(names) + ' ' : ''}results`;
+}
+
+// The lines of the fill's box: {title, meta, lines: [[label, text]], buttons: [[act, text]]}.
+//   ctx: {fields (the form's), script, scriptLabel, me, people, now, mode ('sample' | 'own'), own (in 'sample' mode
+//         the name offered back, in 'own' the name the field holds), also (a second name offered back),
+//         stored (whether `own` is a stored sample),
+//         hasStand, standText, standWas (the stand the form had, when the pick changed it), imageText, label}
+function lkBoxLines(settings, plan, ctx) {
+  const c = ctx || {};
+  const byKey = {};
+  (c.fields || []).forEach(f => { if (f && f.key) byKey[f.key] = f; });
+  const words = k => lkFieldWords((byKey[k] || {}).label || k);
+  const got = (settings && settings.fields) || {};
+  const name = (settings && settings.name) || '';
+  const last = (settings && settings.last) || {};
+  const out = { title: (c.mode === 'own' ? 'Settings from ' : 'Filled from ') + name, lines: [], buttons: [] };
+  const who = last.by ? (c.me && last.by === c.me.email ? 'you' : (last.by_name || lkPerson(last.by, c.people))) : '';
+  out.meta = [last.script ? (c.scriptLabel ? c.scriptLabel(last.script) : last.script) : '',
+              last.at ? `analysed ${lkDate(last.at)}${who ? ' by ' + who : ''}` : ''].filter(Boolean).join(' · ');
+
+  if (plan.filled.length) {
+    const results = plan.filled.filter(k => got[k].status === 'results');
+    const analyses = [...new Set(results.flatMap(k => got[k].analyses || []))];
+    const text = plan.filled.map(k => { const w = words(k); return `${w.name} ${lkValueText(plan.set[k], w.unit)}`; })
+      .join(' · ');
+    out.lines.push(['Filled', results.length && results.length === plan.filled.length
+      ? `${text}, read from ${lkResultsWord(analyses, c.label)}` : text]);
+  } else {
+    out.lines.push(['Filled', 'Nothing: none of this form’s settings were recorded for this sample']);
+  }
+  const unchanged = [];
+  if (c.imageText) unchanged.push(`Image format ${c.imageText}`);
+  if (c.hasStand && !c.standWas) unchanged.push(`Test stand: ${c.standText || 'Keep stored stand'}`);
+  if (unchanged.length) out.lines.push(['Unchanged', unchanged.join(' · ')]);
+  // A stand chosen before the pick gives way to the stored sample's: said, not counted as unchanged.
+  if (c.hasStand && c.standWas) out.lines.push(['Changed', `Test stand: ${c.standText || 'Keep stored stand'}, from ${c.standWas}`]);
+  plan.disagree.forEach(k => {
+    const w = words(k);
+    const vals = (got[k].values || []).map(v => lkValueText(v, ''));
+    out.lines.push(['Not filled', `${w.name}: its results disagree (${lkAnd(vals)}${w.unit ? ' ' + w.unit : ''}), `
+                    + 'so it was left as the form had it']);
+  });
+  const skipped = plan.skipped.map(k => words(k).name);
+  if (skipped.length) out.lines.push(['Not filled', `${lkAnd(skipped)}: the form has no such choice now`]);
+  if (plan.notRecorded.length) {
+    const ran = ((settings && settings.runs) || []).some(r => r.script === c.script);
+    if (plan.notRecorded.length > 3) {
+      const why = ran ? 'they weren’t recorded'
+        : `this sample has no ${c.scriptLabel ? c.scriptLabel(c.script) : c.script} run`;
+      out.lines.push(['Not recorded', `The other ${plan.notRecorded.length} settings: ${why}, so they stay as the form had them`]);
+    } else {
+      const ws = plan.notRecorded.map(k => words(k));
+      const one = ws.length === 1 && (c.current || {})[plan.notRecorded[0]] !== undefined && (c.current || {})[plan.notRecorded[0]] !== '';
+      out.lines.push(['Not recorded', one
+        ? `${ws[0].name}: left at ${lkValueText(c.current[plan.notRecorded[0]], ws[0].unit)}, as the form had it`
+        : `${lkAnd(ws.map(w => w.name))}: left as the form had them`]);
+    }
+  }
+  if (c.mode === 'own') {
+    out.lines.push(['Name', !c.own ? 'None yet: type one, or use the stored sample’s.'
+      : c.stored ? `${c.own}: this run is added to that stored sample, with these settings.`
+      : `${c.own} is a new sample.${c.hasStand ? ' Choose the stand it ran on: a new sample has no stored stand to keep.' : ''}`]);
+    out.buttons.push(['sample', `Use ${name} instead`]);
+  } else {
+    // An FC Durability run is the test's whole account: it replaces every durability measurement the sample holds
+    // (record.displaced_by), not only those at its own steps.
+    out.lines.push(['Name', c.script === LK_DURABILITY
+      ? 'This run is added to the stored sample. As an FC Durability run it replaces every durability measurement '
+        + 'the sample holds; its other results are kept.'
+      : 'This run is added to the stored sample. Results for an analysis and step it already holds are replaced; '
+        + 'the rest are kept.']);
+    if (c.own && c.own !== name) out.buttons.push(['own', `Use ${c.own} instead`]);
+    if (c.also && c.also !== name && c.also !== c.own) out.buttons.push(['also', `Use ${c.also} instead`]);
+  }
+  out.buttons.push(['undo', 'Undo']);
+  return out;
+}
+
+// The foot of the name search, for the sample highlighted: {head, chips, tail}.
+function lkFootLines(settings, plan, ctx) {
+  const c = ctx || {};
+  const byKey = {};
+  (c.fields || []).forEach(f => { if (f && f.key) byKey[f.key] = f; });
+  const chips = plan.filled.map(k => {
+    const w = lkFieldWords((byKey[k] || {}).label || k);
+    return `${w.name} ${lkValueText(plan.set[k], w.unit)}`;
+  });
+  const from = lkFrom(settings, plan, c.now);
+  const head = chips.length ? `would fill, ${from}` : 'would fill nothing but its name: none of this form’s settings were recorded';
+  const stand = (settings && settings.stand) || '';
+  const tail = 'and its name: this run would be added to that sample' + (c.hasStand && stand ? `, which stays on ${stand}.` : '.');
+  return { head, chips, tail };
+}
+
+// The scripts "New analysis from this sample" offers: the menu's, of the sample's family, its own last first.
+function lkMenuScripts(entry, menu, familyOf, famsOf) {
+  const fams = famsOf ? famsOf(entry) : null;
+  const list = (menu || []).filter(s => !fams || !familyOf || !familyOf(s) || fams.has(familyOf(s)));
+  const last = entry && entry.script;
+  return list.slice().sort((a, b) => (b === last) - (a === last));
+}
+
+// The strip in a run's detail: {kind: 'claim' | 'mine' | 'theirs', text} or null.
+function lkStrip(entry, me, people) {
+  if (!me || !entry) return null;
+  const claims = lkClaims(entry);
+  const mine = claims.find(c => c.e === me.email);
+  if (mine) return { kind: 'mine', text: `Claimed by you${mine.at ? ' on ' + lkDate(mine.at) : ''}. It counts as yours in `
+                     + 'the name search and in Only samples I analysed. Only the admin can take a claim back.' };
+  if (claims.length) return { kind: 'theirs', text: `Claimed by ${lkPerson(claims[0].e, people)}`
+                              + `${claims[0].at ? ' on ' + lkDate(claims[0].at) : ''}.` };
+  if (!lkBy(entry).length) return { kind: 'claim', text: 'Who ran this wasn’t recorded: it was stored before the portal kept that.' };
+  return null;
+}
+
+// What a claim answered, as the claim bar says it.
+function lkClaimedText(res, people) {
+  const ok = (res && res.claimed) || [], no = (res && res.refused) || [];
+  const parts = [];
+  if (ok.length) parts.push(`Claimed ${ok.length} sample${ok.length === 1 ? '' : 's'}. Only the admin can take a claim back.`);
+  if (res && res.index_error) parts.push(`The list of samples couldn’t be updated (${res.index_error}): claim `
+                                        + `${ok.length === 1 ? 'it' : 'them'} again to finish.`);
+  if (no.length) parts.push(`Not claimed: ${no.map(x => `${x.sample_name || x.key} (${x.reason})`).join('; ')}.`);
+  return parts.join(' ') || 'Nothing was claimed.';
+}
+
+// ── the settings of a stored sample ──────────────────────────────────────────────────────────────────────────────
+
+function lkSettings(key, script) {
+  const k = key + '\u0000' + script;
+  if (!LK_SETTINGS.has(k)) {
+    const p = fetch(`/api/view/runs/${encodeURIComponent(key)}/settings?script=${encodeURIComponent(script)}`)
+      .then(async r => {
+        const d = await r.json().catch(() => null);
+        if (!r.ok) throw new Error((d && d.detail) || ('HTTP ' + r.status));
+        return d;
+      });
+    p.catch(() => LK_SETTINGS.delete(k));
+    LK_SETTINGS.set(k, p);
+  }
+  return LK_SETTINGS.get(k);
+}
+
+// A sample's index entry as far as its settings go: a push, a rename, a merge, a stand or a claim changes it.
+function lkEntryStamp(e) {
+  return JSON.stringify([e.timestamp || '', e.job_id || '', e.n_jobs || '', e.sample_name || '', e.stand || '',
+                         lkBy(e), lkClaims(e)]);
+}
+
+// The run list read again (loadViewRuns): the settings read for each sample whose entry changed or went are dropped,
+// to be read afresh.
+function lkForgetSettings(before, after) {
+  const was = new Map((before || []).map(e => [runKey(e), lkEntryStamp(e)]));
+  const now = new Map((after || []).map(e => [runKey(e), lkEntryStamp(e)]));
+  [...LK_SETTINGS.keys()].forEach(k => {
+    const key = k.split('\u0000')[0];
+    if (!now.has(key) || now.get(key) !== was.get(key)) LK_SETTINGS.delete(k);
+  });
+}
+
+// The stored samples, from the index Recall reads: one read at a time, however fast the typing. A list read more
+// than VIEW_REREAD_MS ago is read again in the background, and an open search drawn again when it's in.
+var _lkRunsRead = null;
+async function lkRuns() {
+  if (!_viewRuns.length || !_viewLoaded) {
+    if (!_lkRunsRead) _lkRunsRead = loadViewRuns(_viewForce, true).catch(() => {}).finally(() => { _lkRunsRead = null; });
+    await _lkRunsRead;
+  } else if (!_lkRunsRead && !_viewReading && Date.now() - _viewReadAt >= VIEW_REREAD_MS) {
+    _lkRunsRead = loadViewRuns(false, true).catch(() => {}).finally(() => {
+      _lkRunsRead = null;
+      if (LK_NS) lkRender();
+    });
+  }
+  return _viewRuns;
+}
+
+function lkFormFields(script) {
+  const def = scriptDefs[script];
+  return (def && def.params) || [];
+}
+function lkFamilyOfScript(script) {
+  return (typeof scriptFamily === 'function' && scriptFamily(script))
+    || (/^Electrolyzer/.test(String(script || '')) ? 'elx' : 'fc');
+}
+function lkLabel(a) { return typeof anaLabel === 'function' ? anaLabel(a) : a; }
+
+// ── the name search ──────────────────────────────────────────────────────────────────────────────────────────────
+
+var LK_NS = null;              // the open search: {wrap, input, row, items, hi, before, seq}
+
+// Wrap a Sample Name input with the search. `row`: its sample-table row, or -1 for the form's own field.
+function lkAttach(input, row) {
+  if (!input || input.dataset.lkWired) return;
+  input.dataset.lkWired = '1';
+  const wrap = document.createElement('div');
+  wrap.className = 'ns-wrap';
+  input.parentNode.insertBefore(wrap, input);
+  wrap.appendChild(input);
+  input.setAttribute('autocomplete', 'off');
+  input.setAttribute('aria-autocomplete', 'list');
+  input.setAttribute('aria-expanded', 'false');
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.className = 'ns-btn';
+  btn.title = btn.ariaLabel = 'Past samples';
+  btn.setAttribute('aria-label', 'Past samples');
+  btn.innerHTML = LK_ICON_HISTORY;
+  wrap.appendChild(btn);
+  const list = document.createElement('div');
+  list.className = 'ns-list';
+  wrap.appendChild(list);
+  input.addEventListener('focus', () => { input.dataset.lkBefore = input.value; });
+  input.addEventListener('input', () => { if (row < 0 && LK_FILL) lkNameEdited(input); lkOpen(wrap, row); });
+  input.addEventListener('keydown', e => lkKey(e, wrap, row));
+  input.addEventListener('blur', () => setTimeout(() => {
+    if (LK_NS && LK_NS.wrap === wrap && !wrap.contains(document.activeElement)) lkClose();
+  }, 150));
+  btn.addEventListener('mousedown', e => e.preventDefault());
+  btn.addEventListener('click', () => {
+    if (LK_NS && LK_NS.wrap === wrap) { lkClose(); return; }
+    input.focus();
+    lkOpen(wrap, row);
+  });
+}
+
+function lkScript() { return document.getElementById('sel').value; }
+
+async function lkOpen(wrap, row) {
+  const input = wrap.querySelector('input');
+  if (!LK_NS || LK_NS.wrap !== wrap) {
+    lkClose();
+    LK_NS = { wrap, input, row, items: [], hi: -1, before: input.dataset.lkBefore || '', seq: 0 };
+  }
+  wrap.classList.add('open');
+  input.setAttribute('aria-expanded', 'true');
+  const seq = ++LK_NS.seq;
+  if (!_viewRuns.length) wrap.querySelector('.ns-list').innerHTML = '<div class="ns-empty">Reading the stored samples…</div>';
+  await lkRuns();
+  if (!LK_NS || LK_NS.wrap !== wrap || seq !== LK_NS.seq) return;
+  lkRender();
+}
+
+function lkClose() {
+  if (!LK_NS) return;
+  LK_NS.wrap.classList.remove('open');
+  LK_NS.input.setAttribute('aria-expanded', 'false');
+  LK_NS = null;
+}
+
+function lkRender() {
+  const ns = LK_NS;
+  if (!ns) return;
+  const list = ns.wrap.querySelector('.ns-list');
+  const script = lkScript();
+  const q = ns.input.value;
+  const g = lkListGroups(_viewRuns, q, LK_ME, script ? lkFamilyOfScript(script) : '',
+                         typeof inFamily === 'function' ? inFamily : null);
+  const was = ns.items[ns.hi];
+  ns.items = g.yours.concat(g.others);
+  // Drawn again for the same search (the run list read again in the background): the same sample stays
+  // highlighted, so Enter picks what the foot shows.
+  if (was && ns.q === q) {
+    const j = ns.items.findIndex(r => runKey(r) === runKey(was));
+    if (j >= 0) ns.hi = j;
+  }
+  ns.q = q;
+  if (ns.hi >= ns.items.length) ns.hi = ns.items.length - 1;
+  if (ns.hi < 0 && ns.items.length) ns.hi = 0;
+  const mark = name => {
+    const alt = String(q || '').toLowerCase().split('|').map(x => x.trim()).find(x => x && String(name).toLowerCase().includes(x));
+    if (!alt) return escapeHtml(name);
+    const i = String(name).toLowerCase().indexOf(alt);
+    return escapeHtml(name.slice(0, i)) + '<mark>' + escapeHtml(name.slice(i, i + alt.length)) + '</mark>'
+      + escapeHtml(name.slice(i + alt.length));
+  };
+  let i = 0;
+  const rows = items => items.map(r => {
+    const n = i++;
+    return `<button type="button" class="ns-row${n === ns.hi ? ' hi' : ''}" data-i="${n}"
+      onmousedown="event.preventDefault()" onmouseenter="lkHi(${n})" onclick="lkPick(${n})">
+      <span class="ns-name">${mark(r.sample_name)}</span>
+      <span class="ns-meta">${escapeHtml(lkRowMeta(r, LK_ME, _viewPeople, null, scriptDisplayName))}</span></button>`;
+  }).join('');
+  const group = (title, items, more, hint) => items.length
+    ? `<div class="ns-group">${escapeHtml(title)}<span class="ns-n">${items.length + more}</span>`
+      + `${hint ? `<span class="ns-hint">${escapeHtml(hint)}</span>` : ''}</div>` + rows(items)
+      + (more ? `<div class="ns-more">${more} more: keep typing</div>` : '')
+    : '';
+  let html = LK_ME
+    ? group('Yours', g.yours, g.moreYours, 'analysed or claimed by you, newest first')
+      + group('Other samples', g.others, g.moreOthers, '')
+    : group(q.trim() ? 'Stored samples' : 'Newest samples', g.others, g.moreOthers, '');
+  if (!ns.items.length) {
+    html = `<div class="ns-empty">${!_viewRuns.length ? 'The stored samples couldn’t be read.'
+      : q.trim() ? 'No stored sample of this form’s kind has that in its name.'
+      : LK_ME ? 'None of yours yet: type part of a sample’s name to search them all.' : 'No stored samples.'}</div>`;
+  } else {
+    html += `<div class="ns-foot" id="lkFoot"></div>
+      <div class="ns-keys"><kbd>↑</kbd><kbd>↓</kbd> choose <span>·</span> <kbd>Enter</kbd> use its name and settings
+        <span>·</span> <kbd>Esc</kbd> close</div>`;
+  }
+  list.innerHTML = html;
+  lkFootFor(ns.hi);
+}
+
+function lkHi(n) {
+  if (!LK_NS || n === LK_NS.hi) return;
+  LK_NS.hi = n;
+  LK_NS.wrap.querySelectorAll('.ns-row').forEach(b => b.classList.toggle('hi', Number(b.dataset.i) === n));
+  lkFootFor(n);
+}
+
+var _lkFootTimer = null;
+function lkFootFor(n) {
+  const ns = LK_NS;
+  const foot = document.getElementById('lkFoot');
+  if (!ns || !foot) return;
+  const r = ns.items[n];
+  if (!r) { foot.innerHTML = ''; return; }
+  const script = lkScript();
+  if (!script) { foot.innerHTML = 'Choose a script to see what it would fill.'; return; }
+  foot.innerHTML = `<b>${escapeHtml(r.sample_name)}</b> — reading its settings…`;
+  clearTimeout(_lkFootTimer);
+  _lkFootTimer = setTimeout(async () => {
+    try {
+      const s = await lkSettings(runKey(r), script);
+      if (!LK_NS || LK_NS.items[LK_NS.hi] !== r) return;
+      const fields = lkFormFields(script);
+      const plan = lkFillPlan(s, fields, {});
+      const t = lkFootLines(s, plan, { fields, hasStand: !!document.getElementById('param-stand') });
+      const f = document.getElementById('lkFoot');
+      if (!f) return;
+      f.innerHTML = `<b>${escapeHtml(r.sample_name)}</b> ${escapeHtml(t.head)}`
+        + (t.chips.length ? `<div class="ns-chips">${t.chips.map(c => `<span class="ns-chip">${escapeHtml(c)}</span>`).join('')}</div>` : '<br>')
+        + escapeHtml(t.tail);
+    } catch (e) {
+      const f = document.getElementById('lkFoot');
+      if (f && LK_NS && LK_NS.items[LK_NS.hi] === r) f.textContent = `Its settings couldn’t be read: ${e.message || e}`;
+    }
+  }, 120);
+}
+
+function lkKey(e, wrap, row) {
+  const open = LK_NS && LK_NS.wrap === wrap;
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+    e.preventDefault();
+    if (!open) { lkOpen(wrap, row); return; }
+    const n = LK_NS.items.length;
+    if (!n) return;
+    lkHi((LK_NS.hi + (e.key === 'ArrowDown' ? 1 : n - 1)) % n);
+    const b = wrap.querySelector(`.ns-row[data-i="${LK_NS.hi}"]`);
+    if (b && b.scrollIntoView) b.scrollIntoView({ block: 'nearest' });
+  } else if (e.key === 'Enter' && open && LK_NS.hi >= 0 && LK_NS.items[LK_NS.hi]) {
+    e.preventDefault();
+    lkPick(LK_NS.hi);
+  } else if (e.key === 'Escape' && open) {
+    e.preventDefault();
+    lkClose();
+  } else if (e.key === 'Tab' && open) {
+    lkClose();
+  }
+}
+
+async function lkPick(n) {
+  const ns = LK_NS;
+  if (!ns || !ns.items[n]) return;
+  const r = ns.items[n], row = ns.row, before = ns.before, input = ns.input, typed = input.value;
+  const script = lkScript();
+  lkClose();
+  // A sample-table row's field is drawn again by the fill: leave it first, so what was typed to search is taken
+  // as typed now (its change) rather than after the fill.
+  if (row >= 0) input.blur();
+  if (!script) { alert('Choose a script first: what a sample fills depends on its form.'); return; }
+  try {
+    const s = await lkSettings(runKey(r), script);
+    if (row >= 0) lkFillRow(row, s, script, before, typed);
+    else lkFill(s, { before, typed });
+  } catch (e) {
+    alert(`${r.sample_name}’s settings couldn’t be read: ${e.message || e}`);
+  }
+}
+
+// ── filling the form ─────────────────────────────────────────────────────────────────────────────────────────────
+
+function lkFieldEl(key) { return document.querySelector(`#params-container [data-param="${cssEscape(key)}"]`); }
+
+function lkCurrent(fields) {
+  const cur = {};
+  fields.forEach(f => { const el = lkFieldEl(f.key); if (el) cur[f.key] = el.value; });
+  return cur;
+}
+
+const LK_DURABILITY = 'FC Durability';
+const LK_FAM_WORDS = { fc: 'fuel-cell', elx: 'electrolyzer' };
+
+// The families of a stored sample's runs ('fc', 'elx'): its index entry's, else its runs' scripts'.
+function lkSampleFams(settings) {
+  const e = (_viewRuns || []).find(r => runKey(r) === (settings && settings.key));
+  if (e && typeof runFamilies === 'function') return [...runFamilies(e)];
+  const scripts = ((settings && settings.runs) || []).map(r => r.script)
+    .concat([((settings && settings.last) || {}).script]).filter(Boolean);
+  return [...new Set(scripts.map(lkFamilyOfScript))];
+}
+
+// Whether a fill from a sample of these families carries to `script`'s form: one of the other family doesn't, or a
+// run of that kind would be stored in it.
+function lkFits(fams, script) {
+  return !!script && (!(fams || []).length || fams.includes(lkFamilyOfScript(script)));
+}
+
+function lkA(word) { return /^[aeiou]/i.test(String(word || '')) ? 'an' : 'a'; }
+
+// What became of a fill that doesn't carry to the form now chosen.
+function lkDropText(name, fams, script, label) {
+  const fw = lkAnd((fams || []).map(f => LK_FAM_WORDS[f] || f));
+  const sw = LK_FAM_WORDS[lkFamilyOfScript(script)] || '';
+  return `Not filled from ${name}: it is ${lkA(fw)} ${fw} sample, and ${label ? label(script) : script} is `
+    + `${sw ? lkA(sw) + ' ' + sw : 'another kind of'} analysis. The name is as it was before the search.`;
+}
+
+// The names a fill offers back with "Use … instead": {own, also}. `own`, which Undo also puts back, is the name the
+// field held before the search (its folder's, say). What was typed to search is a search, not a name, unless it is
+// one: a sample's name begins with its run date (admRunDate), so a dated name and more (270108_CT9-S1, not 270109)
+// typed in the field is `own` when the field held none, and `also` beside the one it held.
+function lkOwnNames(before, typed, sample) {
+  const b = String(before || '').trim(), t = String(typed || '').trim();
+  const named = !!t && t !== sample && /^\d{6}[_-]\S/.test(t) && !!admRunDate(t);
+  if (b) return { own: b, also: named && t !== b ? t : '' };
+  return { own: named ? t : '', also: '' };
+}
+
+// Fill the form from a stored sample. opts: {before (the name the field held before the search), typed (what was
+// typed in it to search), name (the name to leave in the field: a refill keeps the one the form had), names (the
+// names a refill keeps offering)}.
+function lkFill(settings, opts) {
+  const o = opts || {};
+  const script = lkScript();
+  const fields = lkFormFields(script);
+  // "Your" name, offered back by "Use … instead" and put back by Undo (lkOwnNames).
+  const names = LK_FILL ? { own: LK_FILL.own, also: LK_FILL.also } : (o.names || lkOwnNames(o.before, o.typed, settings.name));
+  const own = names.own;
+  // Undo puts back the form as it was before the first fill, however many follow.
+  const prev = LK_FILL ? LK_FILL.prev : { values: lkCurrent(fields), replaceable: sampleNameReplaceable };
+  if (!LK_FILL) prev.values.sample_name = own;
+  lkUnmark();
+  const plan = lkFillPlan(settings, fields, lkCurrent(fields));
+  Object.entries(plan.set).forEach(([k, v]) => {
+    const el = lkFieldEl(k);
+    if (!el) return;
+    el.value = v;
+    lkMark(el);
+  });
+  LK_NOTICE = '';
+  LK_FILL = { settings, plan, prev, own, also: names.also || '', script, fams: lkSampleFams(settings), name: settings.name };
+  lkSetName(o.name !== undefined ? o.name : settings.name);
+  renderFillBox();
+  validateAllSampleNames();
+  checkStandMismatch();
+}
+
+// 'sample' while the field holds the stored sample's name (the run joins it), else 'own'.
+function lkFillMode() {
+  const f = LK_FILL;
+  return f && String(f.name || '').trim() === f.settings.name ? 'sample' : 'own';
+}
+
+// Put a name in the field. The sample's is marked filled, and a stored sample keeps its stand.
+function lkSetName(value) {
+  const f = LK_FILL;
+  const el = document.getElementById('param-sample_name');
+  if (!f || !el) return;
+  el.value = value;
+  f.name = value;
+  sampleNameReplaceable = false;
+  const sample = lkFillMode() === 'sample';
+  lkMark(el, sample);
+  const st = document.getElementById('param-stand');
+  if (st && sample && [...st.options].some(x => x.value === 'keep')) st.value = 'keep';
+}
+
+// The name typed over after a fill: the box says what the run now joins.
+function lkNameEdited(el) {
+  const f = LK_FILL;
+  if (!f) return;
+  f.name = el.value;
+  lkMark(el, lkFillMode() === 'sample');
+  renderFillBox();
+}
+
+function lkMark(el, on) {
+  if (on === false) { lkUnmarkOne(el); return; }
+  el.classList.add('lk-filled');
+  const label = el.closest('.field') && el.closest('.field').querySelector('.field-label');
+  if (label && !label.querySelector('.lk-tag')) {
+    const t = document.createElement('span');
+    t.className = 'lk-tag';
+    t.textContent = 'filled';
+    label.appendChild(t);
+  }
+  if (!el.dataset.lkEdit) {
+    el.dataset.lkEdit = '1';
+    el.addEventListener('input', () => { if (el.classList.contains('lk-filled') && el.id !== 'param-sample_name') lkUnmarkOne(el); });
+    el.addEventListener('change', () => { if (el.classList.contains('lk-filled') && el.id !== 'param-sample_name') lkUnmarkOne(el); });
+  }
+}
+function lkUnmarkOne(el) {
+  el.classList.remove('lk-filled');
+  const label = el.closest('.field') && el.closest('.field').querySelector('.field-label');
+  const t = label && label.querySelector('.lk-tag');
+  if (t) t.remove();
+}
+function lkUnmark() {
+  document.querySelectorAll('#params-container .lk-filled').forEach(lkUnmarkOne);
+}
+
+function renderFillBox() {
+  const host = document.getElementById('params-container');
+  if (!host) return;
+  let box = document.getElementById('lkBox');
+  if (!LK_FILL && !LK_NOTICE) { if (box) box.remove(); return; }
+  if (!box) {
+    box = document.createElement('div');
+    box.id = 'lkBox';
+    const head = host.querySelector('.params-head');
+    if (head) head.after(box); else host.prepend(box);
+  }
+  if (!LK_FILL) {
+    box.className = 'lk-box lk-notice';
+    box.innerHTML = `<div class="lk-head">${LK_ICON_FILL}<span class="lk-title">${escapeHtml(LK_NOTICE)}</span>`
+      + `<span class="lk-btns"><button type="button" class="lk-btn" onclick="lkBoxAct('dismiss')">OK</button></span></div>`;
+    return;
+  }
+  box.className = 'lk-box';
+  const f = LK_FILL;
+  const mode = lkFillMode();
+  const fields = lkFormFields(f.script);
+  const img = document.getElementById('param-image_format');
+  const st = document.getElementById('param-stand');
+  if (st && !st.dataset.lkBox) {
+    st.dataset.lkBox = '1';
+    st.addEventListener('change', () => { if (LK_FILL) renderFillBox(); });
+  }
+  const standOf = v => { const o = st && [...st.options].find(x => x.value === v); return o ? o.text : String(v || ''); };
+  const was = f.prev.values.stand;
+  const name = mode === 'own' ? String(f.name || '').trim() : f.own;
+  const t = lkBoxLines(f.settings, f.plan, {
+    fields, script: f.script, scriptLabel: scriptDisplayName, me: LK_ME, people: _viewPeople, mode,
+    own: name, also: mode === 'sample' ? f.also : '', stored: !!name && _viewRuns.some(r => r.sample_name === name),
+    hasStand: !!st, label: lkLabel,
+    current: f.prev.values,
+    standText: st && st.value === 'keep' && mode === 'sample' && f.settings.stand
+      ? `Keep stored stand, which is ${f.settings.stand}` : (st ? standOf(st.value) : ''),
+    standWas: st && was !== undefined && was !== st.value ? standOf(was) : '',
+    imageText: img ? ((img.options[img.selectedIndex] || {}).text || img.value) : '' });
+  box.innerHTML = `<div class="lk-head">${LK_ICON_FILL}<span class="lk-title">${escapeHtml(t.title)}</span>`
+    + `<span class="lk-meta">${escapeHtml(t.meta)}</span><span class="lk-btns">`
+    + t.buttons.map(([act, text]) => `<button type="button" class="lk-btn" onclick="lkBoxAct('${act}')">`
+      + `${act === 'undo' ? LK_ICON_UNDO : ''}${escapeHtml(text)}</button>`).join('')
+    + '</span></div>'
+    + t.lines.map(([k, v]) => `<div class="lk-line"><span class="lk-k">${escapeHtml(k)}</span><span>${escapeHtml(v)}</span></div>`).join('');
+}
+
+function lkBoxAct(act) {
+  if (act === 'dismiss') { LK_NOTICE = ''; renderFillBox(); return; }
+  if (!LK_FILL) return;
+  if (act === 'undo') { lkUndo(); return; }
+  lkSetName(act === 'own' ? LK_FILL.own : act === 'also' ? LK_FILL.also : LK_FILL.settings.name);
+  renderFillBox();
+  validateAllSampleNames();
+}
+
+function lkUndo() {
+  const f = LK_FILL;
+  if (!f) return;
+  LK_FILL = null;
+  LK_NOTICE = '';
+  lkUnmark();
+  Object.entries(f.prev.values).forEach(([k, v]) => { const el = lkFieldEl(k); if (el) el.value = v; });
+  sampleNameReplaceable = f.prev.replaceable;
+  renderFillBox();
+  validateAllSampleNames();
+  checkStandMismatch();
+}
+
+// Take a fill off a form it doesn't carry to (lkRefill): the name goes back to what it was before the pick, the
+// other fields stay as the new form drew them, and the box says why.
+function lkDrop(f, script, text) {
+  LK_FILL = null;
+  lkUnmark();
+  const el = document.getElementById('param-sample_name');
+  if (el) el.value = f.prev.values.sample_name || '';
+  sampleNameReplaceable = f.prev.replaceable;
+  if (sampleNameReplaceable && typeof autoPopulateSampleName === 'function') autoPopulateSampleName();
+  LK_NOTICE = script ? (text || lkDropText(f.settings.name, f.fams, script, scriptDisplayName)) : '';
+  renderFillBox();
+  validateAllSampleNames();
+  checkStandMismatch();
+}
+
+// After the script changes the form is drawn again: the fill is made again for its form, from the same sample and
+// with the name the form had. A sample of the other family doesn't carry over (lkDrop).
+async function lkRefill() {
+  const f = LK_FILL;
+  if (!f) return;
+  const script = lkScript();
+  if (!lkFits(f.fams, script)) { lkDrop(f, script); return; }
+  // Undo now puts back this form as it was drawn, with the name from before the first fill.
+  const prev = { values: lkCurrent(lkFormFields(script)), replaceable: f.prev.replaceable };
+  prev.values.sample_name = f.prev.values.sample_name;
+  try {
+    const s = await lkSettings(f.settings.key, script);
+    if (LK_FILL !== f) return;
+    LK_FILL = null;
+    lkFill(s, { names: { own: f.own, also: f.also }, name: f.name });
+    LK_FILL.prev = prev;
+    renderFillBox();
+  } catch (e) {
+    if (LK_FILL === f) {
+      lkDrop(f, script, `Not filled from ${f.settings.name}: its settings couldn’t be read for this form `
+        + `(${e.message || e}). The name is as it was before the search.`);
+    }
+  }
+}
+
+// A run sent: the boxes go, and the marks; the form's values stay, as typed ones do. A sample table's picks were for
+// the samples sent: a box a pick turned off goes back on, with the shared settings as they were then, so the next
+// table starts from them rather than from a pick's.
+function lkAfterSubmit() {
+  LK_FILL = null;
+  LK_NOTICE = '';
+  lkUnmark();
+  renderFillBox();
+  const base = LK_ROWBASE;
+  if (base && base.unticked && !allMatched) {
+    document.getElementById('all-matched').checked = true;
+    toggleAllMatched();
+    lkSetForm(base.shared);
+  }
+  LK_ROWFILLS = {};
+  LK_ROWBASE = null;
+  LK_ROWNOTE = '';
+  lkRowNotes();
+}
+
+// ── a sample-table row ───────────────────────────────────────────────────────────────────────────────────────────
+// A pick fills that row: its name, and its settings where they differ from the shared ones ("All samples use same
+// parameters?" then turns off, and the per-sample editor shows them). Each filled row has a line under the table,
+// with its own Undo. When the last pick is undone, a box a pick turned off turns back on, with the shared settings as
+// they were then, unless a sample has been given its own settings since. A table rebuilt (Identify again, another
+// folder or mode) first undoes its picks, so it starts from the shared settings, not from a pick's.
+
+// Put values in the form's fields: the shared settings as they were.
+function lkSetForm(values) {
+  if (!values) return;
+  document.querySelectorAll('#params-container [data-param]').forEach(el => {
+    const k = el.dataset.param;
+    if (k in values) el.value = values[k];
+  });
+}
+
+// Fills whose rows are gone are forgotten.
+function lkRowPrune() {
+  Object.keys(LK_ROWFILLS).forEach(i => { if (samples[i] !== LK_ROWFILLS[i].sample) delete LK_ROWFILLS[i]; });
+}
+
+// A filled row back as it was before its pick: its name and settings.
+function lkRowRestore(i) {
+  const f = LK_ROWFILLS[i], s = samples[i];
+  delete LK_ROWFILLS[i];
+  if (!f || s !== f.sample) return;
+  s.sampleName = f.own;
+  s.params = { ...f.params, sample_name: f.own };
+  s.fromForm = f.fromForm;
+}
+
+// No picks left: a box a pick turned off goes back on, unless a sample has its own settings now; `restore` puts the
+// shared settings back as they were then (not after a change of script: the form is the new script's).
+function lkRowsSettle(restore) {
+  lkRowPrune();
+  if (Object.keys(LK_ROWFILLS).length) return;
+  const base = LK_ROWBASE;
+  LK_ROWBASE = null;
+  if (!base || !base.unticked || allMatched) return;
+  if (samples.some(x => x.params && paramsSig(x.params) !== x.fromForm)) return;
+  document.getElementById('all-matched').checked = true;
+  toggleAllMatched();
+  if (restore) lkSetForm(base.shared);
+}
+
+function lkFillRow(i, settings, script, before, typed) {
+  const s = samples[i];
+  if (!s) return;
+  lkRowPrune();
+  // What the editor shows is the sample it edits: kept first, as switching samples does.
+  if (!allMatched && samples[editingSampleIdx]) samples[editingSampleIdx].params = collectParams();
+  if (!LK_ROWBASE) LK_ROWBASE = { unticked: false, shared: null };
+  // The row's settings as they stand: the shared ones, or its own.
+  const base = allMatched ? collectParams() : { ...(s.params || collectParams()) };
+  let f = LK_ROWFILLS[i];
+  if (!f) {
+    // The row's name before the search (its folder's, say), or a dated name typed in it (lkOwnNames).
+    const own = lkOwnNames(before !== undefined ? before : s.sampleName, typed, settings.name).own;
+    f = LK_ROWFILLS[i] = { sample: s, own, params: { ...base }, fromForm: allMatched ? paramsSig(base) : s.fromForm };
+  }
+  const plan = lkFillPlan(settings, lkFormFields(script), base);
+  Object.assign(f, { settings, script, plan, fams: lkSampleFams(settings) });
+  const mine = { ...base, ...plan.set };
+  const differs = paramsSig(mine) !== paramsSig(base);
+  if (differs && allMatched) {
+    // The shared settings as they stand when a pick turns them off: what Undo turns back on.
+    LK_ROWBASE.shared = collectParams();
+    LK_ROWBASE.unticked = true;
+    document.getElementById('all-matched').checked = false;
+    toggleAllMatched();
+  }
+  s.sampleName = settings.name;
+  if (differs || !allMatched) {
+    s.params = { ...mine, sample_name: settings.name };
+    s.fromForm = undefined;
+  }
+  LK_ROWNOTE = '';
+  renderSampleTable();
+  if (!allMatched && editingSampleIdx === i) loadSampleParams(i);
+  validateAllSampleNames();
+}
+
+// A filled row's line: {text, buttons: [[act, label]]}. `name`: the row's name now; `folder`: its folder's.
+function lkRowLine(fill, name, folder, fields) {
+  const byKey = {};
+  (fields || []).forEach(f => { if (f && f.key) byKey[f.key] = f; });
+  const plan = fill.plan || { filled: [], set: {} };
+  const vals = plan.filled.map(k => {
+    const w = lkFieldWords((byKey[k] || {}).label || k);
+    return `${w.name} ${lkValueText(plan.set[k], w.unit)}`;
+  });
+  const sample = fill.settings.name, cur = String(name || '').trim();
+  const what = vals.length ? ` (${vals.join(' · ')})` : ' (none of this form’s settings were recorded)';
+  const text = cur === sample ? `${folder}: the name and settings of ${sample}${what}.`
+    : `${folder}: the settings of ${sample}${what}, under ${cur ? 'the name ' + cur : 'no name yet'}.`;
+  const buttons = [];
+  if (cur !== sample) buttons.push(['sample', `Use ${sample} instead`]);
+  else if (fill.own && fill.own !== sample) buttons.push(['own', `Use ${fill.own} instead`]);
+  buttons.push(['undo', 'Undo']);
+  return { text, buttons };
+}
+
+function lkRowNotes() {
+  lkRowPrune();
+  const wrap = document.getElementById('sample-table-wrap');
+  let n = document.getElementById('lkRowNote');
+  const rows = Object.keys(LK_ROWFILLS).map(Number).sort((a, b) => a - b);
+  if (!wrap || (!rows.length && !LK_ROWNOTE)) { if (n) n.remove(); return; }
+  if (!n) {
+    n = document.createElement('div');
+    n.id = 'lkRowNote';
+    n.className = 'lk-rownote';
+    wrap.after(n);
+  }
+  const btn = (i, act, label) => `<button type="button" class="lk-btn" onclick="lkRowAct(${i}, '${act}')">`
+    + `${act === 'undo' ? LK_ICON_UNDO : ''}${escapeHtml(label)}</button>`;
+  n.innerHTML = (LK_ROWNOTE ? `<div class="lk-rowline"><span>${escapeHtml(LK_ROWNOTE)}</span>${btn(-1, 'dismiss', 'OK')}</div>` : '')
+    + rows.map(i => {
+      const f = LK_ROWFILLS[i], s = samples[i];
+      const t = lkRowLine(f, s.sampleName, s.displayName || s.folder || '', lkFormFields(f.script));
+      return `<div class="lk-rowline" data-row="${i}"><span>${escapeHtml(t.text)}</span>`
+        + t.buttons.map(([act, label]) => btn(i, act, label)).join('') + '</div>';
+    }).join('');
+}
+
+function lkRowAct(i, act) {
+  if (act === 'dismiss') { LK_ROWNOTE = ''; lkRowNotes(); return; }
+  const f = LK_ROWFILLS[i], s = samples[i];
+  if (!f || s !== f.sample) { lkRowNotes(); return; }
+  if (act === 'undo') { lkUndoRow(i); return; }
+  lkRowName(i, act === 'own' ? f.own : f.settings.name);
+}
+
+// A filled row's name: its own, or the sample's.
+function lkRowName(i, name) {
+  const s = samples[i];
+  if (!s) return;
+  if (!allMatched && samples[editingSampleIdx]) samples[editingSampleIdx].params = collectParams();
+  s.sampleName = name;
+  if (s.params) s.params.sample_name = name;
+  renderSampleTable();
+  if (!allMatched && editingSampleIdx === i) loadSampleParams(i);
+  validateAllSampleNames();
+}
+
+function lkUndoRow(i) {
+  if (!LK_ROWFILLS[i]) return;
+  if (!allMatched && samples[editingSampleIdx]) samples[editingSampleIdx].params = collectParams();
+  lkRowRestore(i);
+  lkRowsSettle(true);
+  renderSampleTable();
+  if (!allMatched && editingSampleIdx === i) loadSampleParams(i);
+  validateAllSampleNames();
+}
+
+// The table is about to be rebuilt or left (Identify again, another folder, another mode): its picks are undone, so
+// what replaces it starts from the shared settings, not from a pick's.
+function lkRowsAbandon() {
+  if (!LK_ROWFILLS || (!Object.keys(LK_ROWFILLS).length && !LK_ROWBASE)) return;
+  if (!allMatched && samples[editingSampleIdx]) samples[editingSampleIdx].params = collectParams();
+  Object.keys(LK_ROWFILLS).forEach(lkRowRestore);
+  lkRowsSettle(true);
+  // The box stays off when a sample has its own settings: the editor shows its sample as restored, not a pick's
+  // values, which a new table would copy.
+  if (!allMatched && samples[editingSampleIdx]) loadSampleParams(editingSampleIdx);
+  LK_ROWFILLS = {};
+  LK_ROWBASE = null;
+  LK_ROWNOTE = '';
+  lkRowNotes();
+}
+
+// After the script changes: the form is the new script's, with its own values. Each filled row gets its name and
+// settings back, and a box a pick turned off goes back on without the old form's values, as if no pick had been
+// made; then each row is filled again for the new form from the same sample, keeping the name it had. A row whose
+// sample is of the other family stays as it was, and a line under the table says so.
+var _lkRowSeq = 0;
+async function lkRefillRows() {
+  lkRowPrune();
+  const fills = Object.keys(LK_ROWFILLS).map(Number).sort((a, b) => a - b)
+    .map(i => ({ i, f: LK_ROWFILLS[i], name: samples[i].sampleName }));
+  if (!fills.length) return;
+  const seq = ++_lkRowSeq;
+  const script = lkScript();
+  fills.forEach(x => lkRowRestore(x.i));
+  lkRowsSettle(false);
+  renderSampleTable();
+  if (!script) return;
+  const dropped = [];
+  for (const x of fills) {
+    if (!lkFits(x.f.fams, script)) { dropped.push(x.f); continue; }
+    try {
+      const st = await lkSettings(x.f.settings.key, script);
+      if (seq !== _lkRowSeq || samples[x.i] !== x.f.sample) return;
+      lkFillRow(x.i, st, script, x.f.own);
+      if (x.name !== st.name) lkRowName(x.i, x.name);
+    } catch (e) {
+      dropped.push(x.f);
+    }
+  }
+  if (seq !== _lkRowSeq || !dropped.length) return;
+  LK_ROWNOTE = dropped.length === 1 ? lkDropText(dropped[0].settings.name, dropped[0].fams, script, scriptDisplayName)
+    : `Not filled for ${scriptDisplayName(script)}: ${lkAnd(dropped.map(f => f.settings.name))}. Their rows are as `
+      + 'they were before the picks.';
+  lkRowNotes();
+}
+
+// ── Recall: only mine, claim mode, the detail ────────────────────────────────────────────────────────────────────
+
+function vfOwnSync() {
+  const mine = document.getElementById('vfMine'), claim = document.getElementById('vfClaim');
+  [mine, claim].forEach(b => { if (b) b.classList.toggle('show', !!LK_ME); });
+  if (mine) { mine.classList.toggle('on', VF_MINE); mine.setAttribute('aria-pressed', String(VF_MINE));
+    mine.innerHTML = (VF_MINE ? LK_ICON_CHECK : '') + 'Only samples I analysed'; }
+  if (claim) { claim.classList.toggle('on', VF_CLAIM); claim.setAttribute('aria-pressed', String(VF_CLAIM));
+    claim.innerHTML = LK_ICON_USER_PLUS + 'Claim past samples'; }
+  const bar = document.getElementById('vfClaimBar');
+  if (!bar) return;
+  bar.hidden = !VF_CLAIM;
+  if (!VF_CLAIM) { bar.innerHTML = ''; return; }
+  const n = VF_TICKS.size;
+  bar.innerHTML = `${LK_ICON_USER_PLUS}<span>${VF_CLAIMED ? escapeHtml(VF_CLAIMED)
+    : 'Tick the samples you analysed before the portal recorded who ran what. Only samples nobody is recorded on '
+      + 'or has claimed are listed.'}</span><span class="sp"></span>`
+    + `<button type="button" class="lk-btn go" id="vfClaimGo" ${n ? '' : 'disabled'} onclick="vfClaimTicked()">`
+    + `Claim ${n || ''}${n ? ' ' : ''}as mine</button>`
+    + '<button type="button" class="lk-btn" onclick="vfSetClaim(false)">Done</button>';
+}
+
+function vfSetMine(on) {
+  VF_MINE = !!on;
+  vfOwnSync();
+  applyViewFilters();
+}
+
+function vfSetClaim(on) {
+  VF_CLAIM = !!on;
+  VF_TICKS.clear();
+  VF_CLAIMED = null;
+  vfOwnSync();
+  applyViewFilters();
+}
+
+function vfTick(key, on) {
+  if (on) VF_TICKS.add(key); else VF_TICKS.delete(key);
+  VF_CLAIMED = null;
+  vfOwnSync();
+  const all = document.getElementById('vfTickAll');
+  if (all) {
+    const keys = (_vfRows || []).map(runKey);
+    all.checked = keys.length > 0 && keys.every(k => VF_TICKS.has(k));
+  }
+}
+
+function vfTickAll(on) {
+  (_vfRows || []).forEach(r => { if (on) VF_TICKS.add(runKey(r)); else VF_TICKS.delete(runKey(r)); });
+  document.querySelectorAll('#viewRunsHost .vr-tick input[data-key]').forEach(x => { x.checked = !!on; });
+  VF_CLAIMED = null;
+  vfOwnSync();
+}
+
+// Samples are claimed this many to a request, each answered in seconds: the server claims each under its own lock,
+// its record and then its index entry, and the bar counts them.
+var LK_CLAIM_CHUNK = 10;
+
+async function lkClaim(keys) {
+  const r = await fetch('/api/view/claims', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+                                              body: JSON.stringify({ keys }) });
+  const d = await r.json().catch(() => null);
+  if (!r.ok) throw new Error((d && d.detail) || ('HTTP ' + r.status));
+  // The claims are in records whose entries keep their timestamps: what was read of them goes.
+  const done = (d.claimed || []).map(x => x.key);
+  if (done.length) viewForgetRuns(done);
+  return d;
+}
+
+// After claims, the run list and the settings read are read afresh.
+async function lkAfterClaims() {
+  LK_SETTINGS.clear();
+  await loadViewRuns(true, true);
+}
+
+async function vfClaimTicked() {
+  const keys = [...VF_TICKS];
+  const go = document.getElementById('vfClaimGo');
+  if (!keys.length) return;
+  const all = { claimed: [], refused: [] };
+  let err = '';
+  for (let i = 0; i < keys.length; i += LK_CLAIM_CHUNK) {
+    if (go) {
+      go.disabled = true;
+      go.textContent = keys.length > LK_CLAIM_CHUNK ? `Claiming… ${i} of ${keys.length}` : 'Claiming…';
+    }
+    try {
+      const d = await lkClaim(keys.slice(i, i + LK_CLAIM_CHUNK));
+      all.claimed.push(...(d.claimed || []));
+      all.refused.push(...(d.refused || []));
+      if (d.index_error) all.index_error = d.index_error;
+      // Ticks go with the samples answered for; those the index couldn't take yet stay ticked, to claim again.
+      if (!d.index_error) (d.claimed || []).forEach(x => VF_TICKS.delete(x.key));
+      (d.refused || []).forEach(x => VF_TICKS.delete(x.key));
+    } catch (e) {
+      err = e.message || String(e);
+      break;
+    }
+  }
+  const said = lkClaimedText(all, _viewPeople);
+  VF_CLAIMED = !err ? said : (all.claimed.length || all.refused.length ? `${said} The rest weren’t claimed: ${err}`
+                                                                       : `Nothing was claimed: ${err}`);
+  if (all.claimed.length || all.index_error) await lkAfterClaims().catch(() => {});
+  vfOwnSync();
+  applyViewFilters();
+}
+
+async function rdClaimOne(key) {
+  const b = document.querySelector(`tr.detail-row[data-job="${cssEscape(key)}"] .rd-claim button`);
+  if (b) { b.disabled = true; b.textContent = 'Claiming…'; }
+  try {
+    const d = await lkClaim([key]);
+    if ((d.claimed || []).length || d.index_error) await lkAfterClaims().catch(() => {});
+    if (!(d.claimed || []).length || d.index_error) alert(lkClaimedText(d, _viewPeople));
+  } catch (e) {
+    alert(`It wasn’t claimed: ${e.message || e}`);
+  }
+  rdReopenDetail(key);
+}
+
+// The run detail's "New analysis from this sample", its meta line and its claim strip.
+function rdOwnBits(detail, key) {
+  const entry = (_viewRuns || []).find(r => runKey(r) === key) || detail || {};
+  const menu = [...document.getElementById('sel').options].map(o => o.value).filter(Boolean);
+  const scripts = lkMenuScripts(entry, menu, lkFamilyOfScript, typeof runFamilies === 'function' ? runFamilies : null);
+  const jobs = (detail && Array.isArray(detail.jobs) && detail.jobs.length) ? detail.jobs.slice()
+    : [{ timestamp: (detail || {}).timestamp, script: (detail || {}).script, by: (detail || {}).by, by_name: (detail || {}).by_name }];
+  jobs.sort((a, b) => String(a.timestamp || '').localeCompare(String(b.timestamp || '')));
+  const last = jobs[jobs.length - 1] || {};
+  const who = last.by ? (LK_ME && last.by === LK_ME.email ? 'you' : (last.by_name || lkPerson(last.by, _viewPeople))) : '';
+  const meta = [last.timestamp ? `Last analysed ${lkDate(last.timestamp)}${who ? ' by ' + who : ''}` : '',
+                scriptDisplayName(last.script || entry.script || '')].filter(Boolean).join(' · ');
+  const btn = scripts.length ? `<span class="rd-new" id="rdNew-${escapeAttr(key)}">
+      <button type="button" class="rd-tool-btn rd-new-btn" aria-haspopup="menu"
+              onclick="event.stopPropagation(); rdToggleNew('${escapeAttr(key)}')">New analysis from this sample${LK_ICON_CARET}</button>
+      <span class="rd-menu" role="menu">
+        <span class="rd-menu-h">Analyze with</span>
+        ${scripts.map(s => `<button type="button" role="menuitem"
+            onclick="event.stopPropagation(); lkStartFrom('${escapeAttr(key)}', '${escapeAttr(s)}')">${escapeHtml(scriptDisplayName(s))}`
+          + `${s === entry.script ? '<span class="rd-last">its last</span>' : ''}</button>`).join('')}
+        <span class="rd-menu-f">Opens Analysis with this sample’s name and settings filled. You add the files there.</span>
+      </span></span>` : '';
+  const strip = lkStrip(entry, LK_ME, _viewPeople);
+  const stripHtml = !strip || (strip.kind === 'claim' && VF_CLAIM) ? '' :
+    `<div class="rd-claim${strip.kind === 'mine' ? ' mine' : ''}">${strip.kind === 'claim' ? LK_ICON_USER_PLUS : LK_ICON_USER_CHECK}`
+    + `<span>${escapeHtml(strip.text)}</span>`
+    + (strip.kind === 'claim' ? `<span class="sp"></span><button type="button" class="rd-tool-btn rd-new-btn"
+        onclick="event.stopPropagation(); rdClaimOne('${escapeAttr(key)}')">${LK_ICON_USER_PLUS}This was mine</button>` : '')
+    + '</div>';
+  return { btn, meta: meta ? `<span class="rd-meta">${escapeHtml(meta)}</span>` : '', strip: stripHtml };
+}
+
+function rdToggleNew(key) {
+  const el = document.getElementById('rdNew-' + key);
+  if (!el) return;
+  const open = !el.classList.contains('open');
+  document.querySelectorAll('.rd-new.open').forEach(x => x.classList.remove('open'));
+  el.classList.toggle('open', open);
+  if (open) {
+    const first = el.querySelector('.rd-menu button');
+    if (first) first.focus();
+  }
+}
+document.addEventListener('click', e => {
+  if (!e.target.closest || !e.target.closest('.rd-new')) document.querySelectorAll('.rd-new.open').forEach(x => x.classList.remove('open'));
+});
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') document.querySelectorAll('.rd-new.open').forEach(x => x.classList.remove('open'));
+});
+
+// Recall → Analysis: the script chosen, the form filled from the sample.
+async function lkStartFrom(key, script) {
+  document.querySelectorAll('.rd-new.open').forEach(x => x.classList.remove('open'));
+  switchTab('analysis');
+  const sel = document.getElementById('sel');
+  if (sel.value !== script) {
+    sel.value = script;
+    sel.dispatchEvent(new Event('change'));
+  }
+  const name = document.getElementById('param-sample_name');
+  const before = LK_FILL ? LK_FILL.own : (name ? name.value : '');
+  try {
+    const s = await lkSettings(key, script);
+    lkFill(s, { before });
+    const box = document.getElementById('lkBox');
+    if (box && box.scrollIntoView) box.scrollIntoView({ block: 'center' });
+  } catch (e) {
+    alert(`Its settings couldn’t be read: ${e.message || e}`);
+  }
+}
+
+// ── Admin › Claims ───────────────────────────────────────────────────────────────────────────────────────────────
+
+function admClaimsVisible(st) {
+  const q = String(st.q || '').trim().toLowerCase();
+  return (st.rows || []).filter(r => (!st.person || r.e === st.person)
+    && (!q || String(r.sample_name || '').toLowerCase().includes(q)));
+}
+
+function admClaimsPeople(rows) {
+  const out = new Map();
+  (rows || []).forEach(r => { out.set(r.e, { e: r.e, name: r.name || r.e.split('@')[0], n: (out.get(r.e) || { n: 0 }).n + 1 }); });
+  return [...out.values()].sort((a, b) => a.name.localeCompare(b.name));
+}
+
+function admClaimId(r) { return `${r.key}\u0000${r.e}`; }
+
+async function admPaneClaims() {
+  ADM_STATE.claims = { rows: null, ticks: new Set(), person: '', q: '' };
+  document.getElementById('admBody').innerHTML = `
+    <p class="adm-lede">Samples people claimed with “This was mine” in Recall: ones stored before the portal recorded
+      who ran what. Removing a claim takes the sample out of that person’s samples. The sample itself doesn’t change.</p>
+    <div id="admClaimsBody" class="adm-note">Reading the claims…</div>`;
+  try {
+    const d = await adminPost('claims', {});
+    if (ADM_PANE !== 6) return;
+    ADM_STATE.claims.rows = d.claims || [];
+  } catch (e) {
+    document.getElementById('admClaimsBody').textContent = `The claims couldn’t be read: ${e.message || e}`;
+    return;
+  }
+  admClaimsRender();
+}
+
+function admClaimsRender() {
+  const st = ADM_STATE.claims;
+  const host = document.getElementById('admClaimsBody');
+  if (!st || !host || !st.rows) return;
+  if (!st.rows.length) {
+    host.className = 'adm-note';
+    host.textContent = 'Nobody has claimed a sample.';
+    admClaimsApply();
+    return;
+  }
+  host.className = '';
+  const vis = admClaimsVisible(st);
+  const people = admClaimsPeople(st.rows);
+  const all = vis.length > 0 && vis.every(r => st.ticks.has(admClaimId(r)));
+  host.innerHTML = `
+    <div class="adm-row">
+      <div><label for="admClaimsPerson">Person</label>
+        <select id="admClaimsPerson" onchange="ADM_STATE.claims.person=this.value; admClaimsRender()">
+          <option value="">All people (${st.rows.length})</option>
+          ${people.map(p => `<option value="${escapeAttr(p.e)}" ${p.e === st.person ? 'selected' : ''}>${escapeHtml(p.name)} (${p.n})</option>`).join('')}
+        </select></div>
+      <div class="grow"><label for="admClaimsQ">Sample</label>
+        <input type="text" id="admClaimsQ" placeholder="Search samples…" value="${escapeAttr(st.q)}"
+               oninput="admClaimsQInput(this)"></div>
+    </div>
+    <table class="adm-claims"><thead><tr>
+      <th><input type="checkbox" aria-label="Tick every listed claim" ${all ? 'checked' : ''} onchange="admClaimsTickAll(this.checked)"></th>
+      <th>Sample</th><th>Claimed by</th><th>Claimed on</th></tr></thead><tbody>
+      ${vis.map(r => {
+        const on = st.ticks.has(admClaimId(r));
+        return `<tr class="${on ? 'on' : ''}"><td><input type="checkbox" ${on ? 'checked' : ''}
+            aria-label="Remove ${escapeAttr(r.name || r.e)}’s claim on ${escapeAttr(r.sample_name)}"
+            data-key="${escapeAttr(r.key)}" data-e="${escapeAttr(r.e)}"
+            onchange="admClaimsTick(this.dataset.key, this.dataset.e, this.checked)"></td>
+          <td>${escapeHtml(r.sample_name)}</td><td>${escapeHtml(r.name || r.e)}</td>
+          <td class="when">${escapeHtml(lkDate(r.at))}</td></tr>`;
+      }).join('')}
+      ${vis.length ? '' : '<tr><td colspan="4" class="adm-note">No claims match.</td></tr>'}
+    </tbody></table>
+    <div class="adm-note" style="margin-top:10px">${escapeHtml(admClaimsSummary(st))}</div>`;
+  admClaimsApply();
+}
+
+// The sample search redraws the pane: the new box gets the focus and the caret back where they were.
+function admClaimsQInput(el) {
+  const a = el.selectionStart, b = el.selectionEnd;
+  ADM_STATE.claims.q = el.value;
+  admClaimsRender();
+  const q = document.getElementById('admClaimsQ');
+  if (!q) return;
+  q.focus();
+  try { q.setSelectionRange(a, b); } catch (e) { /* the browser keeps no caret for it */ }
+}
+
+function admClaimsSummary(st) {
+  const ticked = (st.rows || []).filter(r => st.ticks.has(admClaimId(r)));
+  if (!ticked.length) return 'Tick the claims to take back.';
+  if (ticked.length === 1) return `1 ticked: ${ticked[0].name || ticked[0].e}’s claim on ${ticked[0].sample_name}.`;
+  return `${ticked.length} ticked.`;
+}
+
+function admClaimsTick(key, e, on) {
+  const st = ADM_STATE.claims;
+  const id = `${key}\u0000${e}`;
+  if (on) st.ticks.add(id); else st.ticks.delete(id);
+  admClaimsRender();
+}
+
+function admClaimsTickAll(on) {
+  const st = ADM_STATE.claims;
+  admClaimsVisible(st).forEach(r => { if (on) st.ticks.add(admClaimId(r)); else st.ticks.delete(admClaimId(r)); });
+  admClaimsRender();
+}
+
+function admClaimsItems(st) {
+  return (st.rows || []).filter(r => st.ticks.has(admClaimId(r))).map(r => ({ key: r.key, e: r.e }));
+}
+
+function admClaimsApply() {
+  const st = ADM_STATE.claims;
+  const btn = document.getElementById('admApply');
+  if (!btn || ADM_PANE !== 6) return;
+  const n = st ? admClaimsItems(st).length : 0;
+  btn.disabled = !n;
+  btn.textContent = `Remove ${n || ''}${n ? ' ' : ''}claim${n === 1 ? '' : 's'}`;
+}
+
+// Yours, and claiming, show with a sign-in only.
+vfOwnSync();
 </script>
 
 <div class="adm-veil" id="admGate">
@@ -18831,6 +20375,7 @@ document.addEventListener('keydown', e => {
       <button class="adm-tab" data-pane="4" onclick="admPane(4,this)">Electrolyzer</button>
       <button class="adm-tab danger" data-pane="3" onclick="admPane(3,this)">Add / Delete</button>
       <button class="adm-tab" data-pane="5" onclick="admPane(5,this)">Deaths</button>
+      <button class="adm-tab" data-pane="6" onclick="admPane(6,this)">Claims</button>
     </div>
     <div class="adm-body" id="admBody"></div>
     <div class="adm-foot">

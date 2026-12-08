@@ -977,7 +977,9 @@ def build_detail_record(*, job_id: str, sample_name: Optional[str], script: str,
                         compress_sidecars: bool = True,
                         fc_deaths: Optional[Dict[str, Any]] = None,
                         params: Optional[Dict[str, Any]] = None,
-                        file_digests: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+                        file_digests: Optional[Dict[str, Any]] = None,
+                        by: Optional[str] = None,
+                        by_name: Optional[str] = None) -> Dict[str, Any]:
     """Assemble the schema-2 detail bin body for one completed job.
 
     `fc_deaths`: an FC Durability analysis's death table, which an admin's
@@ -988,6 +990,10 @@ def build_detail_record(*, job_id: str, sample_name: Optional[str], script: str,
     signature (`content_sig`): one digest per file per run would grow a
     re-pushed FC Durability record by tens of kB a push. Both describe this
     one run, so a merge moves them into its entry in `jobs` (`job_entry`).
+
+    `by`, `by_name`: who analysed the run, as the sign-in has them (the email,
+    kept in lower case, and the name). Kept the same way, from December 2026;
+    a run analysed without a sign-in (SIGNIN=off) carries neither.
 
     metrics is nested bucket -> plot -> {conditions, values}. Each plot carries
     its own conditions, so no blending occurs across differing setpoints.
@@ -1050,6 +1056,12 @@ def build_detail_record(*, job_id: str, sample_name: Optional[str], script: str,
     csig = content_signature(file_digests) if isinstance(file_digests, dict) else ''
     if csig:
         record['content_sig'] = csig
+    who = person_email(by)
+    if who:
+        record['by'] = who
+        name = person_name(by_name)
+        if name:
+            record['by_name'] = name
     if isinstance(fc_deaths, dict):
         record['fc_deaths'] = json_safe(fc_deaths)
     # A declared stand carries the number; the derived one only ever recovers
@@ -1294,13 +1306,22 @@ def job_entry(record: Dict[str, Any]) -> Dict[str, Any]:
     settings it was analysed with (`params`), and signatures of its input
     files by name (`files_sig`) and by content (`content_sig`). A record
     stored before carries none of those, and its files' names are all its
-    entry can be signed with.
+    entry can be signed with. From December 2026 also the script the run was
+    analysed with (`script`) and who analysed it (`by`, `by_name`).
     """
     job: Dict[str, Any] = {
         'job_id': record.get('job_id', ''),
         'timestamp': record.get('timestamp', ''),
         'buckets': sorted((record.get('metrics') or {}).keys()),
     }
+    if record.get('script'):
+        job['script'] = str(record['script'])
+    who = person_email(record.get('by'))
+    if who:
+        job['by'] = who
+        name = person_name(record.get('by_name'))
+        if name:
+            job['by_name'] = name
     params = record.get('params')
     if isinstance(params, dict) and params:
         job['params'] = json.loads(json.dumps(json_safe(params)))
@@ -1379,6 +1400,14 @@ def build_index_entry(detail_record: Dict[str, Any], bin_id: str) -> Dict[str, A
         entry['file_sigs'] = fsigs
     if csigs:
         entry['content_sigs'] = csigs
+    # Who analysed it and who claimed it, for "Yours" and Recall's
+    # "Only samples I analysed".
+    analysts = record_analysts(detail_record)
+    if analysts:
+        entry['by'] = analysts
+    claims = clean_claims(detail_record.get('claims'))
+    if claims:
+        entry['claims'] = claims
     # An FC Durability test's deaths, as the admin list and Recall show them:
     # the time of death, how many were found and dismissed, and how many
     # dismissals wait for an admin.
@@ -1991,15 +2020,98 @@ def merge_detail_record(existing: Optional[Dict[str, Any]],
             jobs.append(json.loads(json.dumps(job)))
     merged['jobs'] = jobs
     _runs_moved_to_jobs(merged)
+    # Who claimed it: the sample's, from both records (a duplicate merge).
+    claims = union_claims(existing.get('claims'), incoming.get('claims'))
+    if claims:
+        merged['claims'] = claims
+    else:
+        merged.pop('claims', None)
     return merged
 
 
 def _runs_moved_to_jobs(merged: Dict[str, Any]) -> None:
-    """A record holding its runs in `jobs` keeps no one run's settings or
-    content signature at its top level: they would describe whichever run it
-    was first written by."""
+    """A record holding its runs in `jobs` keeps no one run's settings,
+    content signature or analyst at its top level: they would describe
+    whichever run it was first written by."""
     merged.pop('params', None)
     merged.pop('content_sig', None)
+    merged.pop('by', None)
+    merged.pop('by_name', None)
+
+
+# ─────────────────────────────────────────────────────────────────────
+#  Who analysed a sample, and who claimed it (December 2026)
+# ─────────────────────────────────────────────────────────────────────
+#
+# The sign-in names the person behind every request. A run pushed with one
+# keeps their email (`by`) and name (`by_name`) in its entry in the record's
+# `jobs`; the index entry lists the emails (`by`), each once, ordered by
+# their latest run. A sample stored before that names no one, and can be
+# claimed: `claims`, [{e, at}] in the record and in its index entry, each the
+# email of who claimed it and the date. Only the admin removes a claim.
+
+MAX_EMAIL = 320
+MAX_PERSON_NAME = 80
+
+
+def person_email(value: Any) -> str:
+    """An email as kept: trimmed, in lower case; '' for anything else."""
+    if not isinstance(value, str):
+        return ''
+    text = value.strip().lower()
+    if not text or len(text) > MAX_EMAIL or '@' not in text or any(c.isspace() for c in text):
+        return ''
+    return text
+
+
+def person_name(value: Any) -> str:
+    """A person's name as kept: one line, trimmed, at most MAX_PERSON_NAME
+    characters; '' for anything else."""
+    if not isinstance(value, str):
+        return ''
+    text = ' '.join(value.split())
+    return text[:MAX_PERSON_NAME]
+
+
+def record_analysts(record: Dict[str, Any]) -> List[str]:
+    """The emails of who analysed a record's runs, each once, ordered by
+    their latest run (the last is whoever analysed it last of those named)."""
+    out: List[str] = []
+    jobs = sorted(record_jobs(record), key=lambda j: str(j.get('timestamp') or ''))
+    for job in jobs:
+        who = person_email(job.get('by'))
+        if who:
+            if who in out:
+                out.remove(who)
+            out.append(who)
+    return out
+
+
+def clean_claims(claims: Any) -> List[Dict[str, str]]:
+    """Claims as kept: [{e, at}], one per email, the first kept."""
+    out: List[Dict[str, str]] = []
+    seen: Set[str] = set()
+    for c in claims if isinstance(claims, list) else []:
+        if not isinstance(c, dict):
+            continue
+        who = person_email(c.get('e'))
+        if not who or who in seen:
+            continue
+        seen.add(who)
+        at = c.get('at')
+        out.append({'e': who, 'at': str(at)[:10] if isinstance(at, str) else ''})
+    return out
+
+
+def union_claims(a: Any, b: Any) -> List[Dict[str, str]]:
+    """Both sides' claims, each email once (the earlier side's kept)."""
+    return clean_claims(list(a if isinstance(a, list) else []) + list(b if isinstance(b, list) else []))
+
+
+def is_claimable(entry: Dict[str, Any]) -> bool:
+    """Whether a sample may be claimed: nobody is recorded on it and nobody
+    has claimed it."""
+    return not [e for e in entry.get('by') or [] if person_email(e)] and not clean_claims(entry.get('claims'))
 
 
 def stand_number(value: Any) -> Optional[int]:
@@ -2091,6 +2203,24 @@ def merge_index_entry(existing: Optional[Dict[str, Any]],
         merged['run_date'] = run_date
     else:
         merged.pop('run_date', None)
+    # Who analysed it, each once, the incoming entry's order last (it is built
+    # from the whole merged record); who claimed it, from both.
+    analysts: List[str] = []
+    for who in list(existing.get('by') or []) + list(incoming.get('by') or []):
+        who = person_email(who)
+        if who:
+            if who in analysts:
+                analysts.remove(who)
+            analysts.append(who)
+    if analysts:
+        merged['by'] = analysts
+    else:
+        merged.pop('by', None)
+    claims = union_claims(existing.get('claims'), incoming.get('claims'))
+    if claims:
+        merged['claims'] = claims
+    else:
+        merged.pop('claims', None)
     stand = better_stand(merged.get('stand'), incoming.get('stand'))
     if stand:
         merged['stand'] = stand

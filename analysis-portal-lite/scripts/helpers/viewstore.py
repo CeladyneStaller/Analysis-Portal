@@ -43,6 +43,10 @@ DETAIL_CACHE_SIZE = 32
 INDEX_TTL_S = 30
 
 _detail_cache: "OrderedDict[str, Dict[str, Any]]" = OrderedDict()
+# Records read for their settings only (without their characterizations' plot
+# data), keyed as the detail cache is.
+_light_cache: "OrderedDict[str, Dict[str, Any]]" = OrderedDict()
+LIGHT_CACHE_SIZE = 64
 _cache_lock = threading.Lock()
 # `gen` counts the times the copy was dropped (forget_index, clear_cache): a
 # read that was out across one is not kept.
@@ -138,7 +142,17 @@ def list_runs(*, sample: Optional[str] = None,
         'analysis_aliases': registry.aliases(
             sorted({a for e in index.get('runs', []) for a in _entry_analyses(e)}),
             plot_bucket),
+        # Who analysed or claimed the samples, by name: {email: name}.
+        'people': index_people(index),
     }
+
+
+def index_people(index: Dict[str, Any]) -> Dict[str, str]:
+    """The index's `people`, as {email: name} strings."""
+    people = index.get('people')
+    if not isinstance(people, dict):
+        return {}
+    return {str(k): str(v or '') for k, v in people.items() if isinstance(k, str)}
 
 
 def _stand_facets(present: set) -> List[str]:
@@ -258,6 +272,37 @@ def fetch_detail(key: str) -> Dict[str, Any]:
     return record
 
 
+def index_entry(key: str) -> Optional[Dict[str, Any]]:
+    """A sample's index entry, by bin id, sample name or job id (None)."""
+    entry = _entry_for(key)
+    if entry is None:
+        entry = _entry_for(key, fetch_index(force=True))
+    return entry
+
+
+def fetch_record_light(key: str) -> Tuple[Dict[str, Any], Dict[str, Any]]:
+    """(index entry, record) for a sample, the record without its
+    characterizations' plot data: what the settings of its runs are read
+    from. Cached against the entry's timestamp and name: a rename keeps the
+    timestamp, and one made outside the portal clears no cache."""
+    entry = index_entry(key)
+    if entry is None or not entry.get('bin_id'):
+        raise KeyError(f'no indexed run matching {key!r}')
+    bin_id = entry['bin_id']
+    cache_key = f"{bin_id}@{entry.get('timestamp', '')}@{entry.get('sample_name', '')}"
+    with _cache_lock:
+        if cache_key in _light_cache:
+            _light_cache.move_to_end(cache_key)
+            return entry, _light_cache[cache_key]
+    record = jsonbin.fetch_detail_bin(bin_id, hydrate=False)
+    with _cache_lock:
+        _light_cache[cache_key] = record
+        _light_cache.move_to_end(cache_key)
+        while len(_light_cache) > LIGHT_CACHE_SIZE:
+            _light_cache.popitem(last=False)
+    return entry, record
+
+
 def cache_stats() -> Dict[str, Any]:
     """Cache state, for the diagnostics endpoint."""
     with _cache_lock:
@@ -274,6 +319,7 @@ def cache_stats() -> Dict[str, Any]:
 def clear_cache() -> None:
     with _cache_lock:
         _detail_cache.clear()
+        _light_cache.clear()
         _index_cache['data'] = None
         _index_cache['at'] = 0.0
         _index_cache['gen'] = _index_cache.get('gen', 0) + 1

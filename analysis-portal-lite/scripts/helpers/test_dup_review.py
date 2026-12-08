@@ -153,11 +153,11 @@ r0 = build_detail_record(job_id='j0', sample_name='S', script='Fuel Cell ECSA',
 check('a run with none keeps none', ('params' in r0, 'content_sig' in r0), (False, False))
 
 j = job_entry(rec('j5', 'S', 't5', [pol_row('b5', 0.9)], ['x/a.csv'], {'x/a.csv': 'dd'}, {'loading': 0.2}))
-check('a job entry: id, time, analyses, settings, signatures',
+check('a job entry: id, time, analyses, settings, signatures, and (December) its script',
       (sorted(j), j['params'], j['files_sig'] == files_signature(['a.csv']),
-       j['content_sig'] == content_signature({'a': 'dd'})),
-      (['buckets', 'content_sig', 'files_sig', 'job_id', 'params', 'timestamp'],
-       {'loading': 0.2}, True, True))
+       j['content_sig'] == content_signature({'a': 'dd'}), j['script']),
+      (['buckets', 'content_sig', 'files_sig', 'job_id', 'params', 'script', 'timestamp'],
+       {'loading': 0.2}, True, True, 'Fuel Cell Full Analysis'))
 check('a record stored before carries only what it had',
       sorted(job_entry({'job_id': 'o', 'timestamp': 't', 'metrics': {}})),
       ['buckets', 'job_id', 'timestamp'])

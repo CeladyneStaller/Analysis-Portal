@@ -636,6 +636,22 @@ def _position(index: Dict[str, Any], entry: Dict[str, Any]) -> Optional[int]:
     return None
 
 
+def note_person(index: Dict[str, Any], email: Any, name: Any) -> None:
+    """Name a person in the index's `people` ({email: name}), which the page
+    names who analysed or claimed a sample by. A name already kept stays
+    when none is given."""
+    from scripts.helpers.record import person_email, person_name
+    who = person_email(email)
+    if not who:
+        return
+    people = index.get('people')
+    if not isinstance(people, dict):
+        people = index['people'] = {}
+    name = person_name(name)
+    if name or who not in people:
+        people[who] = name or people.get(who) or ''
+
+
 def write_index_entry(index: Dict[str, Any], entry: Dict[str, Any],
                       position: Optional[int]) -> int:
     """Replace the entry at `position`, or append when it is None.
@@ -817,7 +833,9 @@ def push_job_metrics(*,
                      extra: Optional[Dict[str, Any]] = None,
                      fc_deaths: Optional[Dict[str, Any]] = None,
                      params: Optional[Dict[str, Any]] = None,
-                     file_digests: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+                     file_digests: Optional[Dict[str, Any]] = None,
+                     by: Optional[str] = None,
+                     by_name: Optional[str] = None) -> Dict[str, Any]:
     """Persist one completed analysis as a detail bin plus an index entry.
 
     `fc_deaths`: an FC Durability analysis's death table. The sample's
@@ -827,6 +845,10 @@ def push_job_metrics(*,
     `params`: the settings the run was analysed with (record.stored_params);
     `file_digests`: {input file: content digest}, kept as their signature.
     Kept with the run in the record's `jobs`, for the admin's duplicate scan.
+
+    `by`, `by_name`: who analysed it, from the sign-in. Kept with the run, and
+    the name in the index's `people` ({email: name}), which the page names
+    people by.
 
     Returns
     -------
@@ -869,7 +891,7 @@ def push_job_metrics(*,
             timestamp=timestamp, input_files=input_files,
             output_dir=Path(output_dir), summary=summary, stand=stand,
             include_sidecars=False, fc_deaths=fc_deaths,
-            params=params, file_digests=file_digests)
+            params=params, file_digests=file_digests, by=by, by_name=by_name)
         all_sidecars = load_sidecars(Path(output_dir))
     except Exception as e:
         out['reason'] = f'record assembly failed: {e}'
@@ -1051,6 +1073,7 @@ def push_job_metrics(*,
                 # outcome than overwriting one whose contents were never read.
                 entry_pos = (_position(current, existing_entry)
                              if existing_entry is not None else None)
+                note_person(current, by, by_name)
                 out['n_runs'] = write_index_entry(current, entry, entry_pos)
                 out['index_bytes'] = index_bytes(current)
         except Exception as e:

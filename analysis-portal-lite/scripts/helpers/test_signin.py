@@ -311,12 +311,13 @@ routes = [("GET", "/api/scripts", None), ("GET", "/api/jobs", None), ("GET", "/a
           ("GET", "/api/view/runs", None), ("GET", "/api/view/runs/k", "/api/view/runs/{key}"), ("GET", "/api/view/export", None),
           ("GET", "/api/view/cache", None), ("GET", "/api/diag/imports", None), ("POST", "/api/upload", None), ("POST", "/api/upload-multi", None),
           ("POST", "/api/compare", None), ("POST", "/api/view/render", None), ("POST", "/api/view/compare", None), ("POST", "/api/view/custom-export", None),
-          ("POST", "/api/view/series", None), ("POST", "/api/usage", None)] + [
+          ("POST", "/api/view/series", None), ("POST", "/api/usage", None),
+          ("GET", "/api/view/runs/k/settings?script=x", "/api/view/runs/{key}/settings"), ("POST", "/api/view/claims", None)] + [
           ("POST", "/api/admin/" + a, None) for a in ("unlock", "duplicates", "merge", "rename", "stand", "repair-stands", "rebuild-electrolyzer", "backup",
                                                      "delete", "inspect-backup", "restore", "deaths", "deaths/detail", "deaths/dismiss", "deaths/restore", "deaths/settle",
-                                                     "merge-groups", "compare", "not-duplicates", "not-duplicates/undo")]
+                                                     "merge-groups", "compare", "not-duplicates", "not-duplicates/undo", "claims", "claims/remove")]
 answers = [call(m, p, b"{}", SITE) for m, p, _ in routes]
-check("all 38 API routes: 401 without a sign-in, saying so", sorted({(st_, jbody(b_)["signin"], tuple(hdr(h_, "x-portal-signin"))) for st_, h_, b_ in answers}),
+check("all 42 API routes: 401 without a sign-in, saying so", sorted({(st_, jbody(b_)["signin"], tuple(hdr(h_, "x-portal-signin"))) for st_, h_, b_ in answers}),
       [(401, "required", ("required",))])
 check("those are all of today's API routes but the sign-in page's own",
       sorted(r.path for r in portal.app.routes if getattr(r, "path", "").startswith("/api/") and not r.path.startswith("/api/signin") and r.path != "/api/signout"),

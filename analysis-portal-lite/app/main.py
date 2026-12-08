@@ -12,6 +12,8 @@ Routes:
   GET  /api/jobs                      → All jobs (for page reload recovery)
   GET  /api/download/{id}/{filename}  → Download a result file
   POST /api/usage                     → The page's usage counts, passed on to the R&D broker
+  GET  /api/view/runs/{key}/settings  → A stored sample's settings, to fill the Analysis form from
+  POST /api/view/claims               → Claim samples stored before who analysed them was recorded
 
 Every route needs a sign-in (app/signin.py, December 3): the Hub's email and PIN, checked by the R&D broker.
 Without one the API answers 401 and a page shows the sign-in; app/signin.py has the four routes the sign-in
@@ -54,6 +56,9 @@ jobs: dict = {}  # job_id → job metadata dict
 # job_id → {input file: content digest}, for the push only: kept apart from
 # the job, which every status poll sends whole. Taken when the job finishes.
 job_digests: dict = {}
+# job_id → (email, name) of who started it, from the sign-in (December 2026):
+# kept apart from the job for the same reason, and taken when it finishes.
+job_by: dict = {}
 jobs_lock = threading.Lock()
 
 app = FastAPI(title="Analysis Portal")
@@ -249,6 +254,9 @@ def _on_job_done(job_id: str, future):
                     # duplicate scan (record.job_entry).
                     'params': _settings_of(script_name, jobs[job_id].get("params")),
                     'file_digests': job_digests.get(job_id) or None,
+                    # Who analysed it, from the sign-in (none without one).
+                    'by': (job_by.get(job_id) or ('', ''))[0] or None,
+                    'by_name': (job_by.get(job_id) or ('', ''))[1] or None,
                 }
                 # Set with "complete", so a poll never sees the job finished
                 # with its push still to come. Cleared when the push has
@@ -265,6 +273,7 @@ def _on_job_done(job_id: str, future):
             })
         # The digests were for the push, which has its own copy now.
         job_digests.pop(job_id, None)
+        job_by.pop(job_id, None)
 
     # Push to JSONBin outside the lock (an HTTP call can take up to ~20s under
     # retry; status polls must not wait for it) and off this thread.
@@ -498,6 +507,58 @@ async def view_run_detail(key: str):
     except Exception as e:
         print(f"[deaths] view of {key} failed: {e}", flush=True)
     return slim
+
+
+@app.get("/api/view/runs/{key}/settings")
+def view_run_settings(key: str, script: str = Query(...)):
+    """What the `script` form gets from a stored sample: its name, and each
+    setting with the run or the results it came from, or that it was not
+    recorded (owners.settings_for). For "Use a past sample" on the Analysis
+    form and "New analysis from this sample" in Recall.
+
+    A plain function, as the run list is: it reads JSONBin.
+    """
+    from scripts import SCRIPT_PARAMS, SCRIPT_MENU
+    from scripts.helpers import owners, viewstore
+    if script not in SCRIPT_PARAMS:
+        raise HTTPException(400, f"Unknown script: {script}")
+    try:
+        entry, record = viewstore.fetch_record_light(key)
+        people = viewstore.index_people(viewstore.fetch_index())
+    except KeyError:
+        raise HTTPException(404, f"no indexed run matching {key}")
+    except Exception as e:
+        raise HTTPException(502, f"could not read the sample: {e}")
+    return owners.settings_for(record, script, SCRIPT_PARAMS, entry=entry, people=people,
+                               menu=SCRIPT_MENU)
+
+
+@app.post("/api/view/claims")
+def view_claims(payload: dict, request: Request):
+    """Claim samples stored before the portal recorded who analysed them,
+    for the signed-in person ("This was mine"): {keys} -> {claimed, refused},
+    and index_error when the records were claimed but the index couldn't be
+    written (claiming them again finishes it). Only a sample nobody is
+    recorded on or has claimed can be; only the admin takes a claim back
+    (/api/admin/claims/remove)."""
+    who = _signed_in(request)
+    if not who:
+        raise HTTPException(403, "Sign in to claim samples.")
+    keys = (payload or {}).get("keys")
+    if not isinstance(keys, list) or not all(isinstance(k, str) for k in keys):
+        raise HTTPException(400, "keys must be a list of sample keys")
+    from scripts.helpers import owners, viewstore
+    try:
+        out = owners.claim_samples(keys, who[0], who[1])
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+    except Exception as e:
+        raise HTTPException(502, f"{type(e).__name__}: {e}")
+    # The claims are in records whose entries keep their timestamps, which the
+    # detail caches are keyed by: the views read the store afresh.
+    if out.get("claimed"):
+        viewstore.clear_cache()
+    return out
 
 
 @app.post("/api/view/render")
@@ -970,6 +1031,23 @@ def admin_stand(payload: dict):
                        allow_family_change=bool(payload.get("allow_family_change")))
 
 
+@app.post("/api/admin/claims")
+def admin_claims(payload: dict):
+    """Every claim made with "This was mine"."""
+    _require_admin(payload)
+    from scripts.helpers import admin
+    return _admin_call(admin.list_claims)
+
+
+@app.post("/api/admin/claims/remove")
+def admin_claims_remove(payload: dict):
+    """Take claims back: {items: [{key, e}], apply}."""
+    _require_admin(payload)
+    from scripts.helpers import admin
+    return _admin_call(admin.remove_claims, payload.get("items") or [],
+                       apply=bool(payload.get("apply")))
+
+
 @app.post("/api/admin/repair-stands")
 def admin_repair_stands(payload: dict):
     """Restore numbered stands the index lost to a derived family."""
@@ -1129,8 +1207,17 @@ def sanitise_derived_name(name):
                    for c in str(name or ''))
 
 
+def _signed_in(request: Request):
+    """(email, name) of who is signed in, or None (SIGNIN=off, or no sign-in)."""
+    from scripts.helpers.record import person_email, person_name
+    sess = request.scope.get("portal_session") or {}
+    email = person_email(sess.get("e"))
+    return (email, person_name(sess.get("n"))) if email else None
+
+
 @app.post("/api/upload")
 async def upload_and_run(
+    request: Request,
     script: str = Form(...),
     params: str = Form("{}"),
     files: list[UploadFile] = File(None),
@@ -1227,6 +1314,9 @@ async def upload_and_run(
             "submitted_at": datetime.now().isoformat(),
         }
         job_digests[job_id] = digests
+        who = _signed_in(request)
+        if who:
+            job_by[job_id] = who
 
     # Submit to process pool
     future = executor.submit(
@@ -1535,6 +1625,7 @@ async def download_zip(job_id: str, group: str = Query(None)):
 
 @app.post("/api/upload-multi")
 async def upload_multi(
+    request: Request,
     script: str = Form(...),
     manifest: str = Form(...),
     files: list[UploadFile] = File(None),
@@ -1646,6 +1737,9 @@ async def upload_multi(
                 "submitted_at": datetime.now().isoformat(),
             }
             job_digests[job_id] = digests
+            who = _signed_in(request)
+            if who:
+                job_by[job_id] = who
 
         # Submit to process pool
         future = executor.submit(
