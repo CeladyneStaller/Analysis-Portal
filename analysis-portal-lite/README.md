@@ -139,6 +139,52 @@ still adds `#hub=` to the address; the page only takes it out.
 Tests (offline): `node scripts/helpers/test_page_usage.js` (the counter and the page's hooks) and
 `python3 scripts/helpers/test_usage_relay.py` (what this server passes on, and when).
 
+## Help
+
+Since December 8, 2026 every button describes itself: rest the pointer on one and after half a second a card says
+what it does, why it's off when it is, and who can use it when that isn't everyone (`PortalHelp` in
+`app/templates/index.html`). **Help**, beside Admin, opens on the tab you're on: its buttons in groups with Show me,
+its guides, and on Analysis the analysis types (each script the form offers, the files it reads, what it stores and
+every value its form asks for; About this script, beside Script, opens it there). Then every guide, What's new and
+what the portal can do. A guide says one step at a time, rings its button and ticks the step when it happens. A dot
+on Help and a one-time banner under the tabs point to notes a browser hasn't seen. Stop describing buttons, in the
+card, or the switch in Help's footer turns the cards off in that browser (`portal-help-cards`); buttons that show only
+an icon still show their name. Help itself sends nothing and counts nothing: the setting, the notes seen and a guide
+under way are kept in the browser. Show me on a button inside a run opens the newest run first, as pressing its row
+does.
+
+The words are `app/help/*.json`: a file per tab (`analysis.json`, `recall.json`, `comparisons.json`, `trends.json`,
+`admin.json` for the Admin window) and `shared.json` for the header, the small windows and Help itself. The notes are
+`RELEASES.md`. The server reads and checks both as it starts (`app/helpwords.py`) and puts them in the page it serves;
+a file missing or out of shape stops the start with what's wrong, so run the check below after editing either.
+
+The rules every patch follows:
+
+- Every `<button>`, `<a>` and clickable element carries `data-help="<key>"`, the key starting with its tab (`an.`,
+  `rc.`, `cmp.`, `tr.`, `adm.`), `top.` for the header, `help.` for Help itself, or `ui.` for the shared Close and
+  Cancel. A key set by script is written out in full, never built from a label. `data-help="none"` is for a
+  window's backdrop, a run's row, a plot's thumbnail and a job's header, where a card would only get in the way.
+- Its words go in that tab's file in `app/help/`: `label`; `does`, in a sentence or two (320 characters at most);
+  `off`, when it can be turned off (or `data-off` with the reason, where the page knows it); `who`, when not
+  everyone can use it; `where`, for a button that only shows once something is open; `find`, the words people search
+  with; `icon` for a button that shows only an icon.
+- No `title` on a keyed button: the card is its tooltip. An icon-only button keeps its `aria-label`; what a title
+  said more than the name moves to `data-note`.
+- A new task people do on purpose gets a guide step or a capability line; a new tab or pane gets its This tab words
+  and a guide. A new script on the menu, or a new value on a script's form, gets its words in `analysis.json`'s
+  `scripts`: what it's for, and whether it's checked for each sample.
+- Every patch that changes the page adds a note at the top of `RELEASES.md`: `## YYYY-MM-DD · Title`, then `show:`
+  (the keys that read New for 21 days), `quiet: yes` for a fix nobody needs to read about, `admin: yes` for the
+  Admin window alone. Words-only changes need no note. Help never names the usage counts.
+- Before delivering: `python3 scripts/helpers/test_help.py --reviewed --release` (once you've read the words of what
+  changed, and with a note at the top of `RELEASES.md`), then every test.
+
+Tests (offline): `python3 scripts/helpers/test_help.py` (the words against the page and the scripts: every button
+keyed and worded, the guides' steps, the analysis types against `SCRIPT_MENU` and `SCRIPT_PARAMS`, `RELEASES.md`, and
+the review and release stamps, with a fixture for each refusal and breaks of the check it must catch) and
+`node scripts/helpers/test_page_help.js` (`PortalHelp` itself against a small fake page: the card's timing, words
+and placement, off, Help's sections, Show me, guides, the dot and banner, with its mutants).
+
 ## Project Structure
 
 ```
@@ -146,6 +192,8 @@ analysis-portal-lite/
 ├── app/
 │   ├── main.py           # FastAPI routes + job management
 │   ├── signin.py         # The sign-in: cookie, gate around every route, its four routes
+│   ├── helpwords.py      # Help's words and notes, read and checked at start, put in the page
+│   ├── help/             # Help's words: a file per tab, shared.json, and the review and release stamps
 │   └── templates/
 │       ├── index.html    # Frontend UI
 │       └── signin.html   # The sign-in page
@@ -156,5 +204,6 @@ analysis-portal-lite/
 │       └── __init__.py
 ├── requirements.txt
 ├── Dockerfile
+├── RELEASES.md           # What's new: a note per patch that changes the page
 └── README.md
 ```

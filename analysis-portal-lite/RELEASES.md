@@ -1,0 +1,55 @@
+# What's new in the Analysis Portal
+
+A note for each patch that changes the page, newest first. Help › What's new lists them, and a dot on Help and a
+one-time banner under the tabs point to the ones a browser hasn't seen.
+
+Each note: `## YYYY-MM-DD · Title` (60 characters at most), then any of `show:` (the help keys whose cards and rows
+read New for 21 days), `quiet: yes` (listed, lighting nothing) and `admin: yes` (for the Admin window alone: listed with
+an Admin tag, lighting nothing), then a few sentences. A change to the words alone needs no note. The check
+(scripts/helpers/test_help.py) reads this file, and `--release` stamps it once a note is at the top.
+
+## 2026-12-08 · Help, and buttons that describe themselves
+show: top.help, an.script.about
+Rest the pointer on a button to see what it does and why it’s off. Help, beside Admin, opens on the tab you’re on, with its guides, what’s new and what the portal can do; About this script, beside Script, opens it at the script chosen.
+
+## 2026-12-08 · Start a new analysis from a past sample
+show: an.past, an.past.pick, rc.rd.new, rc.claim, rc.rd.mine, rc.mine
+Sample Name finds past samples as you type, and Recall’s New analysis from this sample opens Analysis with its settings filled. Claim past samples marks the ones you ran before the portal recorded who.
+
+## 2026-12-07 · Duplicates, rebuilt
+show: adm.pane.dup
+admin: yes
+quiet: yes
+Admin › Duplicates also finds near misses, shows two samples side by side, and merges many groups at once after you’ve reviewed what will be written.
+
+## 2026-12-04 · Steps past z
+Steps za to zz and zza to zzz read like a to z: Full Analysis, FC Durability and Identify Folders keep each as its own step. Runs stored before keep their steps until they’re run again.
+
+## 2026-12-04 · Room for long sample names
+In Comparisons and Trends, drag the sample-name column wider; long names wrap in the legend.
+
+## 2026-12-04 · Every FC durability measurement
+FC Durability stores every characterization’s plot and key values, labelled by its hold hours, so Recall and the durability charts show each one.
+
+## 2026-12-03 · Signing in
+show: top.signout
+The portal asks who you are, with your Hub email and PIN, once in each browser. Your name shows in the header, beside Sign out.
+
+## 2026-11-20 · Corrected crossover and shorting resistance
+H₂ Crossover and Full Analysis report the corrected crossover current and the shorting resistance, and Recall shows both.
+
+## 2026-11-09 · Dismiss a false death
+show: adm.pane.deaths
+Admin › Deaths dismisses an OCV death the cell didn’t cause, such as a gas supply running out. Recall marks the dismissed death on its plot.
+
+## 2026-11-05 · A logarithmic x axis on the custom plot
+show: cmp.cp.xscale
+The custom plot’s x axis can be logarithmic, with 0 h points kept at its left edge.
+
+## 2026-11-04 · OCV loss and decay rate
+show: cmp.type.docv
+Durability — OCV gives each curve’s OCV loss and decay rate, from its bins.
+
+## 2026-11-04 · Polarization curve export fixed
+quiet: yes
+Export PNG + xlsx on Polarization curve writes every curve’s data again.

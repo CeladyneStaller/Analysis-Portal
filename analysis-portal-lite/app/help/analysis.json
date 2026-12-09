@@ -1,0 +1,508 @@
+{
+ "tab": {
+  "id": "analysis",
+  "name": "Analysis",
+  "intro": "Run a script on your data. Choose the script, add the sample’s files (or a folder, or a parent folder of samples), check the parameters and press Run Analysis. Each run shows under Jobs with its plots and files, and is stored so Recall, Comparisons and Trends can use it.",
+  "groups": [
+   "The form",
+   "Jobs",
+   "Comparing plots",
+   "The compare window",
+   "A plot full size"
+  ],
+  "guides": [
+   "run",
+   "multi",
+   "past"
+  ]
+ },
+ "words": {
+  "an.script.about": {
+   "label": "About this script",
+   "does": "Opens Help at the script chosen above: what it does, the files it reads, what it stores and every value its form asks for.",
+   "group": "The form",
+   "find": "script values parameters what does it need"
+  },
+  "an.mode.files": {
+   "label": "Files",
+   "does": "Add one sample’s data files: drop them on the box or browse.",
+   "group": "The form"
+  },
+  "an.mode.folder": {
+   "label": "Folder",
+   "does": "Add one sample’s folder. For FC Durability and Electrolyzer Durability its folders are listed in run order, to reorder or skip.",
+   "group": "The form"
+  },
+  "an.mode.multi": {
+   "label": "Multi-Sample",
+   "does": "Add a parent folder with a subfolder per sample. Each sample runs as its own job, with the same settings unless you change a sample’s.",
+   "group": "The form",
+   "find": "several samples batch many at once"
+  },
+  "an.browse": {
+   "label": "Drop files here or browse",
+   "does": "Opens your computer’s file picker, or takes the files you drop on it. In Folder and Multi-Sample it asks for a folder.",
+   "group": "The form",
+   "find": "upload add files browse drop"
+  },
+  "an.identify": {
+   "label": "Identify Samples",
+   "does": "Lists the samples found in the parent folder, with their files, so you can check them, and set a sample’s own settings, before running.",
+   "group": "The form",
+   "where": "On the form in Multi-Sample, once a parent folder is added."
+  },
+  "an.identify.folders": {
+   "label": "Identify Folders",
+   "does": "Lists the test’s folders in the order the script will read them, to reorder or skip before running.",
+   "group": "The form",
+   "where": "On the form for FC Durability or Electrolyzer Durability in Folder mode, once a folder with several is added."
+  },
+  "an.clear": {
+   "label": "Remove the files",
+   "does": "Takes the folder you added off the form. Nothing on your computer changes.",
+   "group": "The form",
+   "where": "Beside the folder, once you’ve added one.",
+   "icon": true
+  },
+  "an.file.remove": {
+   "label": "Remove this file",
+   "does": "Takes this file off the form. Nothing on your computer changes.",
+   "group": "The form",
+   "where": "On each file in the list, once you’ve added files.",
+   "icon": true
+  },
+  "an.folder.skip": {
+   "label": "Skip",
+   "does": "Leaves this folder out of the run (its files aren’t sent), or puts it back with Include. Folders run in the order listed.",
+   "group": "The form",
+   "where": "In the folder list, for FC Durability and Electrolyzer Durability in Folder mode."
+  },
+  "an.past": {
+   "label": "Past samples",
+   "does": "Lists the samples the portal has stored. Pick one to fill the form with its name and the settings it was last run with.",
+   "group": "The form",
+   "where": "Beside Sample Name, once a script is chosen.",
+   "find": "past sample history previous reuse",
+   "icon": true
+  },
+  "an.past.pick": {
+   "label": "A past sample",
+   "does": "Fills the form with this sample’s name and the settings it was last run with. You add the files.",
+   "group": "The form",
+   "where": "Under Sample Name, as you type a name the portal has stored.",
+   "find": "past sample settings fill reuse previous"
+  },
+  "an.fill.name": {
+   "label": "Use … instead",
+   "does": "Puts this name in Sample Name in place of the one there: the stored sample’s, or the one from your files. The settings filled stay as they are.",
+   "group": "The form",
+   "where": "In the note that says what was filled."
+  },
+  "an.fill.undo": {
+   "label": "Undo",
+   "does": "Puts back what the form held before it was filled from a past sample.",
+   "group": "The form",
+   "where": "In the note that says what was filled."
+  },
+  "an.fill.ok": {
+   "label": "OK",
+   "does": "Hides this note about the fill. A fill is dropped when you change to a script it doesn’t suit.",
+   "group": "The form",
+   "where": "In the note, after the script changed."
+  },
+  "an.rowfill.name": {
+   "label": "Use … instead",
+   "does": "Switches this sample’s name between the stored sample’s and the one from its folder.",
+   "group": "The form",
+   "where": "Under the sample table in Multi-Sample, once a row was filled from a past sample."
+  },
+  "an.rowfill.undo": {
+   "label": "Undo",
+   "does": "Puts back what this row held before it was filled from a past sample.",
+   "group": "The form",
+   "where": "Under the sample table in Multi-Sample, once a row was filled from a past sample."
+  },
+  "an.rowfill.ok": {
+   "label": "OK",
+   "does": "Hides this note about the rows’ fills.",
+   "group": "The form",
+   "where": "Under the sample table in Multi-Sample, after the script changed."
+  },
+  "an.run": {
+   "label": "Run Analysis",
+   "does": "Sends the files and settings to the server, which runs the script. The job shows under Jobs, and its results are stored when it finishes.",
+   "group": "The form",
+   "off": "Choose a script and add the files first.",
+   "find": "start analyse analyze process go submit"
+  },
+  "an.jobs.collapse": {
+   "label": "Collapse All",
+   "does": "Folds every finished job to its sample line, or opens them all again.",
+   "group": "Jobs"
+  },
+  "an.job.cmpall": {
+   "label": "Compare All Plots",
+   "does": "Selects every plot this job made for a comparison, or unselects them if all are selected.",
+   "group": "Jobs",
+   "where": "On a finished job’s line."
+  },
+  "an.group.cmpall": {
+   "label": "Compare All",
+   "does": "Selects every plot in this group for a comparison, or unselects them if all are selected.",
+   "group": "Jobs",
+   "where": "On each group of a finished job’s results."
+  },
+  "an.group.dl": {
+   "label": "Download All",
+   "does": "Downloads this group’s files as one zip.",
+   "group": "Jobs",
+   "where": "On each group of a finished job’s results."
+  },
+  "an.plot.open": {
+   "label": "A plot",
+   "does": "Opens the plot full size. The arrow keys step through the plots listed under Jobs.",
+   "group": "Jobs",
+   "where": "In a finished job’s results."
+  },
+  "an.plot.dl": {
+   "label": "Download",
+   "does": "Downloads this plot’s image.",
+   "group": "Jobs",
+   "where": "Beside each plot in a finished job.",
+   "icon": true
+  },
+  "an.plot.cmp": {
+   "label": "Compare",
+   "does": "Selects this plot for a comparison, or unselects it. Compare Selected, at the bottom right, overlays the plots you’ve selected.",
+   "group": "Jobs",
+   "where": "Beside each plot in a finished job."
+  },
+  "an.file.dl": {
+   "label": "A results file",
+   "does": "Downloads this file. The workbook has a sheet of key values for each analysis.",
+   "group": "Jobs",
+   "where": "In a finished job’s results."
+  },
+  "an.job.dlall": {
+   "label": "Download All Results",
+   "does": "Downloads everything this job made, plots and workbooks, as one zip.",
+   "group": "Jobs",
+   "where": "At the top of a finished job.",
+   "find": "zip results download"
+  },
+  "an.fab.go": {
+   "label": "Compare Selected",
+   "does": "Opens the comparison of the plots you’ve selected: all of a type on one plot, or split by their conditions.",
+   "group": "Comparing plots",
+   "where": "Bottom right, once you’ve selected a plot."
+  },
+  "an.fab.clear": {
+   "label": "Clear",
+   "does": "Unselects every plot selected for comparison.",
+   "group": "Comparing plots",
+   "where": "Bottom right, beside Compare Selected."
+  }
+ },
+ "guides": {
+  "run": {
+   "title": "Run an analysis",
+   "blurb": "Choose a script, add a sample’s files, check the parameters and run it.",
+   "end": "Done. Find the run again any time in Recall.",
+   "steps": [
+    {
+     "say": "Open the Analysis tab.",
+     "key": "top.tab.analysis",
+     "done": "tab:analysis"
+    },
+    {
+     "say": "Choose the script for your data.",
+     "key": "an.script",
+     "done": "value:an.script"
+    },
+    {
+     "say": "Add the sample’s files: drop them on the box, or browse.",
+     "key": "an.browse",
+     "done": "files"
+    },
+    {
+     "say": "Check the parameters. The sample name came from the files; fill in anything empty.",
+     "key": "an.params"
+    },
+    {
+     "say": "Press Run Analysis.",
+     "key": "an.run"
+    },
+    {
+     "say": "When the job is complete, open a plot or download the results.",
+     "key": "an.job.dlall",
+     "click": [
+      "an.job.dlall",
+      "an.plot.open",
+      "an.plot.dl",
+      "an.file.dl",
+      "an.group.dl"
+     ]
+    }
+   ]
+  },
+  "multi": {
+   "title": "Run several samples at once",
+   "blurb": "One parent folder, a job per sample, the same settings for all.",
+   "steps": [
+    {
+     "say": "Choose the script.",
+     "key": "an.script",
+     "done": "value:an.script"
+    },
+    {
+     "say": "Press Multi-Sample.",
+     "key": "an.mode.multi",
+     "done": "css:#btn-multi.active"
+    },
+    {
+     "say": "Browse to the parent folder that holds a folder per sample.",
+     "key": "an.browse",
+     "done": "files"
+    },
+    {
+     "say": "Press Identify Samples and check each sample’s files.",
+     "key": "an.identify"
+    },
+    {
+     "say": "Press Run Analysis. Each sample shows under Jobs as it runs.",
+     "key": "an.run"
+    }
+   ]
+  },
+  "past": {
+   "title": "Start from a past sample",
+   "blurb": "Reuse a stored sample’s name and settings; you add the files.",
+   "steps": [
+    {
+     "say": "Choose the script you’ll run.",
+     "key": "an.script",
+     "done": "value:an.script"
+    },
+    {
+     "say": "Type part of the sample’s name in Sample Name.",
+     "key": "an.name"
+    },
+    {
+     "say": "Pick the sample from the list. The form fills with its settings.",
+     "key": "an.past.pick"
+    },
+    {
+     "say": "Add the files for this run.",
+     "key": "an.browse",
+     "done": "files"
+    },
+    {
+     "say": "Press Run Analysis.",
+     "key": "an.run"
+    }
+   ]
+  }
+ },
+ "caps": [
+  {
+   "text": "Run a fuel-cell performance analysis on one sample’s files: polarization curve, EIS, H₂ crossover and ECSA",
+   "key": "an.run"
+  },
+  {
+   "text": "Run FC Durability on a test’s folders, in run order, skipping any",
+   "since": "2026-10-09",
+   "key": "an.mode.folder"
+  },
+  {
+   "text": "Run electrolyzer polarization-curve and durability analyses",
+   "key": "an.run"
+  },
+  {
+   "text": "Run many samples at once from a parent folder, a job each",
+   "key": "an.mode.multi"
+  },
+  {
+   "text": "Start from a past sample’s name and settings",
+   "since": "2026-12-08",
+   "key": "an.past"
+  },
+  {
+   "text": "Open, download and select a job’s plots, and compare them by type or by conditions",
+   "key": "an.fab.go"
+  }
+ ],
+ "scripts": {
+  "FC Durability": {
+   "family": "Fuel cell",
+   "does": "Analyses an OCV-hold durability test. It builds the test’s hold-hour clock from the station’s files, judges death on OCV and on crossover, counts RH cycles, and analyses every characterization (crossover, ECSA, EIS, polarization curve) at the hold hour it was taken.",
+   "files": "The test’s folders, in Folder mode: one folder of station CSVs or .fcd files (Scribner), or a break-in folder plus a folder per 40 h segment (FCTS). They’re listed in run order, to reorder or skip. File names carry the step, kind, temperature, RH and gases.",
+   "stores": "Hours tested and hours to death (on OCV, crossover or both), RH cycles, OCV loss and decay rate, and each characterization’s values against hours or RH cycles.",
+   "values": {
+    "sample_name": {
+     "why": "Names the run, its files and the stored sample. Left empty, it’s the first file’s or folder’s name, cut to 18 characters.",
+     "sample": true,
+     "blank": "from the files"
+    },
+    "image_format": {
+     "why": "PNG, SVG, PDF or TIFF. No Images isn’t offered: the plots are what’s stored.",
+     "sample": false
+    },
+    "stand": {
+     "why": "Always named for this script: the station files look the same on every stand, so there’s no Auto-detect.",
+     "sample": true
+    },
+    "geo_area": {
+     "why": "The cell’s active area, 0.1 to 1,000.",
+     "sample": true
+    },
+    "loading": {
+     "why": "Turns each ECSA into m² per gram of platinum.",
+     "sample": true
+    },
+    "ocv_threshold": {
+     "why": "Death on OCV: the rolling median stays below this.",
+     "sample": false
+    },
+    "xover_threshold": {
+     "why": "Death on crossover: the first characterization whose 100% RH crossover is above this.",
+     "sample": false
+    },
+    "xover_window_lo": {
+     "why": "The crossover current is averaged from this voltage…",
+     "sample": false
+    },
+    "xover_window_hi": {
+     "why": "…to this one.",
+     "sample": false
+    },
+    "hold_min_h": {
+     "why": "An OCV file with air or O₂ on the cathode is a hold once it runs this long.",
+     "sample": false
+    },
+    "settle_min": {
+     "why": "The start of each hold, while the OCV settles, isn’t judged.",
+     "sample": false
+    },
+    "ocv_window_min": {
+     "why": "The centred rolling median the OCV is judged on.",
+     "sample": false
+    },
+    "ocv_persist_min": {
+     "why": "How long the median must stay below it.",
+     "sample": false
+    },
+    "rate_window_h": {
+     "why": "The span each rolling decay rate is fitted over.",
+     "sample": false
+    },
+    "ocv_plot_bin_min": {
+     "why": "How wide the OCV plot’s bins are. Auto is the finest that keeps a test near 3,000 bins, in whole RH cycles where they’re steady. The death rules use every reading.",
+     "sample": false
+    }
+   }
+  },
+  "Fuel Cell Full Analysis": {
+   "family": "Fuel cell",
+   "does": "Runs every analysis one sample’s files hold. It sorts the files by name into polarization curve, EIS, H₂ crossover, ECSA, OCV, activation and electrode cleaning, and analyses each one.",
+   "files": "One sample’s station files, added as files or a folder. Each file’s name says what it is: POLCURVE or IV, EIS, CV-2mVs or XOVER (crossover), ECSA or CV-50mVs, OCV or PURGE, ACTIVATION or BREAK-IN, CV-500mVs or ECLEAN (cleaning). The step, such as b5 or c5, comes from the name too.",
+   "stores": "Polarization curve: OCV, voltage at 1 A/cm², peak power, current density at 0.7 to 0.4 V, HFR. EIS: HFR and the fitted resistances. H₂ crossover: crossover current, corrected crossover, shorting resistance. ECSA: m²/g and roughness factor. A plot and a workbook for each.",
+   "values": {
+    "sample_name": {
+     "why": "Names the run, its files and the stored sample. Left empty, it’s the first file’s or folder’s name, cut to 18 characters.",
+     "sample": true,
+     "blank": "from the files"
+    },
+    "image_format": {
+     "why": "The plots’ file type: PNG, SVG, PDF or TIFF, or No Images.",
+     "sample": false
+    },
+    "stand": {
+     "why": "The stand the run is stored under: Scribner 1–2 or FCTS 1–4. Keep stored stand keeps a stored sample’s; a new sample is asked for one.",
+     "sample": true
+    },
+    "geo_area": {
+     "why": "The cell’s active area. Every current density divides by it.",
+     "sample": true
+    },
+    "loading": {
+     "why": "Turns ECSA into m² per gram of platinum.",
+     "sample": true
+    },
+    "interval_s": {
+     "why": "OCV and activation logs are averaged over this interval before they’re plotted.",
+     "sample": false
+    }
+   }
+  },
+  "Electrolyzer Pol Curve": {
+   "family": "Electrolyzer",
+   "does": "Reads a potentiostat’s raw data (Biologic, Gamry or Squidstat), takes each dwell’s settled point and plots each polarization cycle as V against j. With EIS files it fits the HFR and an equivalent circuit, splits the voltage above the reversible voltage into its losses, and fits a Tafel slope to the iR-free voltage.",
+   "files": "A folder with the cell’s polarization file, named 1_<cell id>_…, and its EIS files, whose names hold the cell id. Or the files themselves.",
+   "stores": "Voltage at 1 and 2 A/cm² and its change across cycles, HFR and the DC voltage it was taken at, total ASR, the anode Tafel slope and the reversible voltage used.",
+   "values": {
+    "sample_name": {
+     "why": "Names the run, its files and the stored sample. Left empty, it’s the first file’s or folder’s name, cut to 18 characters.",
+     "sample": true,
+     "blank": "from the files"
+    },
+    "image_format": {
+     "why": "The plots’ file type: PNG, SVG, PDF or TIFF, or No Images.",
+     "sample": false
+    },
+    "cell_id": {
+     "why": "Picks this cell’s files out of a folder: its pol curve starts 1_a1_, its EIS files hold a1.",
+     "sample": true
+    },
+    "geo_area": {
+     "why": "The cell’s active area. Every current density divides by it.",
+     "sample": true
+    },
+    "T_C": {
+     "why": "Sets the reversible voltage the losses are measured from.",
+     "sample": true
+    },
+    "p_cathode_barg": {
+     "why": "Sets the reversible voltage, with the anode’s.",
+     "sample": true
+    },
+    "p_anode_barg": {
+     "why": "Sets the reversible voltage, with the cathode’s.",
+     "sample": true
+    },
+    "eis_ref_voltage": {
+     "why": "Uses only the EIS spectra taken within 2% of this voltage. Blank uses them all.",
+     "sample": false
+    }
+   }
+  },
+  "Electrolyzer Durability": {
+   "family": "Electrolyzer",
+   "does": "Analyses a long constant-current hold with EIS and polarization curves taken along the way. It plots the hold voltage over time and fits its degradation rate, and plots each EIS and polarization curve at the hour it was taken.",
+   "files": "The test’s files, or its folder. Each step is sorted by its Step name column: Constant Current is the hold, a name with EIS is a spectrum, Constant Potential is a polarization curve.",
+   "stores": "Hold duration and current density, degradation rate (µV/h and %/kh) with its fit, starting and ending voltage, starting and ending HFR, and how many EIS and polarization curves were taken.",
+   "values": {
+    "sample_name": {
+     "why": "Names the run, its files and the stored sample. Left empty, it’s the first file’s or folder’s name, cut to 18 characters.",
+     "sample": true,
+     "blank": "from the files"
+    },
+    "image_format": {
+     "why": "The plots’ file type: PNG, SVG, PDF or TIFF, or No Images.",
+     "sample": false
+    },
+    "geo_area": {
+     "why": "The cell’s active area. Current density and HFR per area use it.",
+     "sample": true
+    },
+    "eis_ref_voltage": {
+     "why": "Uses only the EIS spectra taken within 2% of this voltage.",
+     "sample": false
+    },
+    "data_interval_min": {
+     "why": "Keeps one hold reading per interval for the plots and the fit. Blank keeps every reading.",
+     "sample": false
+    }
+   }
+  }
+ }
+}

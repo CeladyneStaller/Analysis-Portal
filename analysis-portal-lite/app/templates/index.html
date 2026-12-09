@@ -3280,6 +3280,198 @@
   .adm-claims td.when { font-family: var(--mono); font-size: 12px; color: var(--text-dim); }
   .adm-claims tr.on td { background: var(--accent-glow); }
   .adm-claims input { accent-color: var(--accent); width: 15px; height: 15px; margin: 0; }
+
+  /* ── Help (December 8, 2026): the card on hover, the Help window, guides, the banner and the ring ──────────
+     On the page's own colours, so both themes follow. Over every window, the plot viewer's (1000) included: the
+     guide card and the ring, then Help, then the card. */
+  :root { --ph-soft: color-mix(in srgb, var(--text) 84%, var(--surface-raised)); --ph-shadow: rgba(0, 0, 0, .5); }
+  @media (prefers-color-scheme: light) { :root:not([data-theme="dark"]) { --ph-shadow: rgba(20, 30, 45, .18); } }
+  :root[data-theme="light"] { --ph-shadow: rgba(20, 30, 45, .18); }
+  .ph-helpbtn { position: relative; color: var(--text); }
+  .ph-dot { position: absolute; top: -3px; right: -3px; width: 9px; height: 9px; border-radius: 50%;
+    background: var(--accent); border: 2px solid var(--bg); }
+  .ph-dot[hidden] { display: none; }
+  .ph-new { display: inline-flex; align-items: center; padding: 0 7px; border-radius: 99px; background: var(--accent-strong);
+    color: var(--accent); font-size: 10.5px; font-weight: 600; letter-spacing: .02em; line-height: 17px; flex: none; }
+
+  .ph-card { position: fixed; z-index: 1200; width: 336px; box-sizing: border-box; display: flex; flex-direction: column;
+    gap: 7px; padding: 12px 14px 10px; background: var(--surface-raised); border: 1px solid var(--border-hover);
+    border-radius: 8px; box-shadow: 0 14px 34px var(--ph-shadow); font-family: var(--font); font-size: 12.5px;
+    line-height: 1.5; color: var(--text); text-align: left; text-transform: none; letter-spacing: 0; font-weight: 400;
+    white-space: normal; }
+  .ph-card[hidden] { display: none; }
+  .ph-card.mini { width: auto; max-width: 336px; padding: 4px 10px; border-radius: 6px; font-size: 12px; white-space: nowrap;
+    box-shadow: 0 8px 20px var(--ph-shadow); }
+  .ph-namerow { display: flex; align-items: center; gap: 8px; }
+  .ph-name { font-size: 13.5px; font-weight: 600; }
+  .ph-does { color: var(--ph-soft); }
+  .ph-note { font-size: 12px; color: var(--text-dim); }
+  .ph-off { display: flex; gap: 8px; align-items: flex-start; padding: 7px 9px; border-radius: 6px; background: var(--amber-bg);
+    border: 1px solid color-mix(in srgb, var(--amber) 38%, transparent); color: var(--amber); font-size: 12px; line-height: 1.45; }
+  .ph-off svg, .ph-roff svg, .ph-why svg, .ph-admin svg { width: 13px; height: 13px; flex: none; margin-top: 2px; }
+  .ph-who { display: flex; gap: 7px; align-items: center; font-size: 12px; color: var(--text-dim); }
+  .ph-who svg, .ph-rwho svg { width: 13px; height: 13px; flex: none; }
+  .ph-foot { display: flex; align-items: center; gap: 10px; border-top: 1px solid var(--border); padding-top: 7px; margin-top: 1px; }
+  .ph-foot-end { justify-content: flex-end; }
+  .ph-sp { flex: 1; }
+  .ph-link { background: none; border: none; padding: 0; font-family: var(--font); font-size: 12px; cursor: pointer; color: var(--accent); }
+  .ph-link.ph-stop { color: var(--text-dim); text-decoration: underline; text-underline-offset: 2px; }
+  .ph-link:hover { color: var(--accent); }
+  .ph-undo { display: inline-flex; align-items: center; gap: 6px; background: var(--accent-glow); border: 1px solid var(--accent-strong);
+    color: var(--accent); border-radius: 6px; padding: 4px 11px; font-family: var(--font); font-size: 12px; font-weight: 500; cursor: pointer; }
+  .ph-undo svg { width: 13px; height: 13px; }
+
+  .ph-ring { position: fixed; z-index: 1060; pointer-events: none; box-sizing: border-box; border: 2px solid var(--accent);
+    border-radius: 9px; box-shadow: 0 0 0 5px var(--accent-strong), 0 0 26px var(--accent-strong); }
+  .ph-ring[hidden] { display: none; }
+
+  .ph-veil { position: fixed; inset: 0; background: rgba(5, 8, 12, .62); display: none; align-items: flex-start;
+    justify-content: center; z-index: 1100; padding: 64px 24px 24px; }
+  .ph-veil.show { display: flex; }
+  .ph-modal { max-height: calc(100vh - 100px); }
+  .ph-head { flex-wrap: wrap; }
+  .ph-head .adm-title { color: var(--ph-soft); }
+  .ph-on { font-family: var(--mono); font-size: 11px; background: var(--surface-raised); color: var(--text-dim);
+    padding: 2px 8px; border-radius: 10px; }
+  .ph-qwrap { position: relative; width: 320px; max-width: 100%; display: inline-flex; }
+  .ph-qwrap svg { position: absolute; left: 10px; top: 10px; width: 14px; height: 14px; color: var(--text-dim); pointer-events: none; }
+  .ph-q { width: 100%; box-sizing: border-box; height: 34px; padding: 7px 10px 7px 31px; background: var(--bg);
+    border: 1px solid var(--border); border-radius: 6px; color: var(--text); font-family: var(--font); font-size: 13px; outline: none; }
+  .ph-q:focus { border-color: var(--accent); }
+  .ph-secs { display: flex; gap: 4px; padding: 0 12px; border-bottom: 1px solid var(--border); flex-wrap: wrap; }
+  .ph-sec { background: none; border: none; border-bottom: 2px solid transparent; color: var(--text-dim); font-family: var(--font);
+    font-size: 13.5px; padding: 11px 12px; margin-bottom: -1px; cursor: pointer; }
+  .ph-sec.on { border-bottom-color: var(--accent); color: var(--accent); }
+  .ph-sec:hover { color: var(--accent); }
+  .ph-body { position: relative; overflow: auto; padding: 16px 20px 20px; flex: 1 1 auto; min-height: 0; font-size: 13px;
+    color: var(--text); text-align: left; }
+  .ph-hfoot { flex-wrap: wrap; gap: 14px; }
+  .ph-switch { display: inline-flex; align-items: center; gap: 9px; background: none; border: none; padding: 0; color: var(--text);
+    font-family: var(--font); font-size: 13px; font-weight: 500; cursor: pointer; }
+  .ph-track { position: relative; display: inline-block; width: 34px; height: 20px; border-radius: 99px; flex: none;
+    background: var(--surface-raised); border: 1px solid var(--border-hover); box-sizing: border-box; transition: background .15s; }
+  .ph-knob { position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: var(--text-dim);
+    transition: left .15s; }
+  .ph-switch.on .ph-track { background: var(--accent); border-color: var(--accent); }
+  .ph-switch.on .ph-knob { left: 16px; background: #fff; }
+  .ph-hint { flex: 1 1 300px; font-size: 12px; color: var(--text-dim); line-height: 1.45; }
+  .ph-pills { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 16px; }
+  .ph-pill { border-radius: 99px; padding: 4px 12px; font-family: var(--font); font-size: 12.5px; cursor: pointer;
+    border: 1px solid var(--border); background: transparent; color: var(--text-dim); }
+  .ph-pill.on { border-color: var(--accent-strong); background: var(--accent-glow); color: var(--accent); }
+  .ph-pill:hover { color: var(--accent); }
+  .ph-offnote { display: flex; align-items: center; gap: 12px; padding: 9px 12px; margin-bottom: 14px; border: 1px solid var(--border-hover);
+    background: var(--surface-raised); border-radius: 6px; }
+  .ph-offnote span { flex: 1; }
+  .ph-title { margin: 0 0 6px; font-size: 17px; font-weight: 600; }
+  .ph-intro, .ph-p { margin: 0 0 14px; font-size: 13px; color: var(--ph-soft); line-height: 1.55; max-width: 780px; }
+  .ph-p { color: var(--text-dim); font-size: 12.5px; margin: 8px 0 12px; }
+  .ph-guides { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 6px; }
+  .ph-lab { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .08em; color: var(--text-dim); margin-right: 4px; }
+  .ph-gchip { display: inline-flex; align-items: center; gap: 10px; padding: 5px 6px 5px 12px; border: 1px solid var(--accent-strong);
+    background: var(--accent-glow); border-radius: 6px; font-size: 13px; }
+  .ph-h { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .08em; color: var(--text-dim);
+    padding: 16px 0 6px; border-bottom: 1px solid var(--border); }
+  .ph-row { display: grid; grid-template-columns: 200px minmax(0, 1fr) 96px; gap: 14px; padding: 9px 0; border-bottom: 1px solid var(--border);
+    align-items: start; }
+  .ph-rl { font-size: 13px; font-weight: 500; display: flex; gap: 7px; align-items: center; flex-wrap: wrap; }
+  .ph-rd { font-size: 12.5px; color: var(--ph-soft); line-height: 1.5; }
+  .ph-roff { display: flex; gap: 6px; margin-top: 3px; font-size: 12px; color: var(--amber); }
+  .ph-rwho { display: flex; gap: 6px; align-items: center; margin-top: 3px; font-size: 12px; color: var(--text-dim); }
+  .ph-rwhere { margin-top: 3px; font-size: 12px; color: var(--text-dim); }
+  .ph-rb { text-align: right; }
+  .ph-btn, .ph-go { border-radius: 6px; padding: 4px 11px; font-family: var(--font); font-size: 12px; cursor: pointer; white-space: nowrap;
+    background: var(--surface-raised); border: 1px solid var(--border); color: var(--text); }
+  .ph-btn:hover { border-color: var(--accent); color: var(--accent); }
+  .ph-go { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+  .ph-go:hover { filter: brightness(1.08); }
+  .ph-grow { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 14px; padding: 10px 0; border-bottom: 1px solid var(--border);
+    align-items: center; }
+  .ph-gt { font-size: 13.5px; font-weight: 500; }
+  .ph-fam { font-size: 11.5px; color: var(--text-dim); font-weight: 400; }
+  .ph-gb { font-size: 12.5px; color: var(--text-dim); margin-top: 2px; line-height: 1.5; }
+  .ph-note-row { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 14px; padding: 11px 0; border-bottom: 1px solid var(--border); }
+  .ph-nd { font-family: var(--mono); font-size: 12px; color: var(--text-dim); padding-top: 2px; }
+  .ph-nt { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; font-size: 13.5px; font-weight: 600; }
+  .ph-ndot { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); flex: none; }
+  .ph-tag { font-size: 10.5px; font-weight: 400; padding: 0 7px; border-radius: 99px; border: 1px solid var(--border-hover);
+    color: var(--text-dim); line-height: 17px; }
+  .ph-nx { font-size: 12.5px; color: var(--ph-soft); margin-top: 3px; line-height: 1.5; }
+  .ph-cap { display: grid; grid-template-columns: minmax(0, 1fr) 120px 60px; gap: 14px; padding: 8px 0; border-bottom: 1px solid var(--border);
+    align-items: center; font-size: 13px; }
+  .ph-cap2 { grid-template-columns: minmax(0, 1fr) 140px; }
+  .ph-since { font-family: var(--mono); font-size: 11.5px; color: var(--text-dim); text-align: right; }
+  .ph-cap2 .ph-since { font-family: var(--font); font-size: 12px; }
+  .ph-admin { display: inline-flex; align-items: center; gap: 5px; font-size: 11.5px; padding: 1px 8px; border-radius: 99px;
+    border: 1px solid color-mix(in srgb, var(--amber) 38%, transparent); color: var(--amber); }
+  .ph-admin svg { margin-top: 0; width: 11px; height: 11px; }
+  .ph-types { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 18px; align-items: start; }
+  .ph-tlist { display: flex; flex-direction: column; gap: 4px; }
+  .ph-type { display: block; width: 100%; box-sizing: border-box; text-align: left; padding: 8px 12px; border-radius: 6px; cursor: pointer;
+    font-family: var(--font); color: var(--text); background: transparent; border: 1px solid transparent; border-left: 2px solid transparent; }
+  .ph-type.on { background: var(--accent-glow); border-color: var(--accent-strong); border-left-color: var(--accent); }
+  .ph-tn { display: block; font-size: 13.5px; font-weight: 500; }
+  .ph-tf { display: block; font-size: 11.5px; color: var(--text-dim); margin-top: 1px; }
+  .ph-tpanel { min-width: 0; }
+  .ph-th { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .ph-th h3 { margin: 0; font-size: 16px; font-weight: 600; }
+  .ph-chip { font-size: 11px; padding: 1px 8px; border-radius: 99px; border: 1px solid var(--border-hover); color: var(--text-dim); }
+  .ph-tdoes { margin: 6px 0 10px; font-size: 13px; color: var(--ph-soft); line-height: 1.55; }
+  .ph-tkv { display: grid; grid-template-columns: 60px minmax(0, 1fr); gap: 6px 12px; font-size: 12.5px; line-height: 1.5; color: var(--ph-soft); }
+  .ph-k { font-size: 10.5px; font-weight: 600; text-transform: uppercase; letter-spacing: .08em; color: var(--text-dim); padding-top: 2px; }
+  .ph-sub { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .08em; color: var(--text-dim); padding: 14px 0 6px;
+    border-bottom: 1px solid var(--border); }
+  .ph-vh, .ph-vr { display: grid; grid-template-columns: minmax(0, 230px) 120px minmax(0, 1fr); gap: 12px; }
+  .ph-vh { padding: 6px 0 4px; font-size: 10.5px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--text-dim); }
+  .ph-vr { padding: 7px 0; border-bottom: 1px solid var(--border); font-size: 12.5px; line-height: 1.5; align-items: start; color: var(--ph-soft); }
+  .ph-vl { font-weight: 500; color: var(--text); }
+
+  .ph-guide { position: fixed; z-index: 1050; right: 24px; bottom: 24px; width: 368px; max-width: calc(100vw - 32px); box-sizing: border-box;
+    background: var(--surface); border: 1px solid var(--accent-strong); border-radius: 10px; box-shadow: 0 18px 44px var(--ph-shadow);
+    padding: 14px 16px 12px; display: flex; flex-direction: column; gap: 10px; font-family: var(--font); color: var(--text);
+    text-align: left; font-size: 13px; }
+  .ph-guide.left { right: auto; left: 24px; }
+  .ph-guide[hidden] { display: none; }
+  .ph-gh { display: flex; align-items: center; gap: 8px; }
+  .ph-gh svg { width: 15px; height: 15px; color: var(--accent); }
+  .ph-glab { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .08em; color: var(--text-dim); }
+  .ph-gc { margin-left: auto; font-family: var(--mono); font-size: 11px; color: var(--text-dim); }
+  .ph-gtitle { font-size: 15px; font-weight: 600; line-height: 1.3; }
+  .ph-greal { font-size: 12px; color: var(--text-dim); line-height: 1.45; }
+  .ph-steps { display: flex; flex-direction: column; gap: 8px; }
+  .ph-step { display: flex; gap: 10px; align-items: flex-start; font-size: 13px; line-height: 1.45; color: var(--text-dim); }
+  .ph-step.cur { color: var(--text); }
+  .ph-step.done .ph-say { text-decoration: line-through; text-decoration-color: color-mix(in srgb, var(--text-dim) 60%, transparent); }
+  .ph-sn { width: 20px; height: 20px; border-radius: 50%; flex: none; display: grid; place-items: center; font-family: var(--mono);
+    font-size: 11px; box-sizing: border-box; border: 1px solid var(--border-hover); color: var(--text-dim); }
+  .ph-step.cur .ph-sn { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+  .ph-sn.ok { background: var(--green-bg); color: var(--green); border-color: color-mix(in srgb, var(--green) 45%, transparent); }
+  .ph-sn.ok svg { width: 12px; height: 12px; }
+  .ph-why { display: flex; gap: 6px; margin-top: 4px; font-size: 12px; color: var(--amber); }
+  .ph-gdone { font-size: 12.5px; color: var(--green); }
+  .ph-gfoot { display: flex; gap: 8px; justify-content: flex-end; border-top: 1px solid var(--border); padding-top: 10px; }
+
+  .ph-banner { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin: -12px 0 20px; padding: 9px 12px 9px 14px;
+    border: 1px solid var(--accent-strong); background: var(--accent-glow); border-radius: var(--radius); font-size: 13px; color: var(--text); }
+  .ph-banner[hidden] { display: none; }
+  .ph-bdot { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); flex: none; }
+  .ph-btext { flex: 1 1 320px; }
+  .ph-labelrow { display: flex; align-items: baseline; gap: 12px; margin-bottom: 6px; }
+  .ph-labelrow .field-label { margin-bottom: 0; }
+  .ph-about { background: none; border: none; padding: 0; display: inline-flex; align-items: center; gap: 5px; font-family: var(--font);
+    font-size: 12px; color: var(--accent); cursor: pointer; }
+  .ph-about svg { width: 13px; height: 13px; }
+  .ph-about:hover span { text-decoration: underline; text-underline-offset: 2px; }
+  @media (max-width: 640px) {
+    .ph-qwrap { order: 5; flex: 1 1 100%; width: 100%; }
+  }
+  @media (max-width: 720px) {
+    .ph-row { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+    .ph-rb { text-align: left; }
+    .ph-types { grid-template-columns: minmax(0, 1fr); }
+    .ph-vh, .ph-vr { grid-template-columns: minmax(0, 1fr) 90px; }
+    .ph-vh span:last-child, .ph-vr span:last-child { grid-column: 1 / -1; }
+  }
 </style>
 </head>
 <body>
@@ -3425,6 +3617,849 @@ const PortalSignin = (function () {
   return { signOut: signOut };
 })();
 </script>
+<script id="portalHelpData" type="application/json">null</script>
+<script>
+/* ═══ Help (December 8, 2026) ═══════════════════════════════════════════════════════════════════════════════════════
+   What each button does, on hover: a card after 0.45 s, with what it does, why it's off and who can use it, and Help
+   for the tab and Stop describing buttons at its foot. Help, beside Admin: the tab you're on with its guides, its
+   buttons (Show me rings one) and on Analysis the analysis types; every guide; what's new; and what the portal can do.
+   Guides say one step at a time, ring its button and tick it when it happens. A dot on Help and a one-time banner
+   while a note hasn't been seen.
+   The words are app/help/*.json and the notes RELEASES.md: the server checks them as it starts and puts them in this
+   page (#portalHelpData, app/helpwords.py). Help sends nothing: the setting (portal-help-cards), the notes seen, the
+   banner dismissed and a guide under way are kept in this browser (for the visit only, where it won't keep them).
+   Opening Help or a guide counts nothing; Show me on a button inside a run opens the newest run, as its row does. */
+
+const PH_PAGE = { analysis: 'analysis', recall: 'view', compare: 'compare', trends: 'trends' };   // Help's tab → the page's
+const PH_DAY = 86400000;
+const PH_ICON = {
+  help: '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.2a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.2-2.4 3.6"/><path d="M12 17h.01"/></svg>',
+  lock: '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>',
+  user: '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>',
+  undo: '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>',
+  search: '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>',
+  x: '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg>',
+  flag: '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4"/><path d="M5 4h11l-2 4 2 4H5"/></svg>',
+  check: '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>'
+};
+const PH_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const PH_MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September',
+                        'October', 'November', 'December'];
+
+function phEsc(s) {
+  return String(s == null ? '' : s).replace(/[&<>"']/g,
+    c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+}
+// The words of a query, as search matches them.
+function phToks(q) {
+  return String(q || '').toLowerCase().replace(/[^a-z0-9₂²µ]+/g, ' ').split(' ').filter(x => x.length > 1);
+}
+// How many of the query's words start a word of the text: 'pt' finds Pt loading, not empty.
+function phScore(text, toks) {
+  const t = ' ' + String(text || '').toLowerCase().replace(/[^a-z0-9₂²µ]+/g, ' ');
+  let n = 0;
+  toks.forEach(x => { if (t.indexOf(' ' + x) >= 0) n++; });
+  return n;
+}
+// A date (YYYY-MM-DD) as a day number; a moment as the day number of its local date.
+function phDayOf(s) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(s || ''));
+  return m ? Math.round(Date.UTC(+m[1], +m[2] - 1, +m[3]) / PH_DAY) : null;
+}
+function phToday(now) {
+  const d = new Date(now);
+  return Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / PH_DAY);
+}
+// 'Dec 8', and 'December 8' for the banner.
+function phShort(s) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(s || ''));
+  return m ? PH_MONTHS[+m[2] - 1] + ' ' + (+m[3]) : '';
+}
+function phLong(s) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(s || ''));
+  return m ? PH_MONTH_NAMES[+m[2] - 1] + ' ' + (+m[3]) : '';
+}
+function phNoteId(n) { return n.date + ' ' + n.title; }
+// The keys a note showed in the last 21 days: their buttons read New.
+function phNewKeys(notes, today) {
+  const out = {};
+  (notes || []).forEach(n => {
+    const d = phDayOf(n.date);
+    if (d == null || today < d || today - d >= 21) return;
+    (n.show || []).forEach(k => { if (!out[k]) out[k] = n.date; });
+  });
+  return out;
+}
+// The notes that light the dot and the banner: not quiet (admin-only notes are quiet), not seen. With nothing kept
+// yet (a first visit), only the newest counts.
+function phUnseen(notes, seen) {
+  const loud = (notes || []).filter(n => !n.quiet && !n.admin);
+  if (seen == null) return loud.slice(0, 1);
+  return loud.filter(n => seen.indexOf(phNoteId(n)) < 0);
+}
+// Where a card goes, in window pixels: under its button, or over it when there's more room there; inside the window.
+function phPlace(r, w, h, vw, vh) {
+  const left = Math.max(12, Math.min(r.left, vw - w - 12));
+  const below = vh - r.bottom - 8, above = r.top - 8;
+  const top = (below >= h + 12 || below >= above) ? r.bottom + 8 : r.top - 8 - h;
+  return { left: Math.round(left), top: Math.round(Math.max(12, Math.min(top, vh - h - 12))) };
+}
+// What a card says for a key on an element (a: disabled, off, note, name), o: newKeys, whereName, inAdmin.
+function phCard(D, key, a, o) {
+  const w = D.words[key] || { label: key, does: 'No words yet.' };
+  return {
+    name: a.name || w.label,
+    isNew: !!o.newKeys[key],
+    does: w.does,
+    note: a.note || '',
+    off: a.disabled ? (a.off || w.off || '') : '',
+    who: !o.inAdmin && w.who ? w.who : '',
+    helpFor: /^help\./.test(key) ? '' : 'Help for ' + o.whereName
+  };
+}
+function phCardHtml(m, stopped) {
+  const newB = '<span class="ph-new">New</span>';
+  if (stopped) {
+    return '<div class="ph-name">Descriptions off</div>'
+      + '<div class="ph-does">Buttons won’t describe themselves in this browser. Help › Describe buttons on hover turns it back on.</div>'
+      + '<div class="ph-foot ph-foot-end"><button type="button" class="ph-undo" data-ph="undo">' + PH_ICON.undo + 'Undo</button></div>';
+  }
+  return '<div class="ph-namerow"><span class="ph-name">' + phEsc(m.name) + '</span>' + (m.isNew ? newB : '') + '</div>'
+    + '<div class="ph-does">' + phEsc(m.does) + '</div>'
+    + (m.note ? '<div class="ph-note">' + phEsc(m.note) + '</div>' : '')
+    + (m.off ? '<div class="ph-off">' + PH_ICON.lock + '<span>' + phEsc(m.off) + '</span></div>' : '')
+    + (m.who ? '<div class="ph-who">' + PH_ICON.user + '<span>' + phEsc(m.who) + '</span></div>' : '')
+    + '<div class="ph-foot">' + (m.helpFor ? '<button type="button" class="ph-link" data-ph="helpfor">' + phEsc(m.helpFor) + '</button>' : '')
+    + '<span class="ph-sp"></span><button type="button" class="ph-link ph-stop" data-ph="stop">Stop describing buttons</button></div>';
+}
+// A tab's buttons for This tab, in its groups; "analysis:A plot full size" borrows another tab's group. The header
+// and tabs close every tab's list.
+function phGroups(D, tab) {
+  const t = D.tabs[tab];
+  if (!t) return [];
+  const keys = Object.keys(D.words);
+  return t.groups.map(g => {
+    const i = g.indexOf(':'), src = i > 0 ? g.slice(0, i) : tab, name = i > 0 ? g.slice(i + 1) : g;
+    return { name: name, keys: keys.filter(k => D.words[k].tab === src && D.words[k].group === name) };
+  }).concat(tab === 'admin' ? [] : [{ name: 'Header and tabs', keys: keys.filter(k => D.words[k].tab === 'top') }])
+    .filter(g => g.keys.length);
+}
+// What search finds: buttons by name, the phrases people use and their words; the analysis types by name, words or
+// a value they ask for; guides, notes and capabilities.
+function phSearch(D, q, scripts) {
+  const toks = phToks(q);
+  if (!toks.length) return null;
+  const btn = [];
+  Object.keys(D.words).forEach(k => {
+    const w = D.words[k];
+    const sc = 3 * phScore(w.label, toks) + 2 * phScore(w.find, toks) + phScore(w.does, toks);
+    if (sc) btn.push([sc, k]);
+  });
+  btn.sort((a, b) => b[0] - a[0]);
+  const scr = [];
+  (scripts || []).forEach(s => {
+    const x = D.scripts[s.name];
+    if (!x) return;
+    let hit = null, best = 0;
+    (s.params || []).forEach(p => {
+      const v = x.values[p.key];
+      if (!v) return;
+      const n = 2 * phScore(p.label, toks) + phScore(v.why, toks);
+      if (n > best) { best = n; hit = [p.label, v.why]; }
+    });
+    const sc = 3 * phScore(s.label || s.name, toks) + phScore(x.does + ' ' + x.files + ' ' + x.stores, toks) + (hit ? 2 : 0);
+    if (sc) scr.push([sc, { name: s.name, label: s.label || s.name, family: x.family, match: hit ? 'Asks for ' + hit[0] + ': ' + hit[1] : x.does }]);
+  });
+  scr.sort((a, b) => b[0] - a[0]);
+  const guides = Object.keys(D.guides).filter(id => phScore(D.guides[id].title + ' ' + D.guides[id].blurb, toks));
+  const notes = (D.notes || []).filter(n => phScore(n.title + ' ' + n.text, toks)).slice(0, 4);
+  const caps = [];
+  (D.caps || []).forEach(a => a.items.forEach(c => { if (phScore(c.text, toks)) caps.push({ text: c.text, area: a.area }); }));
+  return { buttons: btn.slice(0, 8).map(x => x[1]), scripts: scr.slice(0, 4).map(x => x[1]), guides: guides,
+           notes: notes, caps: caps.slice(0, 5) };
+}
+// A value's default as the form shows it: a select's option, blank, or the number.
+function phDefault(p, v) {
+  const d = p && p.default;
+  if (d === '' || d == null) return (v && v.blank) || 'blank';
+  if (p.type === 'select') {
+    const o = (p.options || []).find(x => String(x.value) === String(d));
+    return o ? (o.label || o.value) : String(d);
+  }
+  return String(d);
+}
+// The analysis types for Help: each script the form offers, with its words and its values split between those to
+// check for each sample and the settings.
+function phTypes(D, scripts) {
+  return (scripts || []).filter(s => D.scripts[s.name]).map(s => {
+    const x = D.scripts[s.name], sample = [], settings = [];
+    (s.params || []).forEach(p => {
+      const v = x.values[p.key] || {};
+      (v.sample ? sample : settings).push({ label: p.label, def: phDefault(p, v), why: v.why || '' });
+    });
+    return { name: s.name, label: s.label || s.name, family: x.family, does: x.does, files: x.files, stores: x.stores,
+             sample: sample, settings: settings, count: sample.length + settings.length };
+  });
+}
+// A guide's step rule against the page (probe answers tab, value, files, open, pane, css).
+function phStepTrue(rule, probe) {
+  if (!rule) return false;
+  const i = rule.indexOf(':'), kind = i < 0 ? rule : rule.slice(0, i), arg = i < 0 ? '' : rule.slice(i + 1);
+  if (kind === 'tab') return probe.tab() === arg;
+  if (kind === 'value') return !!probe.value(arg);
+  if (kind === 'files') return probe.files() > 0;
+  if (kind === 'open') return probe.open(arg);
+  if (kind === 'pane') return probe.pane() === Number(arg);
+  if (kind === 'css') {
+    const j = arg.lastIndexOf(':'), n = j > 0 && /^\d+$/.test(arg.slice(j + 1)) ? Number(arg.slice(j + 1)) : 1;
+    return probe.count(j > 0 && /^\d+$/.test(arg.slice(j + 1)) ? arg.slice(0, j) : arg) >= n;
+  }
+  return false;
+}
+// Where a guide starts: past the steps already true.
+function phGuideStart(g, probe) {
+  let i = 0;
+  while (i < g.steps.length && phStepTrue(g.steps[i].done, probe)) i++;
+  return i;
+}
+// The step a click on an element with these keys moves a guide to, or -1: the current step or any later one.
+function phGuideClick(g, i, keys) {
+  for (let j = i; j < g.steps.length; j++) {
+    const s = g.steps[j], on = s.click || [s.key];
+    if (!s.done || s.click) { if (on.some(k => keys.indexOf(k) >= 0)) return j + 1; }
+  }
+  return -1;
+}
+
+const PortalHelp = (function () {
+  const D0 = { words: {}, tabs: {}, order: [], guides: {}, notes: [], caps: [], scripts: {} };
+  let D = D0, ready = false;
+  const T = {};                       // the timers, by name
+  let tip = null;                     // the card showing: { key, el, mini }
+  let want = null;                    // the element a card is waiting for
+  let stopped = false, off = false;   // Stop describing buttons pressed; descriptions off
+  let H = { open: false, sec: 'tab', pill: 'analysis', q: '', script: '', capsAll: true };
+  let opener = null, scrollTypes = false, seenNow = [];
+  let guide = null;                   // { id, i, at }
+  let ring = null;                    // { el, until } or the guide's
+  let card = null, help = null, ringEl = null, guideEl = null, banner = null, guideHtml = '';
+  const K_CARDS = 'portal-help-cards', K_SEEN = 'portal-help-seen', K_BANNER = 'portal-help-banner', K_GUIDE = 'portal-help-guide';
+  const MEM = {};                     // what's kept, for this visit, when the browser won't keep it
+
+  function store(k, v) {
+    if (v == null) delete MEM[k]; else MEM[k] = String(v);
+    try { if (v == null) window.localStorage.removeItem(k); else window.localStorage.setItem(k, v); } catch (e) { /* kept for this visit only */ }
+  }
+  function read(k) {
+    try { return window.localStorage.getItem(k); } catch (e) { return Object.prototype.hasOwnProperty.call(MEM, k) ? MEM[k] : null; }
+  }
+  function clearT(n) { if (T[n]) { clearTimeout(T[n]); T[n] = 0; } }
+  function later(n, ms, fn) { clearT(n); T[n] = setTimeout(() => { T[n] = 0; fn(); }, ms); }
+  function now() { return Date.now(); }
+  function $(id) { return document.getElementById(id); }
+
+  // ── where you are ──────────────────────────────────────────────────────────────────────────────────────────────
+  function shown(id) { const e = $(id); return !!e && (e.classList.contains('show') || e.classList.contains('open')); }
+  function pageTab() {
+    const a = document.querySelector('.tabbar .tab.active');
+    return a ? a.id.replace(/^tab-/, '') : 'analysis';
+  }
+  function helpTab(page) {
+    for (const k in PH_PAGE) if (PH_PAGE[k] === page) return k;
+    return 'analysis';
+  }
+  function where() { return shown('admModal') || shown('admGate') ? 'admin' : helpTab(pageTab()); }
+  function tabName(id) {
+    if (id === 'top') return 'Header';
+    if (id === 'help') return 'Help';
+    return (D.tabs[id] && D.tabs[id].name) || id;
+  }
+  function today() { return phToday(now()); }
+  function newKeys() { return phNewKeys(D.notes, today()); }
+  function seenList() {
+    const s = read(K_SEEN);
+    if (s == null) return null;
+    try { const a = JSON.parse(s); return Array.isArray(a) ? a : null; } catch (e) { return null; }
+  }
+  function unseen() { return phUnseen(D.notes, seenList()); }
+  function markSeen() {
+    seenNow = unseen().map(phNoteId);
+    store(K_SEEN, JSON.stringify(D.notes.map(phNoteId)));
+    dot();
+    showBanner();
+  }
+
+  // ── elements ───────────────────────────────────────────────────────────────────────────────────────────────────
+  function keyEl(t) {
+    for (let n = t; n && n !== document; n = n.parentElement) {
+      if (!n.getAttribute) continue;
+      if (n === card) return { key: '#card', el: n };
+      const k = n.getAttribute('data-help');
+      if (k) return { key: k, el: n };
+    }
+    return { key: '', el: null };
+  }
+  function visible(el) { return !!el && el.getClientRects().length > 0; }
+  function findAll(key) {
+    return [...document.querySelectorAll('[data-help="' + key + '"],[data-step="' + key + '"]')]
+      .filter(e => !(card && card.contains(e)) && !(help && help.contains(e)) && !(guideEl && guideEl.contains(e)));
+  }
+  function find(key) { return findAll(key).find(visible) || null; }
+  // Why an element doesn't show: '' (it does), the tab it is on, or 'hidden' (a window or a list that isn't open).
+  function hiddenBy(el) {
+    for (let n = el; n && n !== document.body; n = n.parentElement) {
+      if (n.classList && n.classList.contains('tabview')) return n.classList.contains('active') ? '' : n.id.replace(/^view-/, '');
+      if (n.hidden || window.getComputedStyle(n).display === 'none') return 'hidden';
+    }
+    return '';
+  }
+  function canShow(key) {
+    const w = D.words[key] || {};
+    return findAll(key).some(e => hiddenBy(e) !== 'hidden') || (!!w.open && findAll(w.open).some(e => hiddenBy(e) !== 'hidden'));
+  }
+  function disabledEl(el) { return !!el && (el.disabled === true || el.getAttribute('aria-disabled') === 'true'); }
+
+  // ── the card ───────────────────────────────────────────────────────────────────────────────────────────────────
+  function cardOn() { return !!tip; }
+  function icon(key) { return !!(D.words[key] && D.words[key].icon); }
+  function fill(key, el) {
+    if (off) {
+      card.className = 'ph-card mini';
+      card.innerHTML = phEsc((D.words[key] || {}).label || el.getAttribute('aria-label') || key);
+      return;
+    }
+    const where0 = where();
+    const m = phCard(D, key, { disabled: disabledEl(el), off: el.getAttribute('data-off') || '',
+      note: el.getAttribute('data-note') || '', name: el.getAttribute('data-name') || '' },
+      { newKeys: newKeys(), whereName: tabName(where0), inAdmin: where0 === 'admin' });
+    card.className = 'ph-card';
+    card.innerHTML = phCardHtml(m, stopped);
+  }
+  function redraw() {
+    if (!tip || !card) return;
+    const h = card.offsetHeight;
+    fill(tip.key, tip.el);
+    card.style.minHeight = h + 'px';
+  }
+  function showTip(key, el) {
+    if (!card || !el || !el.isConnected) return;
+    const mini = off;
+    card.style.minHeight = '';
+    fill(key, el);
+    card.hidden = false;
+    card.style.visibility = 'hidden';
+    const r = el.getBoundingClientRect();
+    const p = phPlace(r, card.offsetWidth || 336, card.offsetHeight || 120, window.innerWidth, window.innerHeight);
+    card.style.left = p.left + 'px';
+    card.style.top = p.top + 'px';
+    card.style.visibility = '';
+    tip = { key: key, el: el, mini: mini };
+  }
+  function hideTip() {
+    clearT('hide');
+    if (stopped) { stopped = false; off = true; store(K_CARDS, 'off'); }
+    tip = null;
+    if (card) { card.hidden = true; card.innerHTML = ''; }
+  }
+  function leaveSoon() {
+    clearT('show');
+    want = null;
+    if (tip) later('hide', 180, hideTip);
+  }
+  function over(e) {
+    if (!ready || (e.pointerType && e.pointerType !== 'mouse' && e.pointerType !== 'pen')) return;
+    const h = keyEl(e.target);
+    if (h.key === '#card') { clearT('hide'); clearT('show'); want = null; return; }
+    if (!h.key || h.key === 'none') { leaveSoon(); return; }
+    if (tip && tip.el === h.el) { clearT('hide'); clearT('show'); want = null; return; }
+    if (stopped) hideTip();             // Stop describing buttons, then on to another button: off from now on
+    if (want === h.el) return;
+    clearT('hide');
+    if (off && !icon(h.key)) { clearT('show'); want = null; if (tip) later('hide', 180, hideTip); return; }
+    want = h.el;
+    const el = h.el, key = h.key;
+    later('show', off ? 700 : (tip ? 90 : 450), () => { want = null; showTip(key, el); });
+  }
+  function out(e) { if (!e.relatedTarget) leaveSoon(); }
+  function down(e) {
+    if (card && card.contains(e.target)) return;
+    clearT('show');
+    want = null;
+    if (tip) hideTip();
+  }
+  function focusIn(e) {
+    if (!ready) return;
+    const el = e.target, key = el && el.getAttribute ? el.getAttribute('data-help') : '';
+    if (!key || key === 'none') return;
+    let kb = false;
+    try { kb = el.matches(':focus-visible'); } catch (x) { kb = false; }
+    if (!kb || (off && !icon(key))) return;
+    later('show', 350, () => showTip(key, el));
+  }
+  function keyDown(e) {
+    if (e.key !== 'Escape') return;
+    if (tip || T.show) { clearT('show'); want = null; hideTip(); e.stopPropagation(); return; }
+    if (H.open) { close(); e.stopPropagation(); }
+  }
+  function setOff(v) {
+    off = !!v; stopped = false;
+    store(K_CARDS, off ? 'off' : null);
+    if (tip) hideTip();
+  }
+
+  // ── Help ───────────────────────────────────────────────────────────────────────────────────────────────────────
+  function scriptList() {
+    try { return typeof scriptDefs === 'object' && scriptDefs ? Object.values(scriptDefs) : []; } catch (e) { return []; }
+  }
+  function formScript() {
+    const s = $('sel'), list = scriptList();
+    return (s && s.value) || (list[0] && list[0].name) || '';
+  }
+  function open(sec, o) {
+    if (!help) return;
+    o = o || {};
+    if (!H.open) opener = document.activeElement;
+    hideTip();
+    const w = where();
+    H = Object.assign({}, H, { open: true, sec: sec || 'tab', pill: o.pill || w, q: '', script: o.script || formScript() });
+    help.classList.add('show');
+    const q = help.querySelector('.ph-q');
+    if (q) q.value = '';
+    help.querySelector('.ph-on').textContent = 'on ' + tabName(w);
+    if (H.sec === 'new') markSeen();
+    render();
+    if (q && !o.noFocus) setTimeout(() => { try { q.focus(); } catch (e) { /* as it is */ } }, 30);
+  }
+  function close() {
+    if (!help || !H.open) return;
+    H.open = false;
+    help.classList.remove('show');
+    seenNow = [];
+    if (opener && opener.focus && opener.isConnected) { try { opener.focus(); } catch (e) { /* as it is */ } }
+    opener = null;
+  }
+  function about() {
+    scrollTypes = true;
+    open('tab', { pill: 'analysis', script: formScript() });
+  }
+  function syncAbout() {
+    const a = $('phAbout'), s = $('sel');
+    if (!a) return;
+    const t = a.querySelector('span');
+    if (t) t.textContent = s && s.value ? 'About this script' : 'About the scripts';
+  }
+
+  const NEWB = '<span class="ph-new">New</span>';
+  function pill(on) { return 'ph-pill' + (on ? ' on' : ''); }
+  function rowHtml(k, nk) {
+    const w = D.words[k];
+    if (!w) return '';
+    const can = canShow(k);
+    return '<div class="ph-row" data-row="' + phEsc(k) + '"><div class="ph-rl"><span>' + phEsc(w.label) + '</span>'
+      + (nk[k] ? NEWB : '') + '</div><div class="ph-rd">' + phEsc(w.does)
+      + (w.off ? '<div class="ph-roff">' + PH_ICON.lock + '<span>' + phEsc(w.off) + '</span></div>' : '')
+      + (w.who ? '<div class="ph-rwho">' + PH_ICON.user + '<span>' + phEsc(w.who) + '</span></div>' : '')
+      + (!can && w.where ? '<div class="ph-rwhere">' + phEsc(w.where) + '</div>' : '')
+      + '</div><div class="ph-rb">' + (can ? '<button type="button" class="ph-btn" data-help="help.showme" data-ph="show" data-arg="'
+      + phEsc(k) + '">Show me</button>' : '') + '</div></div>';
+  }
+  function guideRow(id) {
+    const g = D.guides[id];
+    return '<div class="ph-grow"><div><div class="ph-gt">' + phEsc(g.title) + '</div><div class="ph-gb">' + phEsc(g.blurb)
+      + ' · ' + g.steps.length + ' steps</div></div><button type="button" class="ph-go" data-help="help.start" data-ph="start" data-arg="'
+      + phEsc(id) + '">Start</button></div>';
+  }
+  function noteRow(n, dotted) {
+    return '<div class="ph-note-row"><div class="ph-nd">' + phEsc(phShort(n.date)) + '</div><div><div class="ph-nt">'
+      + (dotted ? '<span class="ph-ndot" aria-label="Not seen yet"></span>' : '') + '<span>' + phEsc(n.title) + '</span>'
+      + (n.admin ? '<span class="ph-tag">Admin</span>' : '') + '</div><div class="ph-nx">' + phEsc(n.text) + '</div></div></div>';
+  }
+  function typesHtml() {
+    const types = phTypes(D, scriptList());
+    if (!types.length) {
+      return '<div class="ph-h" data-anchor="types">Analysis types</div><p class="ph-p">The script list hasn’t loaded, so the analysis types can’t show. Reload the page to try again.</p>';
+    }
+    const sel = types.find(t => t.name === H.script) || types[0];
+    const vals = (list) => '<div class="ph-vh"><span>Value</span><span>Default</span><span>What it’s for</span></div>'
+      + list.map(v => '<div class="ph-vr"><span class="ph-vl">' + phEsc(v.label) + '</span><span>' + phEsc(v.def)
+        + '</span><span>' + phEsc(v.why) + '</span></div>').join('');
+    return '<div class="ph-h" data-anchor="types">Analysis types</div>'
+      + '<p class="ph-p">The scripts the form offers: what each does, the files it reads, what it stores and the values it asks for. Values for each sample need checking every run; settings can usually stay as they are.</p>'
+      + '<div class="ph-types"><div class="ph-tlist" role="tablist" aria-label="Analysis types">'
+      + types.map(t => '<button type="button" role="tab" class="ph-type' + (t === sel ? ' on' : '') + '" aria-selected="' + (t === sel)
+        + '" data-help="help.script" data-ph="script" data-arg="' + phEsc(t.name) + '"><span class="ph-tn">' + phEsc(t.label)
+        + '</span><span class="ph-tf">' + phEsc(t.family) + ' · ' + t.count + ' values</span></button>').join('')
+      + '</div><div class="ph-tpanel" role="tabpanel"><div class="ph-th"><h3>' + phEsc(sel.label) + '</h3><span class="ph-chip">'
+      + phEsc(sel.family) + '</span></div><p class="ph-tdoes">' + phEsc(sel.does) + '</p><div class="ph-tkv"><span class="ph-k">Files</span><span>'
+      + phEsc(sel.files) + '</span><span class="ph-k">Stores</span><span>' + phEsc(sel.stores) + '</span></div>'
+      + '<div class="ph-sub">Values for each sample</div>' + vals(sel.sample)
+      + '<div class="ph-sub">Settings</div>' + vals(sel.settings) + '</div></div>';
+  }
+  function tabHtml(nk) {
+    const tabs = D.order.map(id => '<button type="button" class="' + pill(id === H.pill) + '" data-help="help.pill" data-ph="pill" data-arg="'
+      + id + '">' + phEsc(D.tabs[id].name) + '</button>').join('');
+    const t = D.tabs[H.pill] || D.tabs[D.order[0]];
+    const offNote = off ? '<div class="ph-offnote"><span>Button descriptions are off in this browser. Buttons that show only an icon still show their name.</span>'
+      + '<button type="button" class="ph-go" data-help="help.turnon" data-ph="turnon">Turn on</button></div>' : '';
+    const guides = (t.guides || []).map(id => '<span class="ph-gchip">' + phEsc(D.guides[id].title)
+      + '<button type="button" class="ph-go" data-help="help.start" data-ph="start" data-arg="' + phEsc(id) + '">Start</button></span>').join('');
+    return '<div class="ph-pills">' + tabs + '</div>' + offNote + '<h2 class="ph-title">' + phEsc(t.name) + '</h2><p class="ph-intro">'
+      + phEsc(t.intro) + '</p>' + (guides ? '<div class="ph-guides"><span class="ph-lab">Guides</span>' + guides + '</div>' : '')
+      + (H.pill === 'analysis' ? typesHtml() : '')
+      + phGroups(D, H.pill).map(g => '<div><div class="ph-h">' + phEsc(g.name) + '</div>' + g.keys.map(k => rowHtml(k, nk)).join('') + '</div>').join('');
+  }
+  function guidesHtml() {
+    return '<p class="ph-p">A guide says one step at a time, rings the button for it, and ticks the step once you’ve done it. Guides work on your real data: what you run or change in one is stored like anything else.</p>'
+      + D.order.map(id => (D.tabs[id].guides || []).length ? '<div><div class="ph-h">' + phEsc(D.tabs[id].name) + '</div>'
+        + D.tabs[id].guides.map(guideRow).join('') + '</div>' : '').join('');
+  }
+  function newHtml() {
+    return '<p class="ph-p">What changed in the portal, newest first. A dot marks what’s new since your last visit.</p>'
+      + D.notes.map(n => noteRow(n, seenNow.indexOf(phNoteId(n)) >= 0)).join('');
+  }
+  function capsHtml() {
+    let total = 0, open = 0;
+    D.caps.forEach(a => a.items.forEach(c => { total++; if (!c.admin) open++; }));
+    const all = H.capsAll !== false;
+    return '<div class="ph-pills"><button type="button" class="' + pill(all) + '" data-help="help.caps.filter" data-ph="caps" data-arg="all">Everything · '
+      + total + '</button><button type="button" class="' + pill(!all) + '" data-help="help.caps.filter" data-ph="caps" data-arg="open">Without the admin code · '
+      + open + '</button></div>' + D.caps.map(a => {
+        const items = a.items.filter(c => all || !c.admin);
+        return items.length ? '<div><div class="ph-h">' + phEsc(a.area) + '</div>' + items.map(c => '<div class="ph-cap"><span>'
+          + phEsc(c.text) + '</span><span>' + (c.admin ? '<span class="ph-admin">' + PH_ICON.lock + 'Admin code</span>' : '')
+          + '</span><span class="ph-since">' + phEsc(phShort(c.since)) + '</span></div>').join('') + '</div>' : '';
+      }).join('');
+  }
+  function searchHtml(nk) {
+    const r = phSearch(D, H.q, scriptList());
+    if (!r) return '';
+    const parts = [];
+    if (r.buttons.length) parts.push('<div class="ph-h">Buttons</div>' + r.buttons.map(k => rowHtml(k, nk)).join(''));
+    if (r.scripts.length) parts.push('<div class="ph-h">Analysis types</div>' + r.scripts.map(s => '<div class="ph-grow"><div><div class="ph-gt">'
+      + phEsc(s.label) + ' <span class="ph-fam">· ' + phEsc(s.family) + '</span></div><div class="ph-gb">' + phEsc(s.match)
+      + '</div></div><button type="button" class="ph-btn" data-help="help.script" data-ph="showtype" data-arg="' + phEsc(s.name) + '">Show</button></div>').join(''));
+    if (r.guides.length) parts.push('<div class="ph-h">Guides</div>' + r.guides.map(guideRow).join(''));
+    if (r.notes.length) parts.push('<div class="ph-h">What’s new</div>' + r.notes.map(n => noteRow(n, false)).join(''));
+    if (r.caps.length) parts.push('<div class="ph-h">What the portal can do</div>' + r.caps.map(c => '<div class="ph-cap ph-cap2"><span>'
+      + phEsc(c.text) + '</span><span class="ph-since">' + phEsc(c.area) + '</span></div>').join(''));
+    return parts.join('') || '<p class="ph-p">Nothing matches. Try fewer words, or the words a button shows.</p>';
+  }
+  function render() {
+    if (!help || !H.open) return;
+    const fa = document.activeElement, keep = fa && help.contains(fa) && fa.getAttribute && fa.getAttribute('data-ph')
+      ? [fa.getAttribute('data-ph'), fa.getAttribute('data-arg') || ''] : null;
+    const searching = phToks(H.q).length > 0;
+    const secs = [['tab', 'This tab', 'help.sec.tab'], ['guides', 'Guides', 'help.sec.guides'], ['new', 'What’s new', 'help.sec.new'],
+                  ['caps', 'What the portal can do', 'help.sec.caps']];
+    help.querySelector('.ph-secs').innerHTML = secs.map(s => '<button type="button" role="tab" class="ph-sec'
+      + (!searching && H.sec === s[0] ? ' on' : '') + '" aria-selected="' + (!searching && H.sec === s[0]) + '" data-help="'
+      + s[2] + '" data-ph="sec" data-arg="' + s[0] + '">' + s[1] + '</button>').join('');
+    const nk = newKeys();
+    const body = help.querySelector('.ph-body');
+    body.innerHTML = searching ? searchHtml(nk) : H.sec === 'guides' ? guidesHtml() : H.sec === 'new' ? newHtml()
+      : H.sec === 'caps' ? capsHtml() : tabHtml(nk);
+    body.scrollTop = 0;
+    const sw = help.querySelector('.ph-switch');
+    sw.setAttribute('aria-checked', String(!off));
+    sw.classList.toggle('on', !off);
+    if (scrollTypes) {
+      scrollTypes = false;
+      const a = body.querySelector('[data-anchor="types"]');
+      if (a) body.scrollTop = Math.max(0, a.offsetTop - 8);
+    }
+    if (keep) {
+      const again = [...help.querySelectorAll('[data-ph="' + keep[0] + '"]')].find(e => (e.getAttribute('data-arg') || '') === keep[1]);
+      if (again) { try { again.focus(); } catch (e) { /* as it is */ } }
+    }
+  }
+  function showMe(k) {
+    close();
+    const w = D.words[k] || {};
+    const can = (key) => findAll(key).filter(e => hiddenBy(e) !== 'hidden')[0];
+    const first = can(k) || (w.open ? can(w.open) : null);
+    const tab = first ? hiddenBy(first) : '';
+    if (tab && typeof switchTab === 'function') switchTab(tab);
+    let tries = 0, opened = false;
+    const go = () => {
+      const el = find(k);
+      if (el) {
+        try { el.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (e) { el.scrollIntoView(); }
+        later('ringon', 260, () => ringOn(el, 3600));
+        return;
+      }
+      if (w.open && !opened) { const o = find(w.open); if (o) { opened = true; o.click(); } }
+      if (++tries < 30) later('showme', 150, go);      // the tab's list, or the run, may still be loading
+    };
+    later('showme', 60, go);
+  }
+
+  // ── the ring ───────────────────────────────────────────────────────────────────────────────────────────────────
+  function ringOn(el, ms) {
+    ring = { el: el, until: ms ? now() + ms : 0 };
+    placeRing();
+    if (ms) later('ring', ms, () => { ring = null; placeRing(); });
+  }
+  function placeRing() {
+    if (!ringEl) return;
+    const el = ring ? ring.el : guide ? stepEl() : null;
+    if (!el || !visible(el)) { ringEl.hidden = true; return; }
+    const r = el.getBoundingClientRect();
+    ringEl.style.left = (r.left - 5) + 'px';
+    ringEl.style.top = (r.top - 5) + 'px';
+    ringEl.style.width = (r.width + 10) + 'px';
+    ringEl.style.height = (r.height + 10) + 'px';
+    ringEl.hidden = false;
+  }
+
+  // ── guides ─────────────────────────────────────────────────────────────────────────────────────────────────────
+  const probe = {
+    tab: () => (shown('admModal') ? 'admin' : pageTab()),
+    value: (k) => { const e = findAll(k)[0]; return e && 'value' in e ? String(e.value || '').trim() : ''; },
+    files: () => { try { return (typeof files !== 'undefined' && files ? files.length : 0) + (typeof samples !== 'undefined' && samples ? samples.length : 0); } catch (e) { return 0; } },
+    open: (id) => shown(id),
+    pane: () => { try { return shown('admModal') && typeof ADM_PANE !== 'undefined' ? ADM_PANE : -1; } catch (e) { return -1; } },
+    count: (css) => { try { return [...document.querySelectorAll(css)].filter(visible).length; } catch (e) { return 0; } }
+  };
+  function stepEl() {
+    const g = guide && D.guides[guide.id], s = g && g.steps[guide.i];
+    return s ? find(s.key) : null;
+  }
+  function saveGuide() { store(K_GUIDE, guide ? JSON.stringify(guide) : null); }
+  function start(id) {
+    const g = D.guides[id];
+    if (!g) return;
+    close();
+    hideTip();
+    guide = { id: id, i: phGuideStart(g, probe), at: now() };
+    saveGuide();
+    drawGuide();
+    tickGuide();
+  }
+  function end() {
+    guide = null;
+    saveGuide();
+    clearInterval(T.guide); T.guide = 0;
+    if (guideEl) guideEl.hidden = true;
+    placeRing();
+  }
+  function advance(to) {
+    if (!guide) return;
+    const g = D.guides[guide.id];
+    guide.i = Math.min(to, g.steps.length);
+    while (guide.i < g.steps.length && phStepTrue(g.steps[guide.i].done, probe)) guide.i++;
+    guide.at = now();
+    if (guide.i >= g.steps.length) { clearInterval(T.guide); T.guide = 0; store(K_GUIDE, null); } else saveGuide();
+    drawGuide();
+    placeRing();
+  }
+  function evalGuide() {
+    if (!guide) return;
+    const g = D.guides[guide.id];
+    if (guide.i < g.steps.length && phStepTrue(g.steps[guide.i].done, probe)) advance(guide.i + 1);
+    else { drawGuide(true); }
+    placeRing();
+  }
+  function tickGuide() {
+    clearInterval(T.guide);
+    T.guide = guide ? setInterval(evalGuide, 400) : 0;
+    placeRing();
+  }
+  function drawGuide(quietly) {
+    if (!guideEl) return;
+    if (!guide) { guideEl.hidden = true; return; }
+    const g = D.guides[guide.id], n = g.steps.length, done = guide.i >= n;
+    const cur = done ? null : g.steps[guide.i], el = cur ? find(cur.key) : null;
+    const why = el && disabledEl(el) ? (el.getAttribute('data-off') || (D.words[cur.key] || {}).off || '') : '';
+    const html = '<div class="ph-gh">' + PH_ICON.flag + '<span class="ph-glab">Guide</span><span class="ph-gc">'
+      + (done ? 'Done' : 'Step ' + (guide.i + 1) + ' of ' + n) + '</span></div><div class="ph-gtitle">' + phEsc(g.title) + '</div>'
+      + '<div class="ph-greal">Guides work on your real data: what you run or change in one is stored like anything else.</div>'
+      + '<div class="ph-steps">' + g.steps.map((s, i) => '<div class="ph-step' + (i < guide.i ? ' done' : i === guide.i ? ' cur' : '') + '">'
+        + (i < guide.i ? '<span class="ph-sn ok" aria-label="Done">' + PH_ICON.check + '</span>' : '<span class="ph-sn">' + (i + 1) + '</span>')
+        + '<span class="ph-say">' + phEsc(s.say) + (i === guide.i && why ? '<span class="ph-why">' + PH_ICON.lock + phEsc(why) + '</span>' : '')
+        + '</span></div>').join('') + '</div>'
+      + (done ? '<div class="ph-gdone">' + phEsc(g.end || 'Done.') + '</div>' : '')
+      + '<div class="ph-gfoot">' + (done ? '' : '<button type="button" class="ph-btn" data-help="help.guide.skip" data-ph="skip">Skip step</button>')
+      + '<button type="button" class="ph-btn" data-help="help.guide.end" data-ph="end">' + (done ? 'Close' : 'End guide') + '</button></div>';
+    if (quietly && guideHtml === html) { dock(el); return; }
+    guideHtml = html;
+    guideEl.innerHTML = html;
+    guideEl.hidden = false;
+    dock(el);
+  }
+  // Bottom right, or bottom left when the step's button is there.
+  function dock(el) {
+    if (!guideEl) return;
+    guideEl.classList.remove('left');
+    let lift = 24;
+    ['compareFabGroup', 'viewCompareBar'].forEach(id => {
+      const b = $(id);
+      if (!b || !visible(b)) return;
+      const r = b.getBoundingClientRect();
+      if (r.height && r.bottom > window.innerHeight - 160) lift = Math.max(lift, Math.round(window.innerHeight - r.top) + 12);
+    });
+    guideEl.style.bottom = lift + 'px';
+    if (!el || !visible(el)) return;
+    const r = el.getBoundingClientRect(), g = guideEl.getBoundingClientRect();
+    const hit = !(r.right < g.left || r.left > g.right || r.bottom < g.top || r.top > g.bottom);
+    if (hit) guideEl.classList.add('left');
+  }
+  function clicked(e) {
+    if (!guide) return;
+    const keys = [];
+    for (let n = e.target; n && n !== document; n = n.parentElement) {
+      if (!n.getAttribute) continue;
+      if (guideEl && n === guideEl) return;
+      const a = n.getAttribute('data-help'), b = n.getAttribute('data-step');
+      if (a) keys.push(a);
+      if (b) keys.push(b);
+    }
+    if (!keys.length) { later('geval', 120, evalGuide); return; }
+    const to = phGuideClick(D.guides[guide.id], guide.i, keys);
+    if (to > 0) later('gadv', 60, () => advance(to));
+    else later('geval', 120, evalGuide);
+  }
+
+  // ── what's new: the dot and the banner ─────────────────────────────────────────────────────────────────────────
+  function dot() {
+    const d = $('phDot');
+    if (d) d.hidden = unseen().length === 0;
+  }
+  function showBanner() {
+    if (!banner) return;
+    const u = unseen();
+    const top = u[0];
+    if (!top || read(K_BANNER) === phNoteId(top)) { banner.hidden = true; banner.innerHTML = ''; return; }
+    banner.innerHTML = '<span class="ph-bdot"></span><span class="ph-btext">Updated ' + phEsc(phLong(top.date)) + ': ' + phEsc(top.title) + '.'
+      + (u.length > 1 ? ' ' + u.length + ' changes since your last visit.' : '') + '</span><span class="ph-sp"></span>'
+      + '<button type="button" class="ph-go" data-help="top.new.see" data-ph="seenew">See what’s new</button>'
+      + '<button type="button" class="ph-btn" data-help="top.new.dismiss" data-ph="dismiss">Dismiss</button>';
+    banner.hidden = false;
+  }
+
+  // ── actions: the card's, Help's, the guide card's and the banner's buttons ─────────────────────────────────────
+  function act(name, arg) {
+    if (name === 'stop') { stopped = true; redraw(); return; }
+    if (name === 'undo') { stopped = false; off = false; store(K_CARDS, null); redraw(); return; }
+    if (name === 'helpfor') { open('tab', { pill: where() }); return; }
+    if (name === 'sec') { H.sec = arg; H.q = ''; const q = help.querySelector('.ph-q'); if (q) q.value = ''; if (arg === 'new') markSeen(); render(); return; }
+    if (name === 'pill') { H.pill = arg; render(); return; }
+    if (name === 'script') { H.script = arg; const y = help.querySelector('.ph-body').scrollTop; render(); help.querySelector('.ph-body').scrollTop = y; return; }
+    if (name === 'showtype') { H.q = ''; const q = help.querySelector('.ph-q'); if (q) q.value = ''; H.sec = 'tab'; H.pill = 'analysis'; H.script = arg; scrollTypes = true; render(); return; }
+    if (name === 'caps') { H.capsAll = arg === 'all'; render(); return; }
+    if (name === 'show') { showMe(arg); return; }
+    if (name === 'start') { start(arg); return; }
+    if (name === 'turnon') { setOff(false); render(); return; }
+    if (name === 'switch') { setOff(!off); render(); return; }
+    if (name === 'close') { close(); return; }
+    if (name === 'skip') { if (guide) advance(guide.i + 1); return; }
+    if (name === 'end') { end(); return; }
+    if (name === 'seenew') { open('new'); return; }
+    if (name === 'dismiss') { const u = unseen(); if (u[0]) store(K_BANNER, phNoteId(u[0])); showBanner(); return; }
+  }
+  function onClick(e) {
+    const t = e.target;
+    for (let n = t; n && n !== document; n = n.parentElement) {
+      if (!n.getAttribute) continue;
+      const a = n.getAttribute('data-ph');
+      if (a) { act(a, n.getAttribute('data-arg') || ''); return; }
+      if (n === help && t === help) { close(); return; }
+    }
+    clicked(e);
+  }
+
+  // ── the parts the page gets ────────────────────────────────────────────────────────────────────────────────────
+  function build() {
+    card = document.createElement('div');
+    card.id = 'phCard';
+    card.className = 'ph-card';
+    card.setAttribute('role', 'tooltip');
+    card.hidden = true;
+    document.body.appendChild(card);
+    ringEl = document.createElement('div');
+    ringEl.className = 'ph-ring';
+    ringEl.setAttribute('aria-hidden', 'true');
+    ringEl.hidden = true;
+    document.body.appendChild(ringEl);
+    guideEl = document.createElement('div');
+    guideEl.className = 'ph-guide';
+    guideEl.setAttribute('role', 'region');
+    guideEl.setAttribute('aria-label', 'Guide');
+    guideEl.hidden = true;
+    document.body.appendChild(guideEl);
+    help = document.createElement('div');
+    help.className = 'ph-veil';
+    help.id = 'phHelp';
+    help.innerHTML = '<div class="adm-modal lg ph-modal" role="dialog" aria-label="Help">'
+      + '<div class="adm-head ph-head"><span class="adm-title">Help</span><span class="adm-pill ph-on"></span><span class="adm-spacer"></span>'
+      + '<span class="ph-qwrap">' + PH_ICON.search + '<input type="search" class="ph-q" aria-label="Search Help" placeholder="Search buttons, guides and what’s new…"></span>'
+      + '<button type="button" class="adm-x" aria-label="Close Help" data-help="help.close" data-ph="close">×</button></div>'
+      + '<div class="ph-secs" role="tablist" aria-label="Help sections"></div><div class="ph-body"></div>'
+      + '<div class="adm-foot ph-hfoot"><button type="button" class="ph-switch" role="switch" aria-checked="true" data-help="help.switch" data-ph="switch">'
+      + '<span class="ph-track"><span class="ph-knob"></span></span>Describe buttons on hover</button>'
+      + '<span class="ph-hint">A card after half a second with what a button does and why it’s off. Off, buttons that show only an icon still show their name. Saved in this browser.</span>'
+      + '<button type="button" class="btn" data-help="help.close" data-ph="close">Close</button></div></div>';
+    document.body.appendChild(help);
+    help.querySelector('.ph-q').addEventListener('input', (e) => { H.q = e.target.value; render(); });
+    banner = $('phBanner');
+  }
+  function data() {
+    const el = $('portalHelpData');
+    if (!el) return null;
+    try { const d = JSON.parse(el.textContent); return d && d.words ? d : null; } catch (e) { return null; }
+  }
+  function resume() {
+    const s = read(K_GUIDE);
+    if (!s) return;
+    try {
+      const g = JSON.parse(s);
+      if (g && D.guides[g.id] && now() - g.at < PH_DAY) { guide = g; drawGuide(); tickGuide(); } else store(K_GUIDE, null);
+    } catch (e) { store(K_GUIDE, null); }
+  }
+  function dom() {
+    const d = data();
+    if (!d) return;
+    D = d;
+    build();
+    if (seenList() == null) store(K_SEEN, JSON.stringify(phUnseen(D.notes, []).slice(1).map(phNoteId)
+      .concat(D.notes.filter(n => n.quiet || n.admin).map(phNoteId))));
+    dot();
+    showBanner();
+    syncAbout();
+    resume();
+    ready = true;
+  }
+  return {
+    /* once, as the page starts: the listeners now, the parts once the page is there */
+    start() {
+      off = read(K_CARDS) === 'off';
+      document.addEventListener('pointerover', over, true);
+      document.addEventListener('pointerout', out, true);
+      document.addEventListener('pointerdown', down, true);
+      document.addEventListener('focusin', focusIn, true);
+      document.addEventListener('focusout', leaveSoon, true);
+      document.addEventListener('scroll', () => { if (tip) hideTip(); if (ring || guide) placeRing(); }, true);
+      window.addEventListener('keydown', keyDown, true);
+      window.addEventListener('resize', () => { if (tip) hideTip(); placeRing(); });
+      document.addEventListener('click', onClick);
+      document.addEventListener('change', (e) => { if (e.target && e.target.id === 'sel') syncAbout(); if (guide) later('geval', 120, evalGuide); }, true);
+      document.addEventListener('input', () => { if (guide) later('geval', 250, evalGuide); });
+      if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', dom);
+      else dom();
+    },
+    open: (sec) => open(sec),
+    about: about,
+    syncAbout: syncAbout,
+    act: act,
+    /* for the tests: the state, and the data in use */
+    peek() {
+      return { ready: ready, tip: tip ? { key: tip.key, mini: tip.mini } : null, off: off, stopped: stopped,
+               help: Object.assign({}, H), guide: guide ? Object.assign({}, guide) : null, ring: !!ring,
+               timers: Object.keys(T).filter(k => T[k]) };
+    }
+  };
+})();
+PortalHelp.start();
+</script>
 <div class="shell">
 
   <header>
@@ -3433,22 +4468,23 @@ const PortalSignin = (function () {
       <p class="sub">Analyze data · Recall analysis · Compare samples · Track trends</p>
     </div>
     <div class="hdr-tools">
-    <button class="theme-toggle" id="themeToggle" onclick="cycleTheme()"
-            title="Switch color theme (Auto / Light / Dark)">
+    <button class="theme-toggle" id="themeToggle" data-help="top.theme" onclick="cycleTheme()">
       <span class="tt-icon" id="themeIcon">🖥️</span>
       <span id="themeLabel">Auto</span>
     </button>
-    <button class="theme-toggle" id="adminBtn" onclick="adminOpenGate()"
-            title="Administrative functions — requires an access code">
+    <button class="theme-toggle" id="adminBtn" data-help="top.admin" onclick="adminOpenGate()">
       <span class="tt-icon">⚙</span>
       <span>Admin</span>
+    </button>
+    <button class="theme-toggle ph-helpbtn" id="helpBtn" data-help="top.help" onclick="PortalHelp.open()">
+      <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.2a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.2-2.4 3.6"/><path d="M12 17h.01"/></svg>
+      <span>Help</span><span class="ph-dot" id="phDot" aria-label="New notes" hidden></span>
     </button>
     <!-- who is signed in, and Sign out: filled in by the server (app/signin.py, with_who), left out when the
          portal has no sign-in (SIGNIN=off) -->
     <!--who--><span class="who-sep" aria-hidden="true"></span>
     <span class="who" id="whoBox" title="__WHO_EMAIL__" data-who-email="__WHO_EMAIL__"><span class="who-av" aria-hidden="true">__WHO_INITIALS__</span><span class="who-name">__WHO_NAME__</span></span>
-    <button class="theme-toggle who-out" id="signOutBtn" onclick="PortalSignin.signOut()"
-            title="Sign out of the portal on this browser">
+    <button class="theme-toggle who-out" id="signOutBtn" onclick="PortalSignin.signOut()" data-help="top.signout">
       <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></svg>
       <span>Sign out</span>
     </button><!--/who-->
@@ -3456,11 +4492,12 @@ const PortalSignin = (function () {
   </header>
 
   <div class="tabbar">
-    <button class="tab active" id="tab-analysis" onclick="switchTab('analysis')">Analysis</button>
-    <button class="tab" id="tab-view" onclick="switchTab('view')">Recall</button>
-    <button class="tab" id="tab-compare" onclick="switchTab('compare')">Comparisons</button>
-    <button class="tab" id="tab-trends" onclick="switchTab('trends')">Trends</button>
+    <button class="tab active" id="tab-analysis" data-help="top.tab.analysis" onclick="switchTab('analysis')">Analysis</button>
+    <button class="tab" id="tab-view" data-help="top.tab.recall" onclick="switchTab('view')">Recall</button>
+    <button class="tab" id="tab-compare" data-help="top.tab.compare" onclick="switchTab('compare')">Comparisons</button>
+    <button class="tab" id="tab-trends" data-help="top.tab.trends" onclick="switchTab('trends')">Trends</button>
   </div>
+  <div class="ph-banner" id="phBanner" role="status" hidden></div>
 
   <div class="tabview active" id="view-analysis">
 
@@ -3471,8 +4508,10 @@ const PortalSignin = (function () {
     <div class="section-body">
 
       <div class="field">
-        <label class="field-label">Script</label>
-        <select id="sel">
+        <div class="ph-labelrow"><label class="field-label" for="sel">Script</label>
+          <button type="button" class="ph-about" id="phAbout" data-help="an.script.about" onclick="PortalHelp.about()">
+            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.2a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.2-2.4 3.6"/><path d="M12 17h.01"/></svg><span>About the scripts</span></button></div>
+        <select id="sel" data-step="an.script">
           <option value="" disabled selected>Loading...</option>
         </select>
       </div>
@@ -3480,11 +4519,11 @@ const PortalSignin = (function () {
       <div class="field">
         <label class="field-label">Data</label>
         <div class="upload-toggle">
-          <button class="toggle-btn active" id="btn-files" onclick="setUploadMode('files')">Files</button>
-          <button class="toggle-btn" id="btn-folder" onclick="setUploadMode('folder')">Folder</button>
-          <button class="toggle-btn" id="btn-multi" onclick="setUploadMode('multi')">Multi-Sample</button>
+          <button class="toggle-btn active" id="btn-files" data-help="an.mode.files" onclick="setUploadMode('files')">Files</button>
+          <button class="toggle-btn" id="btn-folder" data-help="an.mode.folder" onclick="setUploadMode('folder')">Folder</button>
+          <button class="toggle-btn" id="btn-multi" data-help="an.mode.multi" onclick="setUploadMode('multi')">Multi-Sample</button>
         </div>
-        <div class="drop" id="drop">
+        <div class="drop" id="drop" data-help="an.browse">
           <input type="file" id="fi" multiple accept=".csv,.txt,.tsv,.fcd" style="display:block">
           <input type="file" id="fi-folder" webkitdirectory style="display:none">
           <input type="file" id="fi-multi" webkitdirectory style="display:none">
@@ -3492,7 +4531,7 @@ const PortalSignin = (function () {
           <div class="drop-text" id="drop-text">Drop files here or <em>browse</em></div>
         </div>
         <div class="chips" id="chips"></div>
-        <button class="identify-btn" id="identify-btn" style="display:none" onclick="identifySamples()">Identify Samples</button>
+        <button class="identify-btn" id="identify-btn" style="display:none" data-help="an.identify" onclick="identifySamples()">Identify Samples</button>
       </div>
 
       <div id="folder-order-container" style="display:none">
@@ -3537,9 +4576,9 @@ const PortalSignin = (function () {
         </div>
       </div>
 
-      <div id="params-container"></div>
+      <div id="params-container" data-step="an.params"></div>
 
-      <button class="btn-run" id="go" disabled>Run Analysis</button>
+      <button class="btn-run" id="go" data-help="an.run" data-off="Choose a script first." disabled>Run Analysis</button>
     </div>
   </div>
 
@@ -3549,8 +4588,7 @@ const PortalSignin = (function () {
       Jobs
       <span class="count" id="jc">0</span>
       <button class="collapse-all-btn" id="collapseAllBtn"
-              onclick="toggleCollapseAllJobs()"
-              title="Collapse or expand all completed jobs to sample-level view">
+              data-help="an.jobs.collapse" onclick="toggleCollapseAllJobs()">
         Collapse All
       </button>
     </div>
@@ -3562,10 +4600,10 @@ const PortalSignin = (function () {
   <!-- ─── Compare Selected (FAB + Modal) ──────── -->
   <div class="compare-fab-group" id="compareFabGroup">
     <button class="compare-fab-clear" id="compareFabClear"
-            onclick="clearAllCompareSelections()" title="Clear all selections">
+            data-help="an.fab.clear" onclick="clearAllCompareSelections()">
       Clear
     </button>
-    <button class="compare-fab" id="compareFab" onclick="openCompareModal()">
+    <button class="compare-fab" id="compareFab" data-help="an.fab.go" onclick="openCompareModal()">
       Compare Selected <span class="count" id="compareCount">0</span>
     </button>
   </div>
@@ -3578,27 +4616,24 @@ const PortalSignin = (function () {
       <div class="section-head">
         Analysis History
         <!-- yours, and claiming samples from before who ran what was recorded: with a sign-in only (December 2026) -->
-        <button type="button" class="vf-own" id="vfMine" aria-pressed="false" onclick="vfSetMine(!VF_MINE)"
-                title="Only the samples you analysed or claimed">Only samples I analysed</button>
-        <button type="button" class="vf-own" id="vfClaim" aria-pressed="false" onclick="vfSetClaim(!VF_CLAIM)"
-                title="Claim samples you analysed before the portal recorded who ran what">Claim past samples</button>
+        <button type="button" class="vf-own" id="vfMine" aria-pressed="false" data-help="rc.mine" onclick="vfSetMine(!VF_MINE)">Only samples I analysed</button>
+        <button type="button" class="vf-own" id="vfClaim" aria-pressed="false" data-help="rc.claim" onclick="vfSetClaim(!VF_CLAIM)">Claim past samples</button>
         <span class="count" id="viewCount">0</span>
-        <button class="view-refresh" onclick="loadViewRuns(true)"
-                title="Refetch the run index">Refresh</button>
+        <button class="view-refresh" data-help="rc.refresh" onclick="loadViewRuns(true)">Refresh</button>
       </div>
       <div class="section-body">
         <div class="view-filters">
           <div class="vf-family" id="vfFamily" role="group" aria-label="Which runs to show">
             <button type="button" class="vf-fam" data-fam="fc"
-                    onclick="vfSetFamily('fc')">Fuel cell<span class="vf-famn"></span></button>
+                    data-help="rc.fam.fc" onclick="vfSetFamily('fc')">Fuel cell<span class="vf-famn"></span></button>
             <button type="button" class="vf-fam" data-fam="elx"
-                    onclick="vfSetFamily('elx')">Electrolyzer<span class="vf-famn"></span></button>
+                    data-help="rc.fam.el" onclick="vfSetFamily('elx')">Electrolyzer<span class="vf-famn"></span></button>
             <button type="button" class="vf-fam" data-fam=""
-                    onclick="vfSetFamily('')">All<span class="vf-famn"></span></button>
+                    data-help="rc.fam.all" onclick="vfSetFamily('')">All<span class="vf-famn"></span></button>
           </div>
           <div class="vf-search">
             <span class="vf-mag">⌕</span>
-            <input type="text" id="vf-sample" placeholder="Search samples…"
+            <input type="text" id="vf-sample" data-step="rc.search" placeholder="Search samples…"
                    oninput="applyViewFilters()">
           </div>
           <span class="vf-pre" id="vf-script-wrap">
@@ -3609,7 +4644,7 @@ const PortalSignin = (function () {
           </span>
           <span class="vf-anchor">
             <span class="vf-pre vf-multi" id="vf-analysis-wrap"
-                  onclick="vfTogglePop('vfAnaPop')">
+                  data-help="rc.ana" onclick="vfTogglePop('vfAnaPop')">
               <span class="vf-pre-label">Analysis</span>
               <span class="vf-multi-val" id="vf-analysis-val">All</span>
               <span class="vf-caret">▾</span>
@@ -3619,7 +4654,7 @@ const PortalSignin = (function () {
               <span class="vf-hint" id="vfAnaCount"></span></div>
             <div class="vf-popbody" id="vfAnaList"></div>
             <div class="vf-popfoot">
-              <button class="btn btn-sm" onclick="vfSetAllAnalyses(false)">Clear</button>
+              <button class="btn btn-sm" data-help="rc.ana.clear" onclick="vfSetAllAnalyses(false)">Clear</button>
               <span class="spacer"></span>
               <span class="vf-hint">Each adds a column group</span></div>
           </div>
@@ -3639,15 +4674,14 @@ const PortalSignin = (function () {
           </span>
           <span class="spacer"></span>
           <span class="vf-anchor">
-          <button class="vf-colbtn" id="vfColBtn" onclick="vfTogglePop('vfColPop')"
-                  title="Choose which metric columns the table shows">
+          <button class="vf-colbtn" id="vfColBtn" data-help="rc.cols" onclick="vfTogglePop('vfColPop')">
             ⊞ <span id="vfColBtnLabel">Select data columns</span></button>
           <div class="vf-pop vf-pop-right" id="vfColPop">
             <div class="vf-pophead">Data columns<span class="spacer"></span>
               <span class="vf-hint" id="vfColCount"></span></div>
             <div class="vf-popbody" id="vfColList"></div>
             <div class="vf-popfoot">
-              <button class="btn btn-sm" onclick="vfResetCols()">Reset to filter</button>
+              <button class="btn btn-sm" data-help="rc.cols.reset" onclick="vfResetCols()">Reset to filter</button>
               <span class="spacer"></span>
               <span class="vf-hint" id="vfColState"></span></div>
           </div>
@@ -3681,8 +4715,8 @@ const PortalSignin = (function () {
       <span class="vcb-count"><span id="vcbCount">0</span> plots selected to compare</span>
       <span class="vcb-hint" id="vcbHint"></span>
       <div class="vcb-spacer"></div>
-      <button class="vcb-clear" onclick="clearViewCompare()">Clear</button>
-      <button class="vcb-go" id="vcbGo" onclick="openViewCompareModal()">
+      <button class="vcb-clear" data-help="rc.vc.clear" onclick="clearViewCompare()">Clear</button>
+      <button class="vcb-go" id="vcbGo" data-help="rc.vc.go" onclick="openViewCompareModal()">
         Compare Historical
       </button>
     </div>
@@ -3697,13 +4731,10 @@ const PortalSignin = (function () {
                   title="Saved views are kept in this browser only">
             <option value="">Saved views…</option>
           </select>
-          <button class="view-refresh" onclick="cmpSaveView()"
-                  title="Save the current curves and options under a name">Save</button>
-          <button class="view-refresh" id="cmpDelView" onclick="cmpDeleteView()"
-                  title="Delete the selected saved view">Delete</button>
+          <button class="view-refresh" data-help="cmp.save" onclick="cmpSaveView()">Save</button>
+          <button class="view-refresh" id="cmpDelView" data-help="cmp.delete" onclick="cmpDeleteView()">Delete</button>
         </span>
-        <button class="view-refresh" id="cmpExport" onclick="exportComparison()" data-label="⭳ Export PNG + xlsx"
-                title="Save this chart as a PNG, and run the server-side comparison for its figure and workbook">
+        <button class="view-refresh" id="cmpExport" data-help="cmp.export" onclick="exportComparison()" data-label="⭳ Export PNG + xlsx">
           ⭳ Export PNG + xlsx</button>
       </div>
 
@@ -3718,7 +4749,7 @@ const PortalSignin = (function () {
             <span class="cmp-hint">Click a sample’s name to rename it for the plots.</span>
             <span class="spacer"></span>
             <span class="cmp-hint" id="cmpCount"></span>
-            <button class="btn btn-sm" onclick="cmpClear()">Clear</button>
+            <button class="btn btn-sm" data-help="cmp.clear" onclick="cmpClear()">Clear</button>
           </div>
           <div class="cmp-curves" id="cmpCurves"></div>
         </div>
@@ -3748,7 +4779,7 @@ const PortalSignin = (function () {
           <span class="cmp-pre" id="cfw-step"><span class="pre">Step</span>
             <select id="cf-step" onchange="CF.step=this.value;cmpRenderPick()"></select></span>
           <span class="vf-anchor">
-            <span class="cmp-pre vf-multi" id="cfw-cond" onclick="cmpToggleCondPop()">
+            <span class="cmp-pre vf-multi" id="cfw-cond" data-help="cmp.cond" onclick="cmpToggleCondPop()">
               <span class="pre">Condition</span>
               <span class="vf-multi-val" id="cfCondVal">All</span>
               <span class="vf-caret">▾</span>
@@ -3785,15 +4816,12 @@ const PortalSignin = (function () {
                   title="Saved views are kept in this browser only">
             <option value="">Saved views…</option>
           </select>
-          <button class="view-refresh" onclick="trSaveView()"
-                  title="Save the current charts and selection under a name">Save</button>
-          <button class="view-refresh" id="trDelView" onclick="trDeleteView()"
-                  title="Delete the selected saved view">Delete</button>
+          <button class="view-refresh" data-help="tr.save" onclick="trSaveView()">Save</button>
+          <button class="view-refresh" id="trDelView" data-help="tr.delete" onclick="trDeleteView()">Delete</button>
         </span>
         <span class="cmp-spacer"></span>
         <span class="cmp-hint" id="trSpan"></span>
-        <button class="btn btn-go" id="trExport" onclick="trExport()"
-                title="Save this chart as a PNG">⭳ Export PNG</button>
+        <button class="btn btn-go" id="trExport" data-help="tr.export" onclick="trExport()">⭳ Export PNG</button>
       </div>
 
       <div class="cmp-types" id="trStrip"></div>
@@ -3822,7 +4850,7 @@ const PortalSignin = (function () {
           <span class="cmp-pre" id="trwStand"><span class="pre">Stand</span>
             <select id="trStand" onchange="trRender()"></select></span>
           <span class="vf-anchor">
-            <span class="cmp-pre vf-multi" id="trwCond" onclick="trToggleCondPop()">
+            <span class="cmp-pre vf-multi" id="trwCond" data-help="tr.condf" onclick="trToggleCondPop()">
               <span class="pre">Condition</span>
               <span class="vf-multi-val" id="trCondVal">All</span>
               <span class="vf-caret">▾</span>
@@ -3831,8 +4859,8 @@ const PortalSignin = (function () {
           </span>
           <span class="cmp-spacer"></span>
           <span class="cmp-hint" id="trPickHint"></span>
-          <button class="btn btn-sm" onclick="trPickAll(true)">Add all shown</button>
-          <button class="btn btn-sm" onclick="trPickAll(false)">Clear</button>
+          <button class="btn btn-sm" data-help="tr.addall" onclick="trPickAll(true)">Add all shown</button>
+          <button class="btn btn-sm" data-help="tr.clear" onclick="trPickAll(false)">Clear</button>
         </div>
         <div id="trPicks"></div>
       </div>
@@ -3841,7 +4869,7 @@ const PortalSignin = (function () {
   </div>
 
 
-  <div class="compare-modal" id="compareModal" onclick="closeCompareModalBg(event)">
+  <div class="compare-modal" id="compareModal" data-help="none" onclick="closeCompareModalBg(event)">
     <div class="compare-modal-inner">
       <h2>Plot Comparison</h2>
       <p style="margin: 0 0 12px 0; font-size: 13px; color: #555;">
@@ -3855,15 +4883,13 @@ const PortalSignin = (function () {
       </div>
       <div id="compareErr" style="display:none"></div>
       <div class="actions compare-modal-actions" style="flex-wrap: wrap; gap: 8px;">
-        <button class="btn btn-secondary" onclick="closeCompareModal()">Cancel</button>
+        <button class="btn btn-secondary" data-help="ui.cancel" onclick="closeCompareModal()">Cancel</button>
         <button class="btn btn-primary" id="compareGoBtnAll"
-                onclick="submitComparison('plot_type')"
-                title="Group only by plot type — all selected data on the same plot per type">
+                data-help="an.cmp.together" onclick="submitComparison('plot_type')">
           Compare All Together
         </button>
         <button class="btn btn-primary" id="compareGoBtnConditions"
-                onclick="submitComparison('plot_type_conditions')"
-                title="Also split by conditions (cell letter, T, RH, P, gas flows) — generates separate comparisons per condition group">
+                data-help="an.cmp.same" onclick="submitComparison('plot_type_conditions')">
           Compare Same Conditions
         </button>
       </div>
@@ -3873,25 +4899,25 @@ const PortalSignin = (function () {
   </div>
 
   <!-- ─── Image Lightbox ──────────────────────── -->
-  <div class="lightbox" id="lightbox" onclick="closeLightbox(event)">
+  <div class="lightbox" id="lightbox" data-help="none" onclick="closeLightbox(event)">
     <div class="lb-controls">
       <span class="lb-title" id="lb-title"></span>
       <div class="lb-buttons">
-        <button class="lb-zoom" onclick="lightboxZoom(-1)" title="Zoom out (−)">&minus;</button>
+        <button class="lb-zoom" data-help="an.lb.zoomout" onclick="lightboxZoom(-1)" aria-label="Zoom out">&minus;</button>
         <span class="lb-zoom-pct" id="lb-zoom-pct">100%</span>
-        <button class="lb-zoom" onclick="lightboxZoom(1)" title="Zoom in (+)">+</button>
-        <button class="lb-zoom" onclick="lightboxZoomReset()" title="Reset zoom (0)">&#9633;</button>
-        <a class="lb-dl" id="lb-dl" download>&#8615; Download</a>
-        <button class="lb-close" onclick="closeLightbox()">&times;</button>
+        <button class="lb-zoom" data-help="an.lb.zoom" onclick="lightboxZoom(1)" aria-label="Zoom in">+</button>
+        <button class="lb-zoom" data-help="an.lb.reset" onclick="lightboxZoomReset()" aria-label="Reset zoom">&#9633;</button>
+        <a class="lb-dl" id="lb-dl" data-help="an.lb.dl" download>&#8615; Download</a>
+        <button class="lb-close" data-help="ui.close" aria-label="Close" onclick="closeLightbox()">&times;</button>
       </div>
     </div>
     <button class="lb-nav lb-nav-prev" id="lb-prev"
-            onclick="lightboxPrev()" title="Previous (←)">&#10094;</button>
+            data-help="an.lb.prev" onclick="lightboxPrev()" aria-label="Previous plot">&#10094;</button>
     <div class="lb-viewport" id="lb-viewport">
       <img id="lb-img" src="" alt="" draggable="false">
     </div>
     <button class="lb-nav lb-nav-next" id="lb-next"
-            onclick="lightboxNext()" title="Next (→)">&#10095;</button>
+            data-help="an.lb.next" onclick="lightboxNext()" aria-label="Next plot">&#10095;</button>
   </div>
 
 </div>
@@ -4368,31 +5394,31 @@ function renderFilterChips(active) {
     .map(([key, id, label]) =>
       `<span class="vf-chip"><span class="k">${escapeHtml(label)}</span>`
       + `${escapeHtml(key === 'script' ? scriptDisplayName(active[key]) : String(active[key]))}`
-      + `<span class="x" title="Remove this filter"`
-      + ` onclick="clearFilter('${escapeAttr(id)}')">×</span></span>`);
+      + `<span class="x" aria-label="Remove this filter"`
+      + ` data-help="rc.chip.x" onclick="clearFilter('${escapeAttr(id)}')">×</span></span>`);
   // The analysis filter holds several values and the column override is a
   // filter on what is shown, so both get chips of their own rather than
   // living only inside their popovers.
   [...VF_ANALYSES].forEach(a => chips.push(
     `<span class="vf-chip"><span class="k">analysis</span>${escapeHtml(anaLabel(a))}`
-    + `<span class="x" title="Remove this filter"`
-    + ` onclick="vfToggleAnalysis('${escapeAttr(a)}')">×</span></span>`));
+    + `<span class="x" aria-label="Remove this filter"`
+    + ` data-help="rc.chip.x" onclick="vfToggleAnalysis('${escapeAttr(a)}')">×</span></span>`));
   Object.keys(VF_COND).forEach(a => {
     const c = vfCondCount(_vfRows || [], a);
     chips.push(`<span class="vf-chip"><span class="k">${escapeHtml(anaLabel(a))} conditions</span>`
       + `${c.chosen} of ${c.total}`
-      + `<span class="x" title="Use every condition again"`
-      + ` onclick="vfClearSteps('${escapeAttr(a)}')">×</span></span>`);
+      + `<span class="x" aria-label="Use every condition again"`
+      + ` data-help="rc.chip.cond" onclick="vfClearSteps('${escapeAttr(a)}')">×</span></span>`);
   });
   if (active.mine) chips.push(
     `<span class="vf-chip"><span class="k">analysed by</span>me`
-    + `<span class="x" title="Show everyone’s samples" onclick="vfSetMine(false)">×</span></span>`);
+    + `<span class="x" aria-label="Show everyone’s samples" data-help="rc.chip.mine" onclick="vfSetMine(false)">×</span></span>`);
   if (VF_COLS) chips.push(
     `<span class="vf-chip"><span class="k">columns</span>${VF_COLS.size} chosen`
-    + `<span class="x" title="Follow the filter again"`
-    + ` onclick="vfResetCols()">×</span></span>`);
+    + `<span class="x" aria-label="Follow the filter again"`
+    + ` data-help="rc.chip.cols" onclick="vfResetCols()">×</span></span>`);
   host.innerHTML = chips.length
-    ? chips.join('') + '<button class="vf-clear" onclick="clearAllFilters()">Clear all</button>'
+    ? chips.join('') + '<button class="vf-clear" data-help="rc.clearall" onclick="clearAllFilters()">Clear all</button>'
     : '';
   host.classList.toggle('show', chips.length > 0);
 }
@@ -4658,7 +5684,7 @@ function vfRenderStepPop() {
     <div class="vf-popbody" id="vfStepBody">
       ${facets.length ? facets.map(f => `
         <div class="vf-grp">${escapeHtml(f.label)}
-          <span class="all" onclick="vfCondAll('${escapeAttr(a)}','${escapeAttr(f.key)}')"
+          <span class="all" data-help="rc.cond.all" onclick="vfCondAll('${escapeAttr(a)}','${escapeAttr(f.key)}')"
                 >all</span></div>`
         + f.values.map(x => `<label class="vf-opt"
             data-field="${escapeAttr(f.key)}" data-val="${escapeAttr(x.v)}">
@@ -4669,8 +5695,8 @@ function vfRenderStepPop() {
           + 'was taken under the same conditions — nothing to choose between.</div>'}
     </div>
     <div class="vf-popfoot">
-      <button class="btn btn-sm" onclick="vfClearSteps('${escapeAttr(a)}')">All</button>
-      <button class="btn btn-sm" onclick="vfNoSteps('${escapeAttr(a)}')">None</button>
+      <button class="btn btn-sm" data-help="rc.cond.every" onclick="vfClearSteps('${escapeAttr(a)}')">All</button>
+      <button class="btn btn-sm" data-help="rc.cond.none" onclick="vfNoSteps('${escapeAttr(a)}')">None</button>
       <span class="spacer"></span>
       <span class="vf-hint">Each number is the best of these</span></div>`;
   vfSyncStepPop();
@@ -4830,7 +5856,7 @@ function vfRenderControls(rows) {
       const ids = cat[a].map(m => vfColId(a, m));
       const all = ids.every(id => cols.includes(id));
       return `<div class="vf-grp">${escapeHtml(anaLabel(a))}
-          <span class="all" onclick="vfGroupAll('${escapeAttr(a)}')">${all ? 'none' : 'all'}</span></div>`
+          <span class="all" data-help="rc.cols.group" onclick="vfGroupAll('${escapeAttr(a)}')">${all ? 'none' : 'all'}</span></div>`
         + cat[a].map(m => {
             const id = vfColId(a, m);
             return `<label class="vf-opt${cols.includes(id) ? ' on' : ''}">
@@ -5293,12 +6319,12 @@ function renderViewRuns(rows) {
            + `${escapeHtml(fmtNum(e.value))}${many}</td>`;
     }).join('');
     // Claim mode: a tick, which doesn't open the row.
-    const tick = VF_CLAIM ? `<td class="vr-tick" onclick="event.stopPropagation()"><input type="checkbox"
-        data-key="${escapeAttr(runKey(r))}" aria-label="Claim ${escapeAttr(r.sample_name || '')}"
+    const tick = VF_CLAIM ? `<td class="vr-tick" data-help="none" onclick="event.stopPropagation()"><input type="checkbox"
+        data-key="${escapeAttr(runKey(r))}" data-step="rc.tick" aria-label="Claim ${escapeAttr(r.sample_name || '')}"
         ${VF_TICKS.has(runKey(r)) ? 'checked' : ''}
         onchange="vfTick('${escapeAttr(runKey(r))}', this.checked)"></td>` : '';
     return `<tr class="run-row" data-job="${escapeAttr(runKey(r))}"
-        onclick="openRunDetail('${escapeAttr(runKey(r))}')">
+        data-help="none" data-step="rc.row" onclick="openRunDetail('${escapeAttr(runKey(r))}')">
       ${tick}<td class="sample-cell">${escapeHtml(r.sample_name || '—')}</td>
       <td class="mono" title="${escapeAttr(runDateTitle(r))}">${escapeHtml(runDateLabel(r))}</td>
       <td class="stand-cell">${escapeHtml(r.stand || '—')}</td>
@@ -5311,7 +6337,7 @@ function renderViewRuns(rows) {
   // A metric header carries the unit its numbers are shown in.
   const sortable = (k, label, cls, unit) =>
     `<th class="${cls || ''} sortable${_sortKey === k ? ' sorted' : ''}"
-         onclick="setSort('${escapeAttr(k)}')">${escapeHtml(label)}`
+         data-help="rc.sort" onclick="setSort('${escapeAttr(k)}')">${escapeHtml(label)}`
     + (unit ? `<span class="vr-unit">${escapeHtml(unit)}</span>` : '')
     + `<span class="car">${caret(k)}</span></th>`;
 
@@ -5324,8 +6350,7 @@ function renderViewRuns(rows) {
         return `<th colspan="${g.metrics.length}"`
           + `${gi ? ' class="vr-sep"' : ''}>`
           + `<span class="vr-gtitle${c.constrained ? ' set' : ''}"`
-          + ` onclick="vfToggleStepPop(event,'${escapeAttr(g.analysis)}')"`
-          + ` title="Choose which conditions these numbers come from">`
+          + ` data-help="rc.gtitle" onclick="vfToggleStepPop(event,'${escapeAttr(g.analysis)}')">`
           + `${escapeHtml(anaLabel(g.analysis))}`
           + (c.total ? ` <span class="vr-gsteps">${c.chosen} of ${c.total} conditions ▾</span>` : '')
           + '</span></th>';
@@ -5469,14 +6494,14 @@ function renderRunDetail(detail, key) {
   // Run-level toolbar: collapse/expand every analysis, and select every
   // renderable plot in the whole sample (mirrors the Jobs tab's batch select).
   html += `<div class="rd-toolbar">
-    <button class="rd-tool-btn" onclick="toggleAllRdAnalyses('${escapeAttr(jobId)}')"
+    <button class="rd-tool-btn" data-help="rc.rd.expand" onclick="toggleAllRdAnalyses('${escapeAttr(jobId)}')"
             data-job="${escapeAttr(jobId)}">Expand all</button>`;
   if (allRenderable.length) {
     html += `<button class="rd-tool-btn rd-selall"
-                     onclick="selectAllRdPlots('${escapeAttr(jobId)}', ${plotsAttr(allRenderable)})"
+                     data-help="rc.rd.selall" onclick="selectAllRdPlots('${escapeAttr(jobId)}', ${plotsAttr(allRenderable)})"
                      data-scope="run">Select all plots (${allRenderable.length})</button>`;
   }
-  html += `<button class="rd-tool-btn rd-dl-run"
+  html += `<button class="rd-tool-btn rd-dl-run" data-help="rc.rd.xlsx"
                    onclick="downloadXlsx('${escapeAttr(jobId)}')">
              ⭳ Download xlsx — whole sample</button>`;
   // A new analysis from this sample, who analysed it last, and claiming it (December 2026).
@@ -5514,19 +6539,18 @@ function renderRunDetail(detail, key) {
     // Per-type "select all" for this analysis, when it has renderable plots.
     const typeSelAll = renderableInBucket.length > 1
       ? `<button class="rd-type-selall"
-                 onclick="event.stopPropagation(); selectAllRdPlots('${escapeAttr(jobId)}', ${plotsAttr(renderableInBucket)})">
+                 data-help="rc.rd.sec.selall" onclick="event.stopPropagation(); selectAllRdPlots('${escapeAttr(jobId)}', ${plotsAttr(renderableInBucket)})">
            Select all ${renderableInBucket.length}</button>`
       : '';
     // Export addresses a stored bucket, so a section gathered from several
     // old per-plot-type buckets (an early FC Durability run's, say) leaves it
     // to the whole-sample download.
     const stored = [...new Set(bucketPlots.map(p => p.analysis))];
-    const typeDl = stored.length === 1 ? `<button class="rd-dl"
-           onclick="event.stopPropagation(); downloadXlsx('${escapeAttr(jobId)}','${escapeAttr(stored[0])}')"
-           title="Download every ${escapeAttr(bucket)} step in this sample">⭳ xlsx</button>` : '';
+    const typeDl = stored.length === 1 ? `<button class="rd-dl" data-help="rc.rd.sec.xlsx"
+           onclick="event.stopPropagation(); downloadXlsx('${escapeAttr(jobId)}','${escapeAttr(stored[0])}')">⭳ xlsx</button>` : '';
 
     html += `<div class="rd-analysis${openClass}" data-bucket="${escapeAttr(bucket)}">
-      <div class="rd-analysis-head collapsible" onclick="toggleRdAnalysis(this)">
+      <div class="rd-analysis-head collapsible" data-help="rc.rd.sec" onclick="toggleRdAnalysis(this)">
         <span class="rd-caret">▶</span>
         <span>${escapeHtml(anaLabel(bucket))}</span>
         <span class="rd-head-spacer"></span>
@@ -5648,8 +6672,7 @@ function rdDeathsBlock(detail, key) {
 function rdDeathBtn(key, d, act, text, cls, event) {
   return `<button type="button" class="rd-tool-btn${cls ? ' ' + cls : ''}"
     data-key="${escapeAttr(key)}" data-act="${act}" data-id="${escapeAttr(d.id || '')}"
-    ${event != null ? `data-event="${Number(event)}"` : ''} onclick="rdDeathAct(this)"
-    title="Admin: opens Admin › Deaths on this test">${escapeHtml(text)}</button>`;
+    ${event != null ? `data-event="${Number(event)}"` : ''} data-help="${{ restore: 'rc.death.restore', move: 'rc.death.move', keep: 'rc.death.keep', remove: 'rc.death.remove' }[act]}" onclick="rdDeathAct(this)">${escapeHtml(text)}</button>`;
 }
 function rdDeathAct(btn) {
   const b = btn.dataset;
@@ -5818,8 +6841,7 @@ function rdCellSection(detail, a, plots, jobId) {
     ? `<span class="rd-cells" role="tablist">${cells.map((c, i) =>
         `<button type="button" class="rd-cell${i ? '' : ' on'}" role="tab"
                  aria-selected="${i ? 'false' : 'true'}" data-cell="${escapeAttr(c)}"
-                 title="${escapeAttr(word)} ${escapeAttr(c || '(none)')}"
-                 onclick="event.stopPropagation(); rdSetCell(this)">`
+                 data-help="rc.rd.cell" onclick="event.stopPropagation(); rdSetCell(this)">`
         + `${escapeHtml(c || '(no ' + word.toLowerCase() + ')')}</button>`).join('')}</span>`
     : '';
   const first = plots.filter(p => rdCellOf(p) === cells[0] && p.renderable).length;
@@ -5829,12 +6851,11 @@ function rdCellSection(detail, a, plots, jobId) {
   // per-plot-type buckets leaves it to the whole-sample download.
   const stored = [...new Set(plots.map(p => p.analysis))];
   const dl = stored.length === 1
-    ? `<button class="rd-dl"
-           onclick="event.stopPropagation(); downloadXlsx('${escapeAttr(jobId)}','${escapeAttr(stored[0])}')"
-           title="Download every ${escapeAttr(anaLabel(a))} ${escapeAttr(word.toLowerCase())} in this sample">⭳ xlsx</button>`
+    ? `<button class="rd-dl" data-help="rc.rd.sec.xlsx"
+           onclick="event.stopPropagation(); downloadXlsx('${escapeAttr(jobId)}','${escapeAttr(stored[0])}')">⭳ xlsx</button>`
     : '';
   return `<div class="rd-analysis" data-bucket="${escapeAttr(a)}">
-      <div class="rd-analysis-head collapsible" onclick="toggleRdAnalysis(this)">
+      <div class="rd-analysis-head collapsible" data-help="rc.rd.sec" onclick="toggleRdAnalysis(this)">
         <span class="rd-caret">▶</span>
         <span>${escapeHtml(anaLabel(a))}</span>
         ${tabs}
@@ -5842,7 +6863,7 @@ function rdCellSection(detail, a, plots, jobId) {
         ${note}
         <button class="rd-type-selall" data-job="${escapeAttr(jobId)}"
                 style="${first > 1 ? '' : 'display:none'}"
-                onclick="event.stopPropagation(); rdSelectCell(this)">Select all ${first}</button>
+                data-help="rc.rd.sec.selall" onclick="event.stopPropagation(); rdSelectCell(this)">Select all ${first}</button>
         ${dl}
       </div>
       <div class="rd-analysis-body">${panes}</div>
@@ -5934,7 +6955,7 @@ function rdFold(detail, a, plots, jobId) {
   const what = [...groups].map(([g, n]) => `${escapeHtml(g)} (${n})`).join(', ');
   return `<div class="rd-fold">
       <button type="button" class="rd-fold-head" aria-expanded="false"
-              onclick="rdToggleFold(this)">
+              data-help="rc.rd.more" onclick="rdToggleFold(this)">
         <span class="rd-caret">▶</span>
         <span>${plots.length} more plot${plots.length > 1 ? 's' : ''} — ${what}</span>
         <span class="rd-fold-hint">thumbnails load when opened</span>
@@ -6209,16 +7230,15 @@ function pgHead(detail, p, jobId) {
   return `<div class="pg-head">
     <div class="pg-thumb" data-plot="${escapeAttr(p.plot)}"
          title="${escapeAttr(p.plot)}"
-         onclick="openHistoricalPlot('${escapeAttr(jobId)}','${escapeAttr(p.plot)}')">
+         data-help="none" onclick="openHistoricalPlot('${escapeAttr(jobId)}','${escapeAttr(p.plot)}')">
       <span class="thumb-spin">loading…</span></div>
     <div class="pg-acts">
       <button class="rd-select pg-sel ${on ? 'on' : ''}"
               data-selkey="${escapeAttr(key)}"
-              onclick="toggleViewCompare('${escapeAttr(jobId)}','${escapeAttr(p.plot)}','${escapeAttr(detail.sample_name || '')}','${escapeAttr(p.analysis || '')}')">
+              data-help="rc.plot.pick" onclick="toggleViewCompare('${escapeAttr(jobId)}','${escapeAttr(p.plot)}','${escapeAttr(detail.sample_name || '')}','${escapeAttr(p.analysis || '')}')">
         ${on ? '✓' : 'Compare'}</button>
-      <button class="rd-dl pg-dl"
-              onclick="downloadXlsx('${escapeAttr(jobId)}','${escapeAttr(p.analysis || '')}','${escapeAttr(p.plot)}')"
-              title="Download this plot's data">⭳</button>
+      <button class="rd-dl pg-dl" data-help="rc.plot.dl" aria-label="Download this plot’s data"
+              onclick="downloadXlsx('${escapeAttr(jobId)}','${escapeAttr(p.analysis || '')}','${escapeAttr(p.plot)}')">⭳</button>
     </div></div>`;
 }
 
@@ -6417,7 +7437,7 @@ function rdPlotRow(detail, p, bucketHasPlots, key) {
   let thumb = '';
   if (p.renderable) {
     thumb = `<div class="rd-thumb" data-plot="${escapeAttr(p.plot)}"
-                  onclick="openHistoricalPlot('${escapeAttr(runK)}','${escapeAttr(p.plot)}')">
+                  data-help="none" onclick="openHistoricalPlot('${escapeAttr(runK)}','${escapeAttr(p.plot)}')">
                <span class="thumb-spin">loading…</span></div>`;
   } else if (bucketHasPlots) {
     // Mixed bucket: some plots renderable, this one not — keep the marker so
@@ -6430,7 +7450,7 @@ function rdPlotRow(detail, p, bucketHasPlots, key) {
   const selBtn = p.renderable
     ? `<button class="rd-select ${_viewCompareSel.has(selKey) ? 'on' : ''}"
                data-selkey="${escapeAttr(selKey)}"
-               onclick="toggleViewCompare('${escapeAttr(runK)}','${escapeAttr(p.plot)}','${escapeAttr(detail.sample_name || '')}','${escapeAttr(p.analysis || '')}')">
+               data-help="rc.plot.pick" onclick="toggleViewCompare('${escapeAttr(runK)}','${escapeAttr(p.plot)}','${escapeAttr(detail.sample_name || '')}','${escapeAttr(p.analysis || '')}')">
          ${_viewCompareSel.has(selKey) ? '✓ Selected' : 'Select to compare'}</button>`
     : '';
 
@@ -6442,9 +7462,8 @@ function rdPlotRow(detail, p, bucketHasPlots, key) {
       <div class="rd-values">${valStr || '<span class="rd-val">—</span>'}</div>
       <div class="rd-plot-actions">
         ${selBtn}
-        <button class="rd-dl"
-                onclick="downloadXlsx('${escapeAttr(runK)}','${escapeAttr(p.analysis)}','${escapeAttr(p.plot)}')"
-                title="Download this plot's data">⭳ xlsx</button>
+        <button class="rd-dl" data-help="rc.plot.dl"
+                onclick="downloadXlsx('${escapeAttr(runK)}','${escapeAttr(p.analysis)}','${escapeAttr(p.plot)}')">⭳ xlsx</button>
       </div>
     </div>
   </div>`;
@@ -6631,6 +7650,8 @@ function updateViewCompareBar() {
   const pairable = Object.values(byAnalysis).some(n => n >= 2);
   const go = document.getElementById('vcbGo');
   go.disabled = _viewCompareSel.size < 2 || !pairable;
+  go.dataset.off = _viewCompareSel.size < 2 ? 'Select two or more plots to compare first.'
+    : 'Pick two or more plots of the same analysis: a comparison overlays like with like.';
 
   const hint = document.getElementById('vcbHint');
   if (hint) {
@@ -6673,7 +7694,7 @@ function openViewCompareModal() {
     row.innerHTML = `
       <span class="job-name">${esc(s.plot)}<br><span style="color:#bbb">${esc(s.sample_name)}</span></span>
       <input type="text" value="" placeholder="${esc(placeholder)}">
-      <button class="remove-btn" onclick="removeViewCompareSample('${esc(key)}')">Remove</button>`;
+      <button class="remove-btn" data-help="an.cmp.remove" onclick="removeViewCompareSample('${esc(key)}')">Remove</button>`;
     wrap.appendChild(row);
   });
   document.getElementById('compareErr').style.display = 'none';
@@ -9000,7 +10021,7 @@ function cmpRenderTypes() {
   const fam = cmpShownFamily();
   const btns = list => list.map(([k, v]) =>
       `<button class="cmp-type${k === CMP_TYPE ? ' on' : ''}"
-        onclick="cmpSetType('${k}')">${escapeHtml(v.label)}</button>`).join('');
+        data-help="${CMP_TYPE_HELP[k] || ''}" onclick="cmpSetType('${k}')">${escapeHtml(v.label)}</button>`).join('');
   const fc = Object.entries(CMP_TYPES).filter(([, v]) => v.fam !== 'elx');
   const elx = Object.entries(CMP_TYPES).filter(([, v]) => v.fam === 'elx');
   const sep = '<span class="cmp-tsep" aria-hidden="true"></span>';
@@ -9008,7 +10029,7 @@ function cmpRenderTypes() {
   // only beside them.
   const head = name => `<span class="cmp-tlab">${escapeHtml(familyName(name))}</span>`;
   const cp = `<button class="cmp-type${custom ? ' on' : ''}"
-        aria-pressed="${custom}" onclick="cmpSetType('${CP_TYPE}')">Custom plot</button>`;
+        aria-pressed="${custom}" data-help="cmp.type.custom" onclick="cmpSetType('${CP_TYPE}')">Custom plot</button>`;
   document.getElementById('cmpTypes').innerHTML =
     (_vfBothFamilies ? cmpFamilySwitch(fam) + sep : '')
     + (fam === 'elx' ? head('elx') + btns(elx)
@@ -9024,6 +10045,12 @@ const cmpElxHint = () => (CMP_TYPES[CMP_TYPE] || {}).stepless
   ? `Colour is the sample${CMP_OPT.efit ? '; the fitted line is dashed' : ''}.`
   : 'Colour is the sample, dash is the cell.';
 
+// Each chart type's help key, written out for the help check (app/help/comparisons.json).
+const CMP_TYPE_HELP = { polcurve: 'cmp.type.pol', eis: 'cmp.type.eis', crossover: 'cmp.type.xover', ecsa: 'cmp.type.ecsa',
+  fcdur_ocv: 'cmp.type.docv', fcdur_xover: 'cmp.type.dxover', fcdur_hfr: 'cmp.type.dhfr', fcdur_ecsa: 'cmp.type.decsa',
+  fcdur_perf: 'cmp.type.dperf', elx_pc: 'cmp.type.epol', elx_cyc: 'cmp.type.ecyc', elx_nyq: 'cmp.type.eeis',
+  elx_dur: 'cmp.type.edur' };
+
 // Fuel cell, Electrolyzer or All, as Recall's switch, each with the number
 // of samples holding runs of it.
 function cmpShownFamily() {
@@ -9033,9 +10060,9 @@ function cmpShownFamily() {
 function cmpFamilySwitch(fam) {
   const n = f => (_viewRuns || []).filter(r => inFamily(r, f)).length;
   return `<div class="vf-family show" id="cmpFamily" role="group" aria-label="Which chart types to show">${
-    [['fc', 'Fuel cell'], ['elx', 'Electrolyzer'], ['', 'All']].map(([f, l]) =>
+    [['fc', 'Fuel cell', 'cmp.fam.fc'], ['elx', 'Electrolyzer', 'cmp.fam.el'], ['', 'All', 'cmp.fam.all']].map(([f, l, h]) =>
       `<button type="button" class="vf-fam${f === fam ? ' active' : ''}" data-fam="${f}"
-         aria-pressed="${f === fam}" onclick="cmpSetFamily('${f}')">${l}<span class="vf-famn">${n(f)}</span></button>`).join('')
+         aria-pressed="${f === fam}" data-help="${h}" onclick="cmpSetFamily('${f}')">${l}<span class="vf-famn">${n(f)}</span></button>`).join('')
   }</div>`;
 }
 const cmpTypeFamily = k => (k === CP_TYPE ? 'fc' : (CMP_TYPES[k] || {}).fam || 'fc');
@@ -9233,7 +10260,7 @@ function cmpRenderNow() {
     + (elx ? cmpElxOpts() : '')
     + (t.opts.length
       ? t.opts.map(([k, l]) =>
-          `<label><input type="checkbox" ${CMP_OPT[k] ? 'checked' : ''}
+          `<label data-help="${{ irfree: 'cmp.irfree', power: 'cmp.power', eir: 'cmp.eirfree', j065: 'cmp.j065', efit: 'cmp.efit' }[k] || ''}"><input type="checkbox" ${CMP_OPT[k] ? 'checked' : ''}
             onchange="CMP_OPT['${k}']=this.checked;cmpRender()"> ${escapeHtml(l)}</label>`).join('')
       : '')
     + (t.bins
@@ -9250,8 +10277,7 @@ function cmpRenderNow() {
          <span class="cmp-rlab dim">step</span>${stepBox('x')}
          <span class="cmp-rlab">y</span>${box('y0', 'min')}${box('y1', 'max')}
          <span class="cmp-rlab dim">step</span>${stepBox('y')}
-         <button class="btn btn-sm" onclick="cmpResetView()"
-                 title="Clear the ranges and tick steps"
+         <button class="btn btn-sm" data-help="cmp.reset" onclick="cmpResetView()"
                  ${cmpHasView() || cmpHasStep() ? '' : 'disabled'}>Reset</button>
        </span>`
     + (cmpHasView()
@@ -9299,15 +10325,15 @@ function cmpRenderNow() {
                onmouseup="cmpCaret(this)" onselect="cmpCaret(this)"
                onblur="if (!CMP_DRAWING) cmpStatRenameCommit(${i}, this.value)"
                onkeydown="cmpStatRenameKey(event,${i})">`
-          : `<button type="button" class="nm cmp-rename-target" data-stat="${i}" title="Click to rename"
-               onclick="cmpStatRename(${i})">${escapeHtml(st.name)}</button>`}
+          : `<button type="button" class="nm cmp-rename-target" data-stat="${i}"
+               data-help="cmp.stat.rename" onclick="cmpStatRename(${i})">${escapeHtml(st.name)}</button>`}
         <span class="cmp-badge">${data ? `mean of ${count}`
           : (raw && raw.error ? 'cannot average'
              : CMP_LOADING ? 'loading…' : `mean of ${count} — no plot data`)}</span>
-        <span class="cmp-act" title="${st.visible
+        <span class="cmp-act" aria-label="${st.visible
           ? 'Hide the mean and the curves it is made of' : 'Show'}"
-          onclick="cmpToggleStat(${i})">${st.visible ? '●' : '○'}</span>
-        <span class="cmp-act" title="Remove" onclick="cmpDropStat(${i})">×</span>
+          data-help="cmp.stat.toggle" onclick="cmpToggleStat(${i})">${st.visible ? '●' : '○'}</span>
+        <span class="cmp-act" aria-label="Remove" data-help="cmp.stat.x" onclick="cmpDropStat(${i})">×</span>
       </div>
       <div class="cmp-steps">
         <div class="cmp-strow">
@@ -9379,8 +10405,8 @@ function cmpRenderNow() {
         <span class="cmp-sw" style="background:${color}"></span>
         ${cmpNameHtml(k, run.sample_name)}
         <span class="cnt">${mine.length}</span>
-        <span class="cmp-act" title="Remove sample"
-              onclick="cmpDropSample('${escapeAttr(k)}')">×</span>
+        <span class="cmp-act" aria-label="Remove sample"
+              data-help="cmp.drop.sample" onclick="cmpDropSample('${escapeAttr(k)}')">×</span>
       </div>
       <div class="cmp-steps">${mine.map(u => {
         const off = CMP_HIDDEN.has(cmpKey(k, u.step));
@@ -9420,10 +10446,10 @@ function cmpRenderNow() {
             : '<span class="cmp-kv empty">—</span>'}</span>
           <span class="cmp-sacts">
             ${whole && t.bands ? cmpBandAct(k, u.step, color, sr) : ''}
-            <span class="cmp-act" title="Show or hide"
-                  onclick="cmpToggleStep('${escapeAttr(k)}','${escapeAttr(u.step)}')">${off ? '○' : '●'}</span>
-            <span class="cmp-act" title="Remove"
-                  onclick="cmpDropStep('${escapeAttr(k)}','${escapeAttr(u.step)}')">×</span>
+            <span class="cmp-act" aria-label="Show or hide"
+                  data-help="cmp.step.toggle" onclick="cmpToggleStep('${escapeAttr(k)}','${escapeAttr(u.step)}')">${off ? '○' : '●'}</span>
+            <span class="cmp-act" aria-label="Remove"
+                  data-help="cmp.step.x" onclick="cmpDropStep('${escapeAttr(k)}','${escapeAttr(u.step)}')">×</span>
           </span>${sline}
         </div>`; }).join('')}</div>
     </div>`;
@@ -9669,7 +10695,7 @@ function cmpRenderCondPop() {
     <div class="vf-popbody">
       ${facets.length ? facets.map(f => `
         <div class="vf-grp">${escapeHtml(f.label)}
-          <span class="all" onclick="cmpCondFieldAll('${escapeAttr(f.key)}')">all</span></div>`
+          <span class="all" data-help="cmp.cond.all" onclick="cmpCondFieldAll('${escapeAttr(f.key)}')">all</span></div>`
         + f.values.map(x => `<label class="vf-opt"
             data-field="${escapeAttr(f.key)}" data-val="${escapeAttr(x.v)}">
             <input type="checkbox"
@@ -9679,8 +10705,8 @@ function cmpRenderCondPop() {
           + 'was taken under the same conditions — nothing to choose between.</div>'}
     </div>
     <div class="vf-popfoot">
-      <button class="btn btn-sm" onclick="cmpCondAll()">All</button>
-      <button class="btn btn-sm" onclick="cmpCondNone()">None</button>
+      <button class="btn btn-sm" data-help="cmp.cond.every" onclick="cmpCondAll()">All</button>
+      <button class="btn btn-sm" data-help="cmp.cond.none" onclick="cmpCondNone()">None</button>
       <span class="spacer"></span>
       <span class="vf-hint">${CMP_TYPE === CP_TYPE
         ? 'Narrows which curves are offered; a test’s series that names none of these stays'
@@ -9797,8 +10823,8 @@ function cmpRenderPick() {
   const host = document.getElementById('cmpFChips');
   host.innerHTML = chips.map(([k, v, id]) =>
     `<span class="vf-chip"><span class="k">${escapeHtml(k)}</span>${escapeHtml(v)}
-      <span class="x" onclick="cmpClearFilter('${id}')">×</span></span>`).join('')
-    + (chips.length ? '<button class="vf-clear" onclick="cmpClearFilters()">Clear filters</button>' : '');
+      <span class="x" data-help="cmp.chip.x" onclick="cmpClearFilter('${id}')">×</span></span>`).join('')
+    + (chips.length ? '<button class="vf-clear" data-help="cmp.chip.clear" onclick="cmpClearFilters()">Clear filters</button>' : '');
   host.classList.toggle('show', chips.length > 0);
 
   const nsteps = rows.reduce((a, r) => a + cmpShownUnits(r).length, 0);
@@ -9815,12 +10841,11 @@ function cmpRenderPick() {
   // hours, which characterizations are not; no statistical curve is offered.
   document.getElementById('cmpStatBtns').innerHTML = cmpNoStats(CMP_TYPE) ? ''
     : CMP_PICKING
-    ? `<button class="btn btn-sm" onclick="cmpCancelPick()">Cancel</button>
-       <button class="btn btn-sm btn-go" onclick="cmpRunStats()"
+    ? `<button class="btn btn-sm" data-help="cmp.stat.cancel" onclick="cmpCancelPick()">Cancel</button>
+       <button class="btn btn-sm btn-go" data-help="cmp.stat.run" onclick="cmpRunStats()"
          ${CMP_PICKED.size < 2 ? 'disabled' : ''}>Run statistics${
          CMP_PICKED.size ? ` (${CMP_PICKED.size})` : ''}</button>`
-    : `<button class="btn btn-sm" onclick="cmpStartPick()"
-         title="Combine curves into a mean with a spread band">∑ Statistical curve</button>`;
+    : `<button class="btn btn-sm" data-help="cmp.stat" onclick="cmpStartPick()">∑ Statistical curve</button>`;
   const ph = document.querySelector('.cmp-pickhead');
   if (ph) ph.classList.toggle('picking', CMP_PICKING);
   const pt = ph && ph.querySelector('.cmp-t');
@@ -9843,11 +10868,11 @@ function cmpRenderPick() {
         const fn = CMP_PICKING
           ? `cmpTickCurve('${escapeAttr(k)}','${escapeAttr(u.step)}')`
           : `cmpToggleAdd('${escapeAttr(k)}','${escapeAttr(u.step)}')`;
-        return `<span class="cmp-chip${on ? ' on' : ''}" onclick="${fn}">
+        return `<span class="cmp-chip${on ? ' on' : ''}" data-help="${CMP_PICKING ? 'cmp.stat.tick' : 'cmp.pick.step'}" onclick="${fn}">
           <span class="cs">${escapeHtml(u.step)}</span>
           <span class="cc">${escapeHtml(u.cond || '—')}</span></span>`;}).join('')}</span>
       ${CMP_PICKING ? '' :
-        `<button class="btn btn-sm" onclick="cmpToggleAll('${escapeAttr(k)}')">${all ? 'none' : 'all'}</button>`}
+        `<button class="btn btn-sm" data-help="cmp.pick.all" onclick="cmpToggleAll('${escapeAttr(k)}')">${all ? 'none' : 'all'}</button>`}
       ${pickGrip()}
     </div>`;
   }).join('') || '<div class="cmp-empty" style="padding:22px;font-size:12px">No samples match these filters</div>';
@@ -9888,7 +10913,7 @@ function cmpBandAct(k, st, color, sr) {
   }
   const on = CMP_BAND.has(cmpCurveId(k, st));
   return `<span class="cmp-act band${on ? ' on' : ''}" role="button" aria-pressed="${on}"
-    title="${on ? 'Hide' : 'Shade'} the high–low of each bin, its lowest to its highest sample"
+    aria-label="${on ? 'Hide' : 'Shade'} the high–low of each bin" data-help="cmp.band"
     onclick="cmpToggleBand('${escapeAttr(k)}','${escapeAttr(st)}')">${cmpBandSvg(color, on)}</span>`;
 }
 function cmpToggleBand(k, st) {
@@ -10439,12 +11464,11 @@ function cmpNameHtml(k, stored) {
       onkeydown="cmpRenameKey(event,this.dataset.k)">`;
   }
   return `<button type="button" class="nm cmp-rename-target" data-k="${escapeAttr(k)}"
-      onclick="cmpRename(this.dataset.k)"
-      title="${escapeAttr(`Rename for the plots and their export${alias ? ` (stored as ${stored})` : ''}. `
-        + 'The stored name does not change.')}">${escapeHtml(shown)}</button>`
+      data-help="cmp.rename" onclick="cmpRename(this.dataset.k)"${alias
+        ? ` data-note="${escapeAttr(`Stored as ${stored}.`)}"` : ''}>${escapeHtml(shown)}</button>`
     + (alias ? `<span class="cmp-act" role="button" data-k="${escapeAttr(k)}"
-        title="${escapeAttr(`Back to the stored name, ${stored}`)}"
-        onclick="cmpSetAlias(this.dataset.k,'')">↺</span>` : '');
+        aria-label="${escapeAttr(`Back to the stored name, ${stored}`)}" data-help="cmp.restore"
+        data-note="${escapeAttr(`Stored as ${stored}.`)}" onclick="cmpSetAlias(this.dataset.k,'')">↺</span>` : '');
 }
 function cmpRename(k) {
   const run = cmpRunFor(k);
@@ -10704,6 +11728,8 @@ function cmpStatPreview() {
   const sum = document.getElementById('cmpStatSummary');
   if (!data || data.error) {
     add.disabled = true;
+    add.dataset.off = data && data.error ? data.error
+      : 'Those curves have no overlapping range to average over, or their plot data is not stored.';
     sum.innerHTML = `<div class="cmp-box amber">${data && data.error
       ? escapeHtml(data.error)
       : 'Those curves have no overlapping range to average over, or their '
@@ -12181,7 +13207,7 @@ function cpAxesHtml(X, A, ch) {
     const noun = x.fam === 'dur' ? (n === 1 ? 'test' : 'tests') : (n === 1 ? 'sample' : 'samples');
     const on = x.key === X.key;
     return `<button type="button" class="cp-xopt${on ? ' on' : ''}" aria-pressed="${on}"
-        onclick="cpSetX('${x.key}')"><span class="l">${escapeHtml(x.label)}<span class="u">${
+        data-help="cmp.cp.x" onclick="cpSetX('${x.key}')"><span class="l">${escapeHtml(x.label)}<span class="u">${
         escapeHtml(x.unit)}</span></span><span class="d">${escapeHtml(x.src)} · ${n} ${noun}</span></button>`;
   }).join('');
   // How many samples store each quantity: listed so far; '…' while a
@@ -12216,7 +13242,7 @@ function cpAxesHtml(X, A, ch) {
         : (a ? 'Move to the ' : 'Plot on the ') + word
           + (newShown && shownHere.length ? `: adds a ${CP_ORDINAL[shownHere.length]} ${word} axis, in ${q.unit}` : '');
       return `<button type="button" class="lr ${sd === 'L' ? 'l' : 'r'}${on ? ' on' : ''}"
-          aria-pressed="${on}" ${dis ? 'disabled' : ''} title="${escapeAttr(title)}"
+          aria-pressed="${on}" ${dis ? 'disabled' : ''} ${dis ? 'data-off' : 'data-note'}="${escapeAttr(title)}" data-help="cmp.cp.side"
           aria-label="${escapeAttr((on ? `Take ${q.name} off the ` : `Plot ${q.name} on the `) + word)}"
           onclick="cpSetSide('${fam}','${q.id}','${sd}')">${sd}</button>`;
     };
@@ -12237,7 +13263,7 @@ function cpAxesHtml(X, A, ch) {
       const s = ch.ys[ax.key], log = sc[ax.key] === 'log', ur = rax[ax.key] || {};
       const k = ch.axes.indexOf(ax);
       const seg = v => `<button type="button" class="${(v === 'log') === log ? 'on' : ''}"
-          aria-pressed="${(v === 'log') === log}" onclick="${cpOn('axes', () => cpSetScale(fam, ax.key, v))})">${
+          aria-pressed="${(v === 'log') === log}" data-help="cmp.cp.scale" onclick="${cpOn('axes', () => cpSetScale(fam, ax.key, v))})">${
           v === 'log' ? 'Log' : 'Linear'}</button>`;
       const box = (f, ph, aria, title, extra) => `<input type="text" class="cmp-range${
           String(ur[f] || '') ? ' set' : ''}${extra || ''}" value="${escapeAttr(ur[f] || '')}"
@@ -12250,7 +13276,7 @@ function cpAxesHtml(X, A, ch) {
             <span class="cp-seg" role="group" aria-label="${escapeAttr(`Scale of the ${word} axis in ${ax.unit}`)}">${
               seg('lin')}${seg('log')}</span></div>
           ${ax.qs.map(q => `<div class="cp-axq">${cpQGlyph(q, A[q.id].shape, sd, 12)}<span class="n">${
-            escapeHtml(q.name)}</span><button type="button" class="cp-x" title="${escapeAttr(`Take ${q.name} off the ${word}`)}"
+            escapeHtml(q.name)}</span><button type="button" class="cp-x" data-help="cmp.cp.off"
             aria-label="${escapeAttr(`Take ${q.name} off the ${word}`)}"
             onclick="cpSetSide('${fam}','${q.id}','${sd}')">×</button></div>`).join('')}
           <div class="cp-rgrid"><span class="h">min</span><span class="h">max</span><span class="h">tick step</span>
@@ -12286,14 +13312,14 @@ function cpAxesHtml(X, A, ch) {
 function cpOptsHtml(X, ch) {
   const rg = CP.rng[X.key] || {};
   const seg = (v, l) => `<button type="button" class="${CP.layout === v ? 'on' : ''}" aria-pressed="${
-    CP.layout === v}" onclick="cpSetLayout('${v}')">${l}</button>`;
+    CP.layout === v}" data-help="cmp.cp.layout" onclick="cpSetLayout('${v}')">${l}</button>`;
   const any = ['x0', 'x1', 'xs', 'xsl'].some(k => String(rg[k] || '').trim())
     || Object.values(rg.ax || {}).some(a => ['lo', 'hi', 'st', 'stl'].some(f => String((a || {})[f] || '').trim()));
   const xs = ch.xs, bad = !!xs.stepBad, log = cpXLog(X);
   // A minimum of 0 typed with the 0 column on is the column's own start.
   const zeroLo = xs.zero != null && cmpNum(rg.x0) === 0;
   const xseg = v => `<button type="button" class="${(v === 'log') === log ? 'on' : ''}" aria-pressed="${
-    (v === 'log') === log}" onclick="cpSetXScale('${v}')">${v === 'log' ? 'Log' : 'Linear'}</button>`;
+    (v === 'log') === log}" data-help="cmp.cp.xscale" onclick="cpSetXScale('${v}')">${v === 'log' ? 'Log' : 'Linear'}</button>`;
   const box = (k, ph, aria, title, extra) => `<input type="text" class="cmp-range${
     String(rg[k] || '') ? ' set' : ''}${extra || ''}" value="${escapeAttr(rg[k] || '')}" placeholder="${
     escapeAttr(ph)}" aria-label="${aria}" title="${escapeAttr(title)}"
@@ -12312,8 +13338,7 @@ function cpOptsHtml(X, ch) {
       ${box(log ? 'xsl' : 'xs', xs.bare ? 'auto' : cmpStepText(xs), 'x tick spacing',
         bad ? cmpStepBadText(xs) : log ? 'Ticks every so many decades. Blank picks one.'
           : `Tick spacing, in ${X.unit}. Blank picks one.`, ' cmp-step' + (bad ? ' bad' : ''))}
-      <button class="btn btn-sm" onclick="cpResetRange()" ${any ? '' : 'disabled'}
-        title="Clear the x range and tick step, and every axis’s">Reset</button></span>
+      <button class="btn btn-sm" data-help="cmp.cp.reset" onclick="cpResetRange()" ${any ? '' : 'disabled'}>Reset</button></span>
     <span class="cmp-hint">${ch.stacked ? 'Hover a panel to read it.' : 'Hover the plot to read every axis.'}
       Each y axis takes its own range, tick step and scale, above.</span>`;
 }
@@ -12336,8 +13361,8 @@ function cpRenderLegend(X, A, all, ch) {
         <span class="cmp-sw" style="background:${colours.get(k)}"></span>
         ${cmpNameHtml(k, run ? run.sample_name : '')}
         <span class="cnt">${rows.length}</span>
-        <span class="cmp-act" role="button" title="${escapeAttr('Remove ' + cmpNameOf(k, stored))}"
-          onclick="${cpOn('legend', () => cpDropCurves(fam, ids))})">×</span>
+        <span class="cmp-act" role="button" aria-label="${escapeAttr('Remove ' + cmpNameOf(k, stored))}"
+          data-help="cmp.drop.sample" onclick="${cpOn('legend', () => cpDropCurves(fam, ids))})">×</span>
       </div>
       <div class="cmp-steps">${rows.map(c => {
         // Nothing of it a log axis can draw (cpChart): not drawn, and why.
@@ -12355,10 +13380,10 @@ function cpRenderLegend(X, A, all, ch) {
             kv.map(m => `<span class="cmp-kv"><span class="k">${escapeHtml(m.k)}</span><span class="v">${
               escapeHtml(m.v)}</span></span>`).join('')}</span>
           <span class="cmp-sacts">${c.q.band && !c.why && !c.loading && !blank ? cpBandAct(c) : ''}
-            <span class="cmp-act" role="button" title="${escapeAttr((CP.hidden[c.id] ? 'Show ' : 'Hide ') + what)}"
-              onclick="${cpOn('legend', () => cpToggleHidden(c.id))})">${CP.hidden[c.id] ? '○' : '●'}</span>
-            <span class="cmp-act" role="button" title="${escapeAttr('Remove ' + what)}"
-              onclick="${cpOn('legend', () => cpDropCurves(fam, [c.id]))})">×</span></span>
+            <span class="cmp-act" role="button" aria-label="${escapeAttr((CP.hidden[c.id] ? 'Show ' : 'Hide ') + what)}"
+              data-help="cmp.step.toggle" onclick="${cpOn('legend', () => cpToggleHidden(c.id))})">${CP.hidden[c.id] ? '○' : '●'}</span>
+            <span class="cmp-act" role="button" aria-label="${escapeAttr('Remove ' + what)}"
+              data-help="cmp.step.x" onclick="${cpOn('legend', () => cpDropCurves(fam, [c.id]))})">×</span></span>
         </div>`; }).join('')}</div></div>`;
   }).join('');
   document.getElementById('cmpCurves').innerHTML = html
@@ -12372,7 +13397,7 @@ function cpBandAct(c) {
       + `analysed before the band was added. Run it again to store one.">${cmpBandSvg(c.color, false)}</span>`;
   }
   return `<span class="cmp-act band${c.shade ? ' on' : ''}" role="button" aria-pressed="${c.shade}"
-    title="${escapeAttr(`${c.shade ? 'Hide' : 'Shade'} the high–low of each bin, its lowest to its highest sample`)}"
+    aria-label="${c.shade ? 'Hide' : 'Shade'} the high–low of each bin" data-help="cmp.band"
     onclick="${cpOn('legend', () => cpToggleBand(c.id))})">${cmpBandSvg(c.color, c.shade)}</span>`;
 }
 // What a curve measured, beside it in the legend. Start and end (a
@@ -12546,8 +13571,8 @@ function cpRenderPick() {
         real.push(id);
         const color = colours.get(k) || '#8a97a8';
         chips.push(`<button type="button" class="cp-chip${on ? ' on' : ''}" aria-pressed="${on}"
-            title="${escapeAttr(`${q.name}, ${se.label}${se.sub ? ' — ' + se.sub : ''} (${a.side === 'L' ? 'left' : 'right'})`)}"
-            onclick="${cpOn('pick', () => cpToggleCurve(fam, id))})">${
+            data-note="${escapeAttr(`${q.name}, ${se.label}${se.sub ? ' — ' + se.sub : ''} (${a.side === 'L' ? 'left' : 'right'})`)}"
+            data-help="cmp.cp.curve" onclick="${cpOn('pick', () => cpToggleCurve(fam, id))})">${
             cpKey(color, cpDashOf(vocab, se.match), cpBare(q) ? null : CP_SHAPES[a.shape], a.side)}<span class="t"><span class="q">${
             escapeHtml(q.name)}</span><span class="s">${escapeHtml(se.label)}</span></span></button>`);
       });
@@ -12561,7 +13586,7 @@ function cpRenderPick() {
         <span class="cmp-pstand">${escapeHtml(run.stand || '—')}</span>
         <span class="cmp-chiprow">${chips.join('')}</span>
         ${real.length ? `<button class="btn btn-sm" aria-label="${escapeAttr((allOn ? 'Remove all of ' : 'Add all of ') + name)}"
-          onclick="${cpOn('pick', () => (allOn ? cpDropCurves(fam, real) : cpAddCurves(fam, real)))})">${
+          data-help="cmp.cp.all" onclick="${cpOn('pick', () => (allOn ? cpDropCurves(fam, real) : cpAddCurves(fam, real)))})">${
           allOn ? 'Remove all' : 'Add all'}</button>` : '<span></span>'}
         ${pickGrip()}
       </div>`);
@@ -12577,13 +13602,13 @@ function cpRenderPick() {
   document.getElementById('cmpPickHint').textContent = qa.length
     ? `${rows.length} of ${famRuns.length} ${noun} ${rows.length === 1 ? 'has' : 'have'} ${listQ}` : '';
   const hasSeg = (v, l) => `<button type="button" class="${CP.has === v ? 'on' : ''}" aria-pressed="${
-    CP.has === v}" onclick="cpSetHas('${v}')">${l}</button>`;
+    CP.has === v}" data-help="cmp.cp.has" onclick="cpSetHas('${v}')">${l}</button>`;
   document.getElementById('cpPickCtl').innerHTML = `<span class="cmp-pre cp-has" role="group"
       aria-label="Which samples to list"><span class="pre">Has</span>${hasSeg('any', 'any')}${hasSeg('all', 'all')}
       <span class="pre post">of the y quantities</span></span>`;
   const addable = shown.filter(id => !have.has(id));
   document.getElementById('cmpStatBtns').innerHTML = `<button class="btn btn-sm" ${addable.length ? '' : 'disabled'}
-      onclick="${cpOn('pick', () => cpAddCurves(fam, addable))})">Add all shown</button>`;
+      data-help="cmp.cp.addall" onclick="${cpOn('pick', () => cpAddCurves(fam, addable))})">Add all shown</button>`;
   // The filters' chips, as the other types show them.
   const fchips = [];
   if (CF.stand) fchips.push(['stand', CF.stand, 'stand']);
@@ -12594,8 +13619,8 @@ function cpRenderPick() {
   const chipsEl = document.getElementById('cmpFChips');
   chipsEl.innerHTML = fchips.map(([kk, v, w]) =>
     `<span class="vf-chip"><span class="k">${escapeHtml(kk)}</span>${escapeHtml(v)}
-      <span class="x" onclick="cmpClearFilter('${w}')">×</span></span>`).join('')
-    + (fchips.length ? '<button class="vf-clear" onclick="cmpClearFilters()">Clear filters</button>' : '');
+      <span class="x" data-help="cmp.chip.x" onclick="cmpClearFilter('${w}')">×</span></span>`).join('')
+    + (fchips.length ? '<button class="vf-clear" data-help="cmp.chip.clear" onclick="cmpClearFilters()">Clear filters</button>' : '');
   chipsEl.classList.toggle('show', fchips.length > 0);
   const pickNotes = [];
   if (offX.length) {
@@ -12983,7 +14008,7 @@ function trRenderCondPop() {
     <div class="vf-popbody" id="trCondBody">
       ${facets.length ? facets.map(f => `
         <div class="vf-grp">${escapeHtml(f.label)}
-          <span class="all" onclick="trCondFieldAll('${escapeAttr(f.key)}')">all</span></div>`
+          <span class="all" data-help="tr.condf.all" onclick="trCondFieldAll('${escapeAttr(f.key)}')">all</span></div>`
         + f.values.map(x => `<label class="vf-opt"
             data-field="${escapeAttr(f.key)}" data-val="${escapeAttr(x.v)}">
             <input type="checkbox"
@@ -12993,8 +14018,8 @@ function trRenderCondPop() {
           + 'was taken under the same conditions — nothing to choose between.</div>'}
     </div>
     <div class="vf-popfoot">
-      <button class="btn btn-sm" onclick="trCondAll()">All</button>
-      <button class="btn btn-sm" onclick="trCondNone()">None</button>
+      <button class="btn btn-sm" data-help="tr.condf.every" onclick="trCondAll()">All</button>
+      <button class="btn btn-sm" data-help="tr.condf.none" onclick="trCondNone()">None</button>
       <span class="spacer"></span>
       <span class="vf-hint">Narrows which measurements are offered</span></div>`;
   trSyncCondPop();
@@ -13289,15 +14314,14 @@ function trRender() {
     '<span class="cmp-t">Charts</span>'
     + TR_TABS.map(k => { const { a, u } = trParts(k);
         return `<span class="tr-tab${k === TR_ACTIVE ? ' on' : ''}"
-                      onclick="trSetActive('${escapeAttr(k)}')">
+                      data-help="tr.chart" onclick="trSetActive('${escapeAttr(k)}')">
           <span>${escapeHtml(TR_QUANTITY[u] || u || '—')}
             <span class="ana">${escapeHtml(a)}</span></span>
-          <span class="x" title="Remove this chart"
-                onclick="event.stopPropagation();trToggleTab('${escapeAttr(k)}')">×</span>
+          <span class="x" aria-label="Remove this chart"
+                data-help="tr.chart.x" onclick="event.stopPropagation();trToggleTab('${escapeAttr(k)}')">×</span>
         </span>`; }).join('')
     + `<span class="tr-anchor">
-        <button class="btn btn-sm" id="trAddBtn" onclick="event.stopPropagation();trTogglePop()"
-                title="Choose an analysis and a quantity to follow over time">＋ Add chart</button>
+        <button class="btn btn-sm" id="trAddBtn" data-help="tr.add" onclick="event.stopPropagation();trTogglePop()">＋ Add chart</button>
         <div class="vf-pop" id="trAddPop">
           <div class="vf-pophead">Index data<span class="spacer"></span>
             <span class="vf-hint">${TR_TABS.length} charted</span></div>
@@ -13337,12 +14361,12 @@ function trRender() {
     const pts = trPoints(TR_ACTIVE);
 
     opts.innerHTML =
-      `<label><input type="checkbox" ${TR_OPT.fit ? 'checked' : ''}
+      `<label data-help="tr.trend"><input type="checkbox" ${TR_OPT.fit ? 'checked' : ''}
          onchange="TR_OPT.fit=this.checked;trRender()"> Trend line</label>
-       <label><input type="checkbox" ${TR_OPT.goal ? 'checked' : ''}
+       <label data-help="tr.target"><input type="checkbox" ${TR_OPT.goal ? 'checked' : ''}
          onchange="TR_OPT.goal=this.checked;trRender()"> Target</label>
        <span class="tr-goal">at <input type="text" value="${goal == null ? '' : goal}"
-         placeholder="none" onchange="trSetGoal('${escapeAttr(TR_ACTIVE)}', this.value)">
+         placeholder="none" data-step="tr.goal" onchange="trSetGoal('${escapeAttr(TR_ACTIVE)}', this.value)">
          <span class="cmp-hint">${escapeHtml(u)}</span></span>
        <span class="cmp-spacer"></span>
        <span class="cmp-ranges">
@@ -13360,7 +14384,7 @@ function trRender() {
          <input class="cmp-range${trBoundText('y1') ? ' set' : ''}" id="try1"
                 placeholder="max" value="${trBoundText('y1')}"
                 onchange="trSetBound('y1', this.value)">
-         <button class="btn btn-sm" onclick="trResetView()"
+         <button class="btn btn-sm" data-help="tr.reset" onclick="trResetView()"
                  ${trHasView() ? '' : 'disabled'}>Reset</button>
        </span>
        <span class="cmp-hint">${shown.length > 1
@@ -13380,7 +14404,7 @@ function trRender() {
           const n = pts.filter(p => p.metric === m).length;
           const alive = pts.filter(p => p.metric === m && p.censored).length;
           return `<div class="tr-srow${on ? '' : ' off'}"
-                       onclick="trToggleSeries('${escapeAttr(TR_ACTIVE)}','${escapeAttr(m)}')">
+                       data-help="tr.series" onclick="trToggleSeries('${escapeAttr(TR_ACTIVE)}','${escapeAttr(m)}')">
             ${trMarkerSvg(TR_SHAPES[ms.indexOf(m) % TR_SHAPES.length],
                           on ? 'var(--text)' : 'var(--text-dim)')}
             <span class="nm"><div class="a">${escapeHtml(m)}</div>
@@ -13425,9 +14449,9 @@ function trRender() {
               // rather than wrapped — a wrapper would collapse the columns.
               return `<span class="tr-sw${off ? ' off' : ''}"
                         style="background:${TR_PAL[trCondIndex(c) % TR_PAL.length]}"
-                        onclick="trToggleCond('${escapeAttr(c)}')"></span>`
-                + `<span class="cnd${off ? ' off' : ''}" title="${escapeAttr(c)}"
-                     onclick="trToggleCond('${escapeAttr(c)}')">${escapeHtml(c)}</span>`
+                        data-help="tr.cond" onclick="trToggleCond('${escapeAttr(c)}')"></span>`
+                + `<span class="cnd${off ? ' off' : ''}" data-note="${escapeAttr(c)}"
+                     data-help="tr.cond" onclick="trToggleCond('${escapeAttr(c)}')">${escapeHtml(c)}</span>`
                 + cells;
             }).join('')
           + '</div>'
@@ -13461,11 +14485,11 @@ function trRender() {
           <span class="cmp-pstand">${escapeHtml(r.stand || '—')}</span>
           <span class="cmp-chiprow">${units.map(u =>
             `<span class="cmp-chip${have.has(u.id) ? ' on' : ''}"
-                   title="${escapeAttr(runDateLabel(r) + ' · ' + u.cond)}"
-                   onclick="trToggleAdd('${escapeAttr(k)}','${escapeAttr(u.id)}')">
+                   data-note="${escapeAttr(runDateLabel(r) + ' · ' + u.cond)}"
+                   data-help="tr.pick" onclick="trToggleAdd('${escapeAttr(k)}','${escapeAttr(u.id)}')">
               <span class="cs">${escapeHtml(u.step || '—')}</span>
               <span class="cc">${escapeHtml(u.cond)}</span></span>`).join('')}</span>
-          <button class="btn btn-sm" onclick="trToggleAll('${escapeAttr(k)}')">${
+          <button class="btn btn-sm" data-help="tr.pick.all" onclick="trToggleAll('${escapeAttr(k)}')">${
             all ? 'none' : 'all'}</button>${pickGrip()}</div>`;
       }).join('')
     : '<div class="cmp-empty" style="padding:22px 16px">No samples match these filters.</div>';
@@ -14613,6 +15637,9 @@ function admPane(i, btn) {
   apply.className = 'btn ' + (i === 3 || i === 6 ? 'btn-danger' : 'btn-go');
   apply.textContent = ['Review merges…', 'Rename', 'Set stand', 'Unlist', 'Rebuild',
                        'Dismiss death', 'Remove claims'][i];
+  apply.dataset.help = ['adm.apply.dup', 'adm.apply.rename', 'adm.apply.stand', 'adm.apply.del', 'adm.apply.rebuild',
+                        'adm.apply.deaths', 'adm.apply.claims'][i];
+  delete apply.dataset.off;
   apply.disabled = true;
   // Duplicates' review has Back where the other panes have Close.
   document.getElementById('admBack').hidden = true;
@@ -14697,9 +15724,9 @@ function admPickRender(hostId, rows, onChange, opts) {
             ${opts2.map(v => `<option value="${escapeAttr(v)}"
               ${from === v ? 'selected' : ''}>${v || 'Any stand'}</option>`).join('')}
           </select></span>` : ''}
-        <button class="btn btn-sm" onclick="admPickAll('${escapeAttr(hostId)}', true)"
+        <button class="btn btn-sm" data-help="adm.pick.all" onclick="admPickAll('${escapeAttr(hostId)}', true)"
                 ${allShown ? 'disabled' : ''}>Select all${(q || from) ? ' shown' : ''}</button>
-        <button class="btn btn-sm" onclick="admPickAll('${escapeAttr(hostId)}', false)"
+        <button class="btn btn-sm" data-help="adm.pick.none" onclick="admPickAll('${escapeAttr(hostId)}', false)"
                 ${sel.size ? '' : 'disabled'}>Deselect all</button>
         <span class="adm-spacer"></span>
         <span class="adm-note"><b>${sel.size}</b> of ${rows.length} selected${
@@ -14831,7 +15858,7 @@ function admPaneDuplicates() {
   document.getElementById('admBody').innerHTML = `
     <p class="adm-lede" id="admDupLede"></p>
     <div class="adm-row" id="admDupScanRow">
-      <button class="btn" id="admScanBtn" onclick="admScan()">Scan for duplicates</button>
+      <button class="btn" id="admScanBtn" data-help="adm.dup.scan" onclick="admScan()">Scan for duplicates</button>
       <span class="adm-note" id="admScanNote">Reads every sample's record; takes a
         few seconds.</span>
     </div>
@@ -15011,7 +16038,7 @@ function admDupRender() {
     const nG = admDupGroups().length, nN = admDupNear().length;
     const nM = (st.scan.marks || []).length;
     const tab = (k, label, n) => `<button class="${st.sub === k ? 'on' : ''}"
-        onclick="admDupSub('${k}')">${label} <span class="n">${n}</span></button>`;
+        data-help="adm.dup.sub" onclick="admDupSub('${k}')">${label} <span class="n">${n}</span></button>`;
     host.innerHTML = `
       <div class="adm-seg">${tab('dups', 'Duplicates', nG)}${tab('near', 'Near misses', nN)}${
         tab('marks', 'Not duplicates', nM)}</div>
@@ -15039,6 +16066,7 @@ function admDupFoot() {
   if (st.review) {
     const n = st.review.groups.length;
     apply.textContent = `Merge ${admPlural(n, 'group')}`;
+    apply.dataset.help = 'adm.apply.merge';
     apply.disabled = false;
     foot.textContent = `${st.review.prep.entries_before} entries become ${st.review.prep.entries_after}`;
     back.hidden = false;
@@ -15049,6 +16077,7 @@ function admDupFoot() {
   close.hidden = false;
   const n = admDupSpecs().length;
   apply.textContent = n ? `Review ${admPlural(n, 'merge')}…` : 'Review merges…';
+  apply.dataset.help = 'adm.apply.dup';
   apply.disabled = !n;
   foot.textContent = st.flash || (n
     ? `${admPlural(n, 'group')} ticked · nothing is written until you review ${n === 1 ? 'it' : 'them'}`
@@ -15236,7 +16265,7 @@ function admDupCard(g) {
     return `
       <div class="adm-grp-row${on ? '' : ' out'}">
         <input type="checkbox" ${on ? 'checked' : ''} aria-label="Include ${escapeAttr(m.sample_name)}"
-               onchange="admDupInclude('${gid}', ${i})">
+               data-step="adm.dup.tick" onchange="admDupInclude('${gid}', ${i})">
         <div style="min-width:0">
           <div class="nm">${escapeHtml(m.sample_name)}${tag ? ` <span class="adm-tag">${tag}</span>` : ''}${hint}</div>
           <div class="meta">${admDupMeta(m, admDupInputsOf(g, m.key))}</div>
@@ -15272,8 +16301,8 @@ function admDupCard(g) {
     </div>` : '';
   const pills = g.kinds.map(k => `<span class="adm-pill ${ADM_KIND_PILL[k] || ''}">${escapeHtml(k)}</span>`).join('');
   const side = g.added
-    ? `<button class="btn btn-sm" onclick="admDupReturn('${gid}')">Return to near misses</button>`
-    : `<button class="btn btn-sm" onclick="admDupMarkOpen('${gid}')">Not duplicates…</button>`;
+    ? `<button class="btn btn-sm" data-help="adm.dup.return" onclick="admDupReturn('${gid}')">Return to near misses</button>`
+    : `<button class="btn btn-sm" data-help="adm.dup.mark" onclick="admDupMarkOpen('${gid}')">Not duplicates…</button>`;
   const mark = s.marking ? admMarkFormHtml(
       `${g.members.map(m => m.sample_name).join(', ')} stay separate, and scans stop pairing them.`,
       s.note, `admDupMarkNote('${gid}', this.value)`, `admDupMarkCancel('${gid}')`,
@@ -15325,8 +16354,8 @@ function admMarkFormHtml(text, note, oninput, oncancel, onsend, foot) {
       </div>
       <div class="adm-actions">
         <span class="adm-note" style="flex:1;min-width:200px">${escapeHtml(foot || '')}</span>
-        <button class="btn" onclick="${oncancel}">Cancel</button>
-        <button class="btn btn-accent" onclick="${onsend}">Mark not duplicates</button>
+        <button class="btn" data-help="adm.mark.cancel" onclick="${oncancel}">Cancel</button>
+        <button class="btn btn-accent" data-help="adm.mark.send" onclick="${onsend}">Mark not duplicates</button>
       </div>
     </div>`;
 }
@@ -15385,7 +16414,7 @@ function admMarksHtml() {
             <div class="sub">marked ${escapeHtml(admDay(m.marked))}${m.note
               ? ` · <span class="note">${escapeHtml(m.note)}</span>` : ''}</div>
           </div>
-          <button class="btn btn-sm" onclick="admMarkUndo(${i})">Undo</button>
+          <button class="btn btn-sm" data-help="adm.mark.undo" onclick="admMarkUndo(${i})">Undo</button>
         </div>`).join('')}
     </section>
     <p class="adm-note">Undo puts the pair back into the next scan. A mark is dropped when either
@@ -15428,7 +16457,7 @@ function admNearHtml() {
   const bad = st.scan.unreadable || [];
   if (!near.length && !bad.length) return '<div class="adm-empty">No near misses.</div>';
   const item = (x, i) => `
-    <button class="adm-nm-item${st.nearSel === admPairKey(x.pair) ? ' on' : ''}" onclick="admNearSelect(${i})">
+    <button class="adm-nm-item${st.nearSel === admPairKey(x.pair) ? ' on' : ''}" data-help="adm.near.pair" onclick="admNearSelect(${i})">
       <span class="nm">${escapeHtml(x.names[0])}</span>
       <span class="nm">${escapeHtml(x.names[1])}</span>
       ${admNearHeadline(x)}
@@ -15441,7 +16470,7 @@ function admNearHtml() {
     return `<div class="adm-nm-sect">${escapeHtml(title)} · ${xs.length}</div>`
       + (open ? xs.map(([x, i]) => item(x, i)).join('')
          : `<div class="adm-nm-more"><span class="adm-note">${escapeHtml(caption)}</span>
-              <button class="btn btn-sm" onclick="admNearShowData()">Show ${xs.length}</button></div>`);
+              <button class="btn btn-sm" data-help="adm.near.data" onclick="admNearShowData()">Show ${xs.length}</button></div>`);
   }).join('');
   const unread = bad.length ? `<div class="adm-nm-sect">Could not be read · ${bad.length}</div>`
     + bad.map(r => `<div class="adm-nm-bad" title="${escapeAttr(r.error)}">${escapeHtml(r.names[0])}<br>`
@@ -15563,7 +16592,7 @@ function admNearDetailHtml() {
       <span>${f.contained && f.a === f.b ? `${f.shared} of ${f.a} file names in both`
         : `${f.shared} of ${Math.max(f.a, f.b)} file names in both`}${content}</span>
       <span class="adm-spacer"></span>
-      <button class="btn btn-sm" onclick="admNearToggle('showFiles')">${st.showFiles ? 'Hide the files' : 'Show the files'}</button>
+      <button class="btn btn-sm" data-help="adm.near.files" onclick="admNearToggle('showFiles')">${st.showFiles ? 'Hide the files' : 'Show the files'}</button>
     </div>
     ${st.showFiles ? `<div class="adm-nm-files">${[['In both', f.both], ['Only in A', f.a_only], ['Only in B', f.b_only]]
       .filter(([, l]) => l.length).map(([t, l]) => `<div><span class="adm-secthead">${t} · ${l.length}</span>`
@@ -15584,7 +16613,7 @@ function admNearDetailHtml() {
         <td class="r">${escapeHtml(admNum(d.b))}</td>
         <td class="r chg">${d.ratio ? admRatio(d.ratio) : '—'}</td></tr>`).join('')}
       ${!st.showDiffs && rest.length ? `<tr><td colspan="5" class="adm-nm-rest">${rest.length} more in `
-        + `${escapeHtml(admAnd(restSteps))}${restRatio} · <a href="#" onclick="admNearToggle('showDiffs');return false">show them</a></td></tr>` : ''}
+        + `${escapeHtml(admAnd(restSteps))}${restRatio} · <a href="#" data-help="adm.near.diffs" onclick="admNearToggle('showDiffs');return false">show them</a></td></tr>` : ''}
       ${(cmp.differences_total || 0) > diffs.length ? `<tr><td colspan="5" class="adm-nm-rest">and `
         + `${cmp.differences_total - diffs.length} more not listed</td></tr>` : ''}
     </tbody></table>` : '';
@@ -15623,10 +16652,10 @@ function admNearDetailHtml() {
     <div class="adm-verdict">${admNearVerdict(x, c)}</div>
     ${inputs}${files}${results}
     <div class="adm-actions">
-      <button class="btn btn-accent" onclick="admNearPanel('merge')">Treat as duplicates…</button>
-      <button class="btn" onclick="admNearPanel('mark')">Not the same sample…</button>
+      <button class="btn btn-accent" data-help="adm.near.merge" onclick="admNearPanel('merge')">Treat as duplicates…</button>
+      <button class="btn" data-help="adm.near.mark" onclick="admNearPanel('mark')">Not the same sample…</button>
       <span class="adm-spacer"></span>
-      <a href="#" onclick="admNearRecall();return false" class="adm-link">Open both in Recall</a>
+      <a href="#" data-help="adm.near.recall" onclick="admNearRecall();return false" class="adm-link">Open both in Recall</a>
     </div>
     ${panel}`;
 }
@@ -15692,8 +16721,8 @@ function admNearMergeHtml(c) {
         <span class="adm-note${problem && p.name ? ' warn' : ''}" style="flex:1;min-width:220px">${escapeHtml(
           problem && p.name ? problem
           : `Adds the pair to Duplicates as group ${n}. Nothing is written until you review and merge.`)}</span>
-        <button class="btn" onclick="admNearPanel(null)">Cancel</button>
-        <button class="btn btn-accent" onclick="admNearAdd()" ${problem ? 'disabled' : ''}>Add to merges</button>
+        <button class="btn" data-help="adm.near.cancel" onclick="admNearPanel(null)">Cancel</button>
+        <button class="btn btn-accent" data-help="adm.near.add" ${problem ? `data-off="${escapeAttr(problem)}"` : ''} onclick="admNearAdd()" ${problem ? 'disabled' : ''}>Add to merges</button>
       </div>
     </div>`;
 }
@@ -15939,7 +16968,7 @@ async function admRenamePreview() {
   const name = document.getElementById('admRnName').value;
   const out = document.getElementById('admRnOut');
   const apply = document.getElementById('admApply');
-  ADM_STATE.rename = null; apply.disabled = true;
+  ADM_STATE.rename = null; apply.disabled = true; delete apply.dataset.off;
   if (!name.trim()) { out.innerHTML = ''; return; }
   try {
     const d = await adminPost('rename', { key, new_name: name });
@@ -15964,6 +16993,7 @@ async function admRenamePreview() {
         so the run date can no longer be read from the name — Trends would fall
         back to the analysis date.</p>` : ''}`;
   } catch (e) {
+    document.getElementById('admApply').dataset.off = e.message;
     out.innerHTML = `<p class="adm-note bad">${escapeHtml(e.message)}</p>`;
   }
 }
@@ -15984,8 +17014,7 @@ function admPaneStand() {
     <div id="admStList"></div>
     <div id="admStOut"></div>
     <div class="adm-row" style="margin-top:14px">
-      <button class="btn btn-sm" onclick="admCheckStandDrift()"
-              title="Compares each index entry against its detail record">
+      <button class="btn btn-sm" data-help="adm.stand.check" onclick="admCheckStandDrift()">
         Check for lost stand numbers</button>
       <span class="adm-note" id="admStDriftNote">Reads one detail record per
         sample, so it is not run automatically.</span>
@@ -16034,7 +17063,7 @@ async function admCheckStandDrift() {
         index held. The detail records kept it, so these can be put back
         exactly.</p>
       <div class="adm-row">
-        <button class="btn btn-go" onclick="admRepairStands()">Restore ${n} stand number${n === 1 ? '' : 's'}</button>
+        <button class="btn btn-go" data-help="adm.stand.restore" onclick="admRepairStands()">Restore ${n} stand number${n === 1 ? '' : 's'}</button>
       </div>`;
   } catch (e) {
     host.innerHTML = '';
@@ -16059,7 +17088,7 @@ async function admStandPreview() {
   const to = document.getElementById('admStTo').value;
   const out = document.getElementById('admStOut');
   const apply = document.getElementById('admApply');
-  ADM_STATE.stand = null; apply.disabled = true;
+  ADM_STATE.stand = null; apply.disabled = true; delete apply.dataset.off;
   if (!keys.length) {
     // Reports what it counted rather than asserting nothing is ticked: a
     // message that flatly contradicts the checkboxes on screen is the hardest
@@ -16079,6 +17108,8 @@ async function admStandPreview() {
     const d = await adminPost('stand', { keys, stand: to });
     ADM_STATE.stand = { keys, to, crossing: d.crossing_total };
     apply.disabled = d.total === 0;
+    apply.dataset.off = d.total === 0 ? 'Those samples already record that stand.'
+      : 'Tick “I mean to change the family on these” first: some of these would change family.';
     out.innerHTML = d.total === 0
       ? '<div class="adm-empty">Those samples already record that stand.</div>'
       : `<div class="adm-prev">
@@ -16101,6 +17132,7 @@ async function admStandPreview() {
           : ''}`;
     if (d.crossing_total) apply.disabled = true;
   } catch (e) {
+    document.getElementById('admApply').dataset.off = e.message;
     out.innerHTML = `<p class="adm-note bad">${escapeHtml(e.message)}</p>`;
   }
 }
@@ -16190,7 +17222,7 @@ function admRenderBackup(d, filename) {
       would undo every analysis pushed since, so it is never applied as a
       whole.</p>
     <div class="adm-row">
-      <button class="btn btn-go" id="admRestoreBtn" onclick="adminRestore()"
+      <button class="btn btn-go" id="admRestoreBtn" data-help="adm.del.restore" onclick="adminRestore()"
               disabled>Restore</button></div>`;
   admRestoreCount();
 }
@@ -16228,7 +17260,7 @@ async function admDeletePreview() {
   const keys = admDelKeys();
   const out = document.getElementById('admDelOut');
   const apply = document.getElementById('admApply');
-  ADM_STATE.del = null; apply.disabled = true;
+  ADM_STATE.del = null; apply.disabled = true; delete apply.dataset.off;
   if (!keys.length) {
     out.innerHTML = '<div class="adm-empty">Tick the samples to remove.</div>';
     admPurgeToggle(false); return;
@@ -16248,6 +17280,7 @@ async function admDeletePreview() {
       </tbody></table></div></div>`;
     admPurgeToggle(document.getElementById('admPurge').checked);
   } catch (e) {
+    document.getElementById('admApply').dataset.off = e.message;
     out.innerHTML = `<p class="adm-note bad">${escapeHtml(e.message)}</p>`;
   }
 }
@@ -16261,6 +17294,7 @@ function admPurgeToggle(on) {
     + `good. Download the backup first — it is the only remaining copy, and the `
     + `only way back is Restore above.`;
   apply.textContent = on ? 'Purge — permanent' : 'Unlist';
+  apply.dataset.help = on ? 'adm.apply.purge' : 'adm.apply.del';
   apply.className = 'btn ' + (on ? 'btn-danger' : 'btn-go');
   apply.disabled = !n;
 }
@@ -16282,7 +17316,7 @@ function admPaneRebuild() {
       rows collapse to the latest, and the guessed stand is dropped. Nothing is
       re-analysed and fuel-cell runs are left as they are.</p>
     <div class="adm-row">
-      <button class="btn btn-sm" onclick="admRebuildScan()">Scan electrolyzer runs</button>
+      <button class="btn btn-sm" data-help="adm.elx.scan" onclick="admRebuildScan()">Scan electrolyzer runs</button>
       <span class="adm-note" id="admRbNote">Reads one record per electrolyzer
         sample, so it is not run automatically.</span>
     </div>
@@ -16555,7 +17589,7 @@ function admDdRenderTests() {
   const rows = st.tests.filter(hit).map(t => `
     <button type="button" class="adm-dd-test${t.key === st.key ? ' on' : ''}"
             aria-pressed="${t.key === st.key}" data-key="${escapeAttr(t.key)}"
-            onclick="admDdOpen(this.dataset.key)">
+            data-help="adm.dd.test" onclick="admDdOpen(this.dataset.key)">
       <span class="nm">${escapeHtml(t.sample_name || t.key)}</span>
       <span class="sub">${escapeHtml(admDdTestSub(t))}</span>
       ${t.review ? `<span class="rv">${t.review} dismissal${t.review === 1 ? '' : 's'}
@@ -16640,7 +17674,7 @@ async function admDdPlot(st, key, plot) {
     if (el) el.innerHTML = `<img src="${escapeAttr(url)}" alt="Hold OCV of
       ${escapeAttr(st.detail.sample_name || key)}, its deaths marked: the death solid red,
       later deaths dash-dot, a dismissed one grey and dotted"
-      title="Open it full size" onclick="openLightbox(this.src, 'Hold OCV')">`;
+      data-help="none" onclick="openLightbox(this.src, 'Hold OCV')">`;
   } catch (e) {
     const el = fig();
     if (el) el.innerHTML = `<span class="adm-note bad">The OCV plot could not be drawn:
@@ -16661,9 +17695,9 @@ function admDdRenderRows() {
     const btn = ev.status === 'dismissed'
       ? `<button type="button" class="adm-dd-btn${busy ? ' on' : ''}" aria-pressed="${busy}"
            data-id="${escapeAttr(ev.dismissal || '')}"
-           onclick="admDdChoose('restore', this.dataset.id)">${busy ? 'Restoring…' : 'Restore…'}</button>`
+           data-help="adm.dd.restore" onclick="admDdChoose('restore', this.dataset.id)">${busy ? 'Restoring…' : 'Restore…'}</button>`
       : `<button type="button" class="adm-dd-btn${busy ? ' on' : ''}" aria-pressed="${busy}"
-           onclick="admDdChoose('dismiss', null, ${Number(ev.i)})">${busy
+           data-help="adm.dd.dismiss" onclick="admDdChoose('dismiss', null, ${Number(ev.i)})">${busy
              ? 'Dismissing…' : 'Dismiss…'}</button>`;
     const cls = ev.status === 'death' ? 'dd-death' : ev.status === 'dismissed' ? 'dd-dis' : '';
     return `<tr class="${cls}">
@@ -16690,7 +17724,7 @@ function admDdWaiting(x, v) {
   const on = k => !!a && a.id === x.id && a.kind === k;
   const b = (k, text, cls) => `<button type="button" class="adm-dd-btn${cls ? ' ' + cls : ''}${
       on(k) ? ' on' : ''}" aria-pressed="${on(k)}" data-id="${escapeAttr(x.id || '')}"
-      onclick="admDdChoose('${k}', this.dataset.id)">${escapeHtml(text)}</button>`;
+      data-help="${{ keep: 'adm.dd.keep', remove: 'adm.dd.remove' }[k]}" onclick="admDdChoose('${k}', this.dataset.id)">${escapeHtml(text)}</button>`;
   const free = (v.events || []).filter(e => e.status !== 'dismissed');
   const pick = on('move') ? a.event : x.nearest ? x.nearest.i : (free[0] || {}).i;
   const move = !free.length ? '' : `<span class="adm-dd-move">
@@ -16700,7 +17734,7 @@ function admDdWaiting(x, v) {
         }</option>`).join('')}</select>
       <button type="button" class="adm-dd-btn warn${on('move') ? ' on' : ''}" aria-pressed="${on('move')}"
               data-id="${escapeAttr(x.id || '')}"
-              onclick="admDdChoose('move', this.dataset.id, Number(this.previousElementSibling.value))"
+              data-help="adm.dd.move" onclick="admDdChoose('move', this.dataset.id, Number(this.previousElementSibling.value))"
               >Dismiss this death instead</button></span>`;
   const t = ddUnmatched(x, v);
   return `<div class="adm-dd-wait${x.status === 'kept' ? ' kept' : ''}">
@@ -17341,13 +18375,13 @@ function renderChips() {
     container.innerHTML = `
       <div class="folder-summary">
         <strong>${esc(folderName)}/</strong> — ${files.length} files (${extSummary})
-        <button class="remove" onclick="files=[];samples=[];document.getElementById('sample-container').style.display='none';document.getElementById('identify-btn').style.display='none';clearFolderOrder();renderChips();" style="background:none;border:none;color:var(--text-dim);cursor:pointer;font-size:14px;vertical-align:middle;">&times;</button>
+        <button class="remove" data-help="an.clear" aria-label="Remove the files" onclick="files=[];samples=[];document.getElementById('sample-container').style.display='none';document.getElementById('identify-btn').style.display='none';clearFolderOrder();renderChips();" style="background:none;border:none;color:var(--text-dim);cursor:pointer;font-size:14px;vertical-align:middle;">&times;</button>
       </div>`;
   } else {
     container.innerHTML = files.map((f, i) =>
       `<span class="chip">
         ${esc(f.file.name)} <span class="bytes">${fmt(f.file.size)}</span>
-        <button onclick="removeFile(${i})">&times;</button>
+        <button data-help="an.file.remove" aria-label="Remove this file" onclick="removeFile(${i})">&times;</button>
       </span>`
     ).join('');
   }
@@ -17372,6 +18406,12 @@ function checkReady() {
     document.getElementById('go').disabled = !(hasScript && files.length > 0);
   }
   if (submitting) document.getElementById('go').disabled = true;
+  // Why it's off, for its help card.
+  document.getElementById('go').dataset.off = submitting ? 'Still sending the files for the last run.'
+    : !hasScript ? 'Choose a script first.'
+    : uploadMode === 'folder' && isSeq && orderedFolders.length > 0 ? 'Every folder is skipped: include at least one.'
+    : uploadMode === 'multi' && samples.length === 0 && files.length > 0 ? 'Press Identify Samples first.'
+    : 'Add the sample’s files first: drop them on the box, or browse.';
   // The file list has just changed, so the stand may now contradict it.
   checkStandMismatch();
 }
@@ -17391,6 +18431,7 @@ function updateIdentifyBtn() {
       (uploadMode === 'multi' && files.length > 0)) {
     btn.style.display = 'block';
     btn.textContent = isSeq && uploadMode === 'folder' ? 'Identify Folders' : 'Identify Samples';
+    btn.dataset.help = isSeq && uploadMode === 'folder' ? 'an.identify.folders' : 'an.identify';
   } else {
     btn.style.display = 'none';
   }
@@ -17646,9 +18687,7 @@ function renderFolderOrder() {
       <span class="folder-order-count">${f.files.length} files</span>
       <span class="folder-order-meta">${fmt(folderBytes(f))}${date ? ' · ' + date : ''}</span>
       <button type="button" class="folder-order-skip" aria-pressed="${f.skip}"
-              title="${f.skip ? 'Put this folder back into the analysis'
-                              : 'Leave this folder out of the analysis: its files are not uploaded'}"
-              onclick="toggleFolderSkip(${i})">${f.skip ? 'Include' : 'Skip'}</button>
+              data-help="an.folder.skip" onclick="toggleFolderSkip(${i})">${f.skip ? 'Include' : 'Skip'}</button>
     </li>`;
   }).join('');
   const sel = document.getElementById('folder-sort');
@@ -18074,7 +19113,7 @@ function renderParams() {
       }
       html += '</select>';
     } else if (p.type === 'text') {
-      html += `<input type="text" id="param-${p.key}" data-param="${p.key}" value="${p.default || ''}">`;
+      html += `<input type="text" id="param-${p.key}" data-param="${p.key}"${p.key === 'sample_name' ? ' data-step="an.name"' : ''} value="${p.default || ''}">`;
     } else {
       const attrs = [
         `type="number"`,
@@ -18354,17 +19393,16 @@ function renderFileLink(jobId, f) {
     const cmpBtn = showCompare
       ? `<button class="fg-cmp ${isSelected ? 'on' : ''}"
                  data-jobid="${esc(jobId)}" data-filename="${esc(f)}"
-                 onclick="onCompareToggle(this)"
-                 title="Select for comparison">${isSelected ? '☑' : '☐'} Compare</button>`
+                 data-help="an.plot.cmp" onclick="onCompareToggle(this)">${isSelected ? '☑' : '☐'} Compare</button>`
       : '';
     return `<span class="file-group">
-      <button class="fg-view" onclick="openLightbox('${url}','${esc(name)}')">&#128200; ${esc(name)}</button>
-      <a class="fg-dl" href="${url}" download title="Download" onclick="PortalUsage.action('download')">&#8615;</a>
+      <button class="fg-view" data-help="an.plot.open" onclick="openLightbox('${url}','${esc(name)}')">&#128200; ${esc(name)}</button>
+      <a class="fg-dl" href="${url}" download data-help="an.plot.dl" aria-label="Download" onclick="PortalUsage.action('download')">&#8615;</a>
       ${cmpBtn}
     </span>`;
   } else {
     const ico = /\.xlsx?$/i.test(f) ? '&#128202;' : '&#128196;';
-    return `<a class="dl-link" href="${url}" download onclick="PortalUsage.action('download')">${ico} ${esc(name)}</a>`;
+    return `<a class="dl-link" href="${url}" download data-help="an.file.dl" onclick="PortalUsage.action('download')">${ico} ${esc(name)}</a>`;
   }
 }
 
@@ -18400,21 +19438,20 @@ function renderJob(id, d) {
         !f.includes('_plot_data') && !f.includes('eis_fits/')
       );
       const batchBtn = (comparablePngs.length > 0 && d.status === 'complete')
-        ? `<button class="batch-cmp-btn"
-                   onclick="event.stopPropagation(); batchSelectGroup('${esc(id)}', ${JSON.stringify(comparablePngs).replace(/"/g, '&quot;')})"
-                   title="Select all plots in this group for comparison">📊 Compare All</button>`
+        ? `<button class="batch-cmp-btn" data-help="an.group.cmpall"
+                   onclick="event.stopPropagation(); batchSelectGroup('${esc(id)}', ${JSON.stringify(comparablePngs).replace(/"/g, '&quot;')})">📊 Compare All</button>`
         : '';
       const groupKey = `${id}::${label}`;
       const isCollapsed = collapsedGroups.has(groupKey);
       const fileCount = filesInGroup.filter(f => !f.includes('_plot_data')).length;
       const countSpan = `<span class="group-count">(${fileCount})</span>`;
-      const header = `<div class="group-header collapsible" onclick="toggleGroup('${esc(id)}', ${JSON.stringify(label).replace(/"/g, '&quot;')})">
+      const header = `<div class="group-header collapsible" data-help="none" onclick="toggleGroup('${esc(id)}', ${JSON.stringify(label).replace(/"/g, '&quot;')})">
         <span class="caret">${isCollapsed ? '▸' : '▾'}</span>
         <span class="group-label">${esc(label)}</span>
         ${countSpan}
         ${batchBtn}
         <a class="dl-all" href="/api/download-zip/${id}?group=${encodeURIComponent(label)}" download
-           onclick="event.stopPropagation(); PortalUsage.action('download')" title="Download all as ZIP">&#8615; Download All</a>
+           data-help="an.group.dl" onclick="event.stopPropagation(); PortalUsage.action('download')">&#8615; Download All</a>
       </div>`;
       const links = `<div class="dl-row${isCollapsed ? ' collapsed' : ''}">` +
                     filesInGroup.map(f => renderFileLink(id, f)).join('') + '</div>';
@@ -18435,7 +19472,7 @@ function renderJob(id, d) {
   let dlAllHtml = '';
   if (d.output_files && d.output_files.length > 0 && d.status === 'complete') {
     dlAllHtml = `<div class="dl-all-job">
-      <a class="dl-all-btn" href="/api/download-zip/${id}" download onclick="PortalUsage.action('download')">&#8615; Download All Results</a>
+      <a class="dl-all-btn" href="/api/download-zip/${id}" download data-help="an.job.dlall" onclick="PortalUsage.action('download')">&#8615; Download All Results</a>
     </div>`;
   }
 
@@ -18450,9 +19487,8 @@ function renderJob(id, d) {
       !f.includes('_plot_data') && !f.includes('eis_fits/')
     );
     if (comparablePngs.length > 0) {
-      sampleBatchBtn = `<button class="sample-cmp-btn"
-                                onclick="event.stopPropagation(); batchSelectGroup('${esc(id)}', ${JSON.stringify(comparablePngs).replace(/"/g, '&quot;')})"
-                                title="Select all plots from this sample for comparison">📊 Compare All Plots</button>`;
+      sampleBatchBtn = `<button class="sample-cmp-btn" data-help="an.job.cmpall"
+                                onclick="event.stopPropagation(); batchSelectGroup('${esc(id)}', ${JSON.stringify(comparablePngs).replace(/"/g, '&quot;')})">📊 Compare All Plots</button>`;
     }
   }
 
@@ -18464,7 +19500,7 @@ function renderJob(id, d) {
     ? `<span class="caret job-caret">${isCollapsed ? '▸' : '▾'}</span>`
     : '';
   const headerOnclick = canCollapse
-    ? `onclick="toggleJob('${esc(id)}')"`
+    ? `data-help="none" onclick="toggleJob('${esc(id)}')"`
     : '';
   const headerClass = canCollapse ? 'job-row collapsible' : 'job-row';
 
@@ -18619,7 +19655,7 @@ function openCompareModal() {
     row.innerHTML = `
       <span class="job-name">${esc(s.filename)}<br><span style="color:#bbb">${esc(s.job_id)}</span></span>
       <input type="text" value="" placeholder="${esc(placeholder)}">
-      <button class="remove-btn" onclick="removeCompareSample('${esc(key)}')">Remove</button>
+      <button class="remove-btn" data-help="an.cmp.remove" onclick="removeCompareSample('${esc(key)}')">Remove</button>
     `;
     wrap.appendChild(row);
   });
@@ -19380,8 +20416,8 @@ function lkAttach(input, row) {
   const btn = document.createElement('button');
   btn.type = 'button';
   btn.className = 'ns-btn';
-  btn.title = btn.ariaLabel = 'Past samples';
   btn.setAttribute('aria-label', 'Past samples');
+  btn.dataset.help = 'an.past';
   btn.innerHTML = LK_ICON_HISTORY;
   wrap.appendChild(btn);
   const list = document.createElement('div');
@@ -19455,7 +20491,7 @@ function lkRender() {
   const rows = items => items.map(r => {
     const n = i++;
     return `<button type="button" class="ns-row${n === ns.hi ? ' hi' : ''}" data-i="${n}"
-      onmousedown="event.preventDefault()" onmouseenter="lkHi(${n})" onclick="lkPick(${n})">
+      onmousedown="event.preventDefault()" onmouseenter="lkHi(${n})" data-help="an.past.pick" onclick="lkPick(${n})">
       <span class="ns-name">${mark(r.sample_name)}</span>
       <span class="ns-meta">${escapeHtml(lkRowMeta(r, LK_ME, _viewPeople, null, scriptDisplayName))}</span></button>`;
   }).join('');
@@ -19705,7 +20741,7 @@ function renderFillBox() {
   if (!LK_FILL) {
     box.className = 'lk-box lk-notice';
     box.innerHTML = `<div class="lk-head">${LK_ICON_FILL}<span class="lk-title">${escapeHtml(LK_NOTICE)}</span>`
-      + `<span class="lk-btns"><button type="button" class="lk-btn" onclick="lkBoxAct('dismiss')">OK</button></span></div>`;
+      + `<span class="lk-btns"><button type="button" class="lk-btn" data-help="an.fill.ok" onclick="lkBoxAct('dismiss')">OK</button></span></div>`;
     return;
   }
   box.className = 'lk-box';
@@ -19732,7 +20768,7 @@ function renderFillBox() {
     imageText: img ? ((img.options[img.selectedIndex] || {}).text || img.value) : '' });
   box.innerHTML = `<div class="lk-head">${LK_ICON_FILL}<span class="lk-title">${escapeHtml(t.title)}</span>`
     + `<span class="lk-meta">${escapeHtml(t.meta)}</span><span class="lk-btns">`
-    + t.buttons.map(([act, text]) => `<button type="button" class="lk-btn" onclick="lkBoxAct('${act}')">`
+    + t.buttons.map(([act, text]) => `<button type="button" class="lk-btn" data-help="${act === 'undo' ? 'an.fill.undo' : 'an.fill.name'}" onclick="lkBoxAct('${act}')">`
       + `${act === 'undo' ? LK_ICON_UNDO : ''}${escapeHtml(text)}</button>`).join('')
     + '</span></div>'
     + t.lines.map(([k, v]) => `<div class="lk-line"><span class="lk-k">${escapeHtml(k)}</span><span>${escapeHtml(v)}</span></div>`).join('');
@@ -19934,7 +20970,7 @@ function lkRowNotes() {
     n.className = 'lk-rownote';
     wrap.after(n);
   }
-  const btn = (i, act, label) => `<button type="button" class="lk-btn" onclick="lkRowAct(${i}, '${act}')">`
+  const btn = (i, act, label) => `<button type="button" class="lk-btn" data-help="${act === 'undo' ? 'an.rowfill.undo' : act === 'dismiss' ? 'an.rowfill.ok' : 'an.rowfill.name'}" onclick="lkRowAct(${i}, '${act}')">`
     + `${act === 'undo' ? LK_ICON_UNDO : ''}${escapeHtml(label)}</button>`;
   n.innerHTML = (LK_ROWNOTE ? `<div class="lk-rowline"><span>${escapeHtml(LK_ROWNOTE)}</span>${btn(-1, 'dismiss', 'OK')}</div>` : '')
     + rows.map(i => {
@@ -20043,9 +21079,9 @@ function vfOwnSync() {
   bar.innerHTML = `${LK_ICON_USER_PLUS}<span>${VF_CLAIMED ? escapeHtml(VF_CLAIMED)
     : 'Tick the samples you analysed before the portal recorded who ran what. Only samples nobody is recorded on '
       + 'or has claimed are listed.'}</span><span class="sp"></span>`
-    + `<button type="button" class="lk-btn go" id="vfClaimGo" ${n ? '' : 'disabled'} onclick="vfClaimTicked()">`
+    + `<button type="button" class="lk-btn go" id="vfClaimGo" ${n ? '' : 'disabled'} data-help="rc.claim.go" onclick="vfClaimTicked()">`
     + `Claim ${n || ''}${n ? ' ' : ''}as mine</button>`
-    + '<button type="button" class="lk-btn" onclick="vfSetClaim(false)">Done</button>';
+    + '<button type="button" class="lk-btn" data-help="rc.claim.done" onclick="vfSetClaim(false)">Done</button>';
 }
 
 function vfSetMine(on) {
@@ -20160,11 +21196,11 @@ function rdOwnBits(detail, key) {
                 scriptDisplayName(last.script || entry.script || '')].filter(Boolean).join(' · ');
   const btn = scripts.length ? `<span class="rd-new" id="rdNew-${escapeAttr(key)}">
       <button type="button" class="rd-tool-btn rd-new-btn" aria-haspopup="menu"
-              onclick="event.stopPropagation(); rdToggleNew('${escapeAttr(key)}')">New analysis from this sample${LK_ICON_CARET}</button>
+              data-help="rc.rd.new" onclick="event.stopPropagation(); rdToggleNew('${escapeAttr(key)}')">New analysis from this sample${LK_ICON_CARET}</button>
       <span class="rd-menu" role="menu">
         <span class="rd-menu-h">Analyze with</span>
         ${scripts.map(s => `<button type="button" role="menuitem"
-            onclick="event.stopPropagation(); lkStartFrom('${escapeAttr(key)}', '${escapeAttr(s)}')">${escapeHtml(scriptDisplayName(s))}`
+            data-help="rc.rd.new.script" onclick="event.stopPropagation(); lkStartFrom('${escapeAttr(key)}', '${escapeAttr(s)}')">${escapeHtml(scriptDisplayName(s))}`
           + `${s === entry.script ? '<span class="rd-last">its last</span>' : ''}</button>`).join('')}
         <span class="rd-menu-f">Opens Analysis with this sample’s name and settings filled. You add the files there.</span>
       </span></span>` : '';
@@ -20173,7 +21209,7 @@ function rdOwnBits(detail, key) {
     `<div class="rd-claim${strip.kind === 'mine' ? ' mine' : ''}">${strip.kind === 'claim' ? LK_ICON_USER_PLUS : LK_ICON_USER_CHECK}`
     + `<span>${escapeHtml(strip.text)}</span>`
     + (strip.kind === 'claim' ? `<span class="sp"></span><button type="button" class="rd-tool-btn rd-new-btn"
-        onclick="event.stopPropagation(); rdClaimOne('${escapeAttr(key)}')">${LK_ICON_USER_PLUS}This was mine</button>` : '')
+        data-help="rc.rd.mine" onclick="event.stopPropagation(); rdClaimOne('${escapeAttr(key)}')">${LK_ICON_USER_PLUS}This was mine</button>` : '')
     + '</div>';
   return { btn, meta: meta ? `<span class="rd-meta">${escapeHtml(meta)}</span>` : '', strip: stripHtml };
 }
@@ -20345,7 +21381,7 @@ vfOwnSync();
   <div class="adm-modal sm">
     <div class="adm-head"><span class="adm-title">Admin access</span>
       <span class="adm-spacer"></span>
-      <button class="adm-x" onclick="adminClose()">×</button></div>
+      <button class="adm-x" data-help="ui.close" aria-label="Close" onclick="adminClose()">×</button></div>
     <div class="adm-body">
       <p class="adm-lede">These functions change stored records for everyone.
         Enter the access code to continue.</p>
@@ -20356,8 +21392,8 @@ vfOwnSync();
       <div class="adm-err" id="admGateErr"></div>
     </div>
     <div class="adm-foot"><span class="adm-spacer"></span>
-      <button class="btn" onclick="adminClose()">Cancel</button>
-      <button class="btn btn-go" id="admUnlockBtn" onclick="adminUnlock()">Unlock</button>
+      <button class="btn" data-help="ui.cancel" onclick="adminClose()">Cancel</button>
+      <button class="btn btn-go" id="admUnlockBtn" data-help="adm.unlock" onclick="adminUnlock()">Unlock</button>
     </div>
   </div>
 </div>
@@ -20367,25 +21403,25 @@ vfOwnSync();
     <div class="adm-head"><span class="adm-title">Admin functions</span>
       <span class="adm-pill" id="admCount"></span>
       <span class="adm-spacer"></span>
-      <button class="adm-x" onclick="adminClose()">×</button></div>
+      <button class="adm-x" data-help="adm.x" aria-label="Close" onclick="adminClose()">×</button></div>
     <div class="adm-tabs">
-      <button class="adm-tab on" data-pane="0" onclick="admPane(0,this)">Duplicates</button>
-      <button class="adm-tab" data-pane="1" onclick="admPane(1,this)">Rename</button>
-      <button class="adm-tab" data-pane="2" onclick="admPane(2,this)">Test stand</button>
-      <button class="adm-tab" data-pane="4" onclick="admPane(4,this)">Electrolyzer</button>
-      <button class="adm-tab danger" data-pane="3" onclick="admPane(3,this)">Add / Delete</button>
-      <button class="adm-tab" data-pane="5" onclick="admPane(5,this)">Deaths</button>
-      <button class="adm-tab" data-pane="6" onclick="admPane(6,this)">Claims</button>
+      <button class="adm-tab on" data-pane="0" data-help="adm.pane.dup" onclick="admPane(0,this)">Duplicates</button>
+      <button class="adm-tab" data-pane="1" data-help="adm.pane.rename" onclick="admPane(1,this)">Rename</button>
+      <button class="adm-tab" data-pane="2" data-help="adm.pane.stand" onclick="admPane(2,this)">Test stand</button>
+      <button class="adm-tab" data-pane="4" data-help="adm.pane.elx" onclick="admPane(4,this)">Electrolyzer</button>
+      <button class="adm-tab danger" data-pane="3" data-help="adm.pane.del" onclick="admPane(3,this)">Add / Delete</button>
+      <button class="adm-tab" data-pane="5" data-help="adm.pane.deaths" onclick="admPane(5,this)">Deaths</button>
+      <button class="adm-tab" data-pane="6" data-help="adm.pane.claims" onclick="admPane(6,this)">Claims</button>
     </div>
     <div class="adm-body" id="admBody"></div>
     <div class="adm-foot">
-      <button class="btn btn-sm" onclick="adminDownloadBackup()">⭳ Backup</button>
+      <button class="btn btn-sm" data-help="adm.backup" onclick="adminDownloadBackup()">⭳ Backup</button>
       <span class="adm-note" id="admFoot">Nothing is written until you apply,
         and a backup downloads automatically when you do.</span>
       <span class="adm-spacer"></span>
-      <button class="btn" id="admBack" onclick="admDupBack()" hidden>Back</button>
-      <button class="btn" id="admCloseBtn" onclick="adminClose()">Close</button>
-      <button class="btn btn-go" id="admApply" onclick="adminApply()" disabled>Apply</button>
+      <button class="btn" id="admBack" data-help="adm.back" onclick="admDupBack()" hidden>Back</button>
+      <button class="btn" id="admCloseBtn" data-help="adm.close" onclick="adminClose()">Close</button>
+      <button class="btn btn-go" id="admApply" data-help="adm.apply.dup" onclick="adminApply()" disabled>Apply</button>
     </div>
   </div>
 </div>
@@ -20394,7 +21430,7 @@ vfOwnSync();
   <div class="adm-modal" style="max-width:660px">
     <div class="adm-head"><span class="adm-title">Define statistics</span>
       <span class="adm-spacer"></span>
-      <button class="adm-x" onclick="cmpCloseStat()">×</button></div>
+      <button class="adm-x" data-help="ui.close" aria-label="Close" onclick="cmpCloseStat()">×</button></div>
     <div class="adm-body">
       <div class="cmp-field">
         <div class="cmp-flabel">Curves selected</div>
@@ -20404,12 +21440,12 @@ vfOwnSync();
       <div class="cmp-field" id="cmpAxisField">
         <div class="cmp-flabel">What to average</div>
         <div class="cmp-axis">
-          <div class="cmp-axopt on" id="cmpAxX" onclick="cmpSetAxis('x')">
+          <div class="cmp-axopt on" id="cmpAxX" data-help="cmp.stat.axis" onclick="cmpSetAxis('x')">
             <div class="h">Average x at each y <span class="cmp-rec">potentiostatic</span></div>
             <div class="d">Voltage is the setpoint and current is measured, so
               current is averaged at each voltage. The usual choice for a
               polarization curve.</div></div>
-          <div class="cmp-axopt" id="cmpAxY" onclick="cmpSetAxis('y')">
+          <div class="cmp-axopt" id="cmpAxY" data-help="cmp.stat.axis" onclick="cmpSetAxis('y')">
             <div class="h">Average y at each x <span class="cmp-rec">galvanostatic</span></div>
             <div class="d">Current is the setpoint and voltage is measured, so
               voltage is averaged at each current.</div></div>
@@ -20451,8 +21487,8 @@ vfOwnSync();
     </div>
     <div class="adm-foot"><span class="cmp-hint" id="cmpStatFoot"></span>
       <span class="adm-spacer"></span>
-      <button class="btn" onclick="cmpCloseStat()">Back</button>
-      <button class="btn btn-go" id="cmpStatAdd" onclick="cmpCreateStat()">Create curve</button>
+      <button class="btn" data-help="cmp.stat.back" onclick="cmpCloseStat()">Back</button>
+      <button class="btn btn-go" id="cmpStatAdd" data-help="cmp.stat.create" onclick="cmpCreateStat()">Create curve</button>
     </div>
   </div>
 </div>

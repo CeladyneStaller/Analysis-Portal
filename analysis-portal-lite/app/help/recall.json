@@ -1,0 +1,403 @@
+{
+ "tab": {
+  "id": "recall",
+  "name": "Recall",
+  "intro": "Every analysis the portal has stored, newest first. Search and filter to find a sample, and press its row to open it: each analysis with its plots and its key values per step. From there, download a workbook, select plots to compare, or start a new analysis from it.",
+  "groups": [
+   "Finding runs",
+   "An open run",
+   "Comparing and claiming",
+   "analysis:The compare window",
+   "analysis:A plot full size"
+  ],
+  "guides": [
+   "find",
+   "claim",
+   "hist"
+  ]
+ },
+ "words": {
+  "rc.mine": {
+   "label": "Only samples I analysed",
+   "does": "Shows only the samples you ran or claimed. Press it again for everyone’s.",
+   "group": "Finding runs",
+   "where": "At the top of Recall, once you’re signed in.",
+   "find": "my samples mine own"
+  },
+  "rc.claim": {
+   "label": "Claim past samples",
+   "does": "Lists the samples nobody is recorded on yet, with a tick each, to claim the ones you ran before the portal recorded who ran what.",
+   "group": "Finding runs",
+   "where": "At the top of Recall, once you’re signed in.",
+   "find": "claim mine who ran"
+  },
+  "rc.refresh": {
+   "label": "Refresh",
+   "does": "Reads the list of stored runs again, for runs others stored since you opened the tab.",
+   "group": "Finding runs",
+   "find": "reload update"
+  },
+  "rc.fam.fc": {
+   "label": "Fuel cell",
+   "does": "Shows only fuel-cell runs. The number is how many there are.",
+   "group": "Finding runs",
+   "where": "At the top of Recall, when both fuel-cell and electrolyzer runs are stored."
+  },
+  "rc.fam.el": {
+   "label": "Electrolyzer",
+   "does": "Shows only electrolyzer runs. The number is how many there are.",
+   "group": "Finding runs",
+   "where": "At the top of Recall, when both fuel-cell and electrolyzer runs are stored."
+  },
+  "rc.fam.all": {
+   "label": "All",
+   "does": "Shows fuel-cell and electrolyzer runs together.",
+   "group": "Finding runs",
+   "where": "At the top of Recall, when both fuel-cell and electrolyzer runs are stored."
+  },
+  "rc.ana": {
+   "label": "Analysis",
+   "does": "Opens the list of analyses: tick the ones to show. Each adds its key values to the table as a group of columns.",
+   "group": "Finding runs",
+   "find": "filter analysis columns"
+  },
+  "rc.ana.clear": {
+   "label": "Clear",
+   "does": "Unticks every analysis, so the table shows all runs again.",
+   "group": "Finding runs",
+   "where": "In the Analysis list."
+  },
+  "rc.cols": {
+   "label": "Select data columns",
+   "does": "Opens the list of key values, to choose which the table shows as columns. Until you choose, the filters pick them.",
+   "group": "Finding runs",
+   "find": "columns metrics key values"
+  },
+  "rc.cols.group": {
+   "label": "all / none",
+   "does": "Ticks every key value of this analysis, or none of them.",
+   "group": "Finding runs",
+   "where": "In the Select data columns list."
+  },
+  "rc.cols.reset": {
+   "label": "Reset to filter",
+   "does": "Lets the filters pick the columns again.",
+   "group": "Finding runs",
+   "where": "In the Select data columns list."
+  },
+  "rc.chip.x": {
+   "label": "Remove this filter",
+   "does": "Takes this filter off. Clear all takes off every one.",
+   "group": "Finding runs",
+   "where": "On each filter in use, under the filters.",
+   "icon": true
+  },
+  "rc.chip.cond": {
+   "label": "Use every condition again",
+   "does": "Makes this analysis’s numbers the best of every condition again.",
+   "group": "Finding runs",
+   "where": "On a conditions filter in use, under the filters.",
+   "icon": true
+  },
+  "rc.chip.mine": {
+   "label": "Show everyone’s samples",
+   "does": "Turns off Only samples I analysed.",
+   "group": "Finding runs",
+   "where": "Under the filters, while Only samples I analysed is on.",
+   "icon": true
+  },
+  "rc.chip.cols": {
+   "label": "Follow the filter again",
+   "does": "Drops the columns you chose, so the filters pick them again.",
+   "group": "Finding runs",
+   "where": "Under the filters, once you’ve chosen columns.",
+   "icon": true
+  },
+  "rc.clearall": {
+   "label": "Clear all",
+   "does": "Takes off every filter, so the table lists every stored run.",
+   "group": "Finding runs",
+   "where": "Under the filters, once one is in use."
+  },
+  "rc.sort": {
+   "label": "A column heading",
+   "does": "Sorts the table by this column. Press it again to sort the other way.",
+   "group": "Finding runs",
+   "find": "sort order"
+  },
+  "rc.gtitle": {
+   "label": "An analysis’s heading",
+   "does": "Opens its conditions, to choose which conditions its numbers come from. Each number is the best of the conditions ticked.",
+   "group": "Finding runs",
+   "where": "Over an analysis’s columns, once one is chosen.",
+   "find": "conditions steps best of"
+  },
+  "rc.cond.all": {
+   "label": "all",
+   "does": "Ticks every value of this condition.",
+   "group": "Finding runs",
+   "where": "In an analysis’s conditions."
+  },
+  "rc.cond.every": {
+   "label": "All",
+   "does": "Uses every condition again.",
+   "group": "Finding runs",
+   "where": "In an analysis’s conditions."
+  },
+  "rc.cond.none": {
+   "label": "None",
+   "does": "Unticks every condition, to tick just the ones you want.",
+   "group": "Finding runs",
+   "where": "In an analysis’s conditions."
+  },
+  "rc.rd.expand": {
+   "label": "Expand all",
+   "does": "Opens every analysis in this run, or folds them all again.",
+   "group": "An open run",
+   "where": "At the top of an open run.",
+   "open": "rc.row"
+  },
+  "rc.rd.selall": {
+   "label": "Select all plots",
+   "does": "Selects every stored plot of this sample to compare, or unselects them.",
+   "group": "An open run",
+   "where": "At the top of an open run.",
+   "open": "rc.row"
+  },
+  "rc.rd.xlsx": {
+   "label": "Download xlsx — whole sample",
+   "does": "Downloads a workbook of everything stored for this sample: a sheet of key values per analysis and the plot data.",
+   "group": "An open run",
+   "where": "At the top of an open run.",
+   "find": "workbook excel export download",
+   "open": "rc.row"
+  },
+  "rc.rd.new": {
+   "label": "New analysis from this sample",
+   "does": "Lists the scripts that suit this sample. Pick one to open Analysis with its name and settings filled; you add the files there.",
+   "group": "An open run",
+   "where": "At the top of an open run.",
+   "find": "rerun again reuse settings",
+   "open": "rc.row"
+  },
+  "rc.rd.new.script": {
+   "label": "A script",
+   "does": "Opens Analysis with this script chosen and the sample’s name and settings filled. You add the files.",
+   "group": "An open run",
+   "where": "In the list New analysis from this sample opens."
+  },
+  "rc.rd.mine": {
+   "label": "This was mine",
+   "does": "Claims this sample as one you ran, for a sample stored before the portal recorded who ran what.",
+   "group": "An open run",
+   "where": "In an open run nobody is recorded on."
+  },
+  "rc.rd.sec": {
+   "label": "An analysis",
+   "does": "Opens this analysis’s plots and key values, or folds them away.",
+   "group": "An open run",
+   "where": "In an open run."
+  },
+  "rc.rd.sec.selall": {
+   "label": "Select all",
+   "does": "Selects every plot of this analysis to compare.",
+   "group": "An open run",
+   "where": "On an analysis’s heading in an open run, when it has two or more plots."
+  },
+  "rc.rd.sec.xlsx": {
+   "label": "xlsx",
+   "does": "Downloads this analysis’s key values and plot data for this sample as a workbook.",
+   "group": "An open run",
+   "where": "On an analysis’s heading in an open run."
+  },
+  "rc.rd.cell": {
+   "label": "A cell",
+   "does": "Shows this cell’s plots and values.",
+   "group": "An open run",
+   "where": "On an electrolyzer analysis’s heading in an open run, when it has several cells."
+  },
+  "rc.rd.more": {
+   "label": "More plots",
+   "does": "Shows the rest of this analysis’s plots. Their thumbnails load when it opens.",
+   "group": "An open run",
+   "where": "Under an analysis’s first plots in an open run."
+  },
+  "rc.plot.pick": {
+   "label": "Select to compare",
+   "does": "Selects this plot to compare, or unselects it. Compare Historical, at the bottom, overlays the plots selected.",
+   "group": "An open run",
+   "where": "Beside each plot in an open run."
+  },
+  "rc.plot.dl": {
+   "label": "Download this plot’s data",
+   "does": "Downloads this plot’s data as a workbook.",
+   "group": "An open run",
+   "where": "Beside each plot in an open run.",
+   "icon": true
+  },
+  "rc.death.restore": {
+   "label": "Restore the death",
+   "does": "Opens Admin › Deaths on this test, ready to put back the death that was dismissed.",
+   "group": "An open run",
+   "who": "Anyone with the admin code",
+   "where": "On a dismissed death, in an open FC durability run."
+  },
+  "rc.death.move": {
+   "label": "Dismiss the death … instead",
+   "does": "Opens Admin › Deaths on this test, ready to dismiss this death in place of the one a rerun no longer found.",
+   "group": "An open run",
+   "who": "Anyone with the admin code",
+   "where": "On a dismissal waiting in an open FC durability run."
+  },
+  "rc.death.keep": {
+   "label": "Keep on file",
+   "does": "Opens Admin › Deaths on this test, ready to keep this dismissal on file without applying it.",
+   "group": "An open run",
+   "who": "Anyone with the admin code",
+   "where": "On a dismissal waiting in an open FC durability run."
+  },
+  "rc.death.remove": {
+   "label": "Remove the dismissal",
+   "does": "Opens Admin › Deaths on this test, ready to remove this dismissal.",
+   "group": "An open run",
+   "who": "Anyone with the admin code",
+   "where": "On a dismissal waiting in an open FC durability run."
+  },
+  "rc.vc.clear": {
+   "label": "Clear",
+   "does": "Unselects every plot selected to compare.",
+   "group": "Comparing and claiming",
+   "where": "In the bar at the bottom, once a plot is selected."
+  },
+  "rc.vc.go": {
+   "label": "Compare Historical",
+   "does": "Opens the comparison of the plots you’ve selected, like with like.",
+   "group": "Comparing and claiming",
+   "off": "Select two or more plots of the same analysis first.",
+   "where": "In the bar at the bottom, once a plot is selected."
+  },
+  "rc.claim.go": {
+   "label": "Claim as mine",
+   "does": "Records the ticked samples as yours. They then show under Only samples I analysed.",
+   "group": "Comparing and claiming",
+   "off": "Tick the samples you ran first.",
+   "where": "In the bar over the table, after Claim past samples."
+  },
+  "rc.claim.done": {
+   "label": "Done",
+   "does": "Leaves claiming. The table goes back to every sample.",
+   "group": "Comparing and claiming",
+   "where": "In the bar over the table, after Claim past samples."
+  }
+ },
+ "guides": {
+  "find": {
+   "title": "Find a run and download its workbook",
+   "blurb": "Search, open the run, and take its key values and plot data away.",
+   "steps": [
+    {
+     "say": "Open the Recall tab.",
+     "key": "top.tab.recall",
+     "done": "tab:view"
+    },
+    {
+     "say": "Type part of the sample’s name in the search box.",
+     "key": "rc.search",
+     "done": "value:rc.search"
+    },
+    {
+     "say": "Press the sample’s row to open it.",
+     "key": "rc.row",
+     "done": "css:.run-detail"
+    },
+    {
+     "say": "Press Download xlsx — whole sample.",
+     "key": "rc.rd.xlsx"
+    }
+   ]
+  },
+  "claim": {
+   "title": "Claim the samples you ran",
+   "blurb": "For samples stored before the portal recorded who ran them.",
+   "steps": [
+    {
+     "say": "Open the Recall tab.",
+     "key": "top.tab.recall",
+     "done": "tab:view"
+    },
+    {
+     "say": "Press Claim past samples.",
+     "key": "rc.claim",
+     "done": "css:#vfClaim.on"
+    },
+    {
+     "say": "Tick each sample you analysed.",
+     "key": "rc.tick",
+     "done": "css:.vr-tick input:checked"
+    },
+    {
+     "say": "Press Claim as mine.",
+     "key": "rc.claim.go"
+    },
+    {
+     "say": "Press Done.",
+     "key": "rc.claim.done"
+    }
+   ]
+  },
+  "hist": {
+   "title": "Compare stored plots",
+   "blurb": "Overlay plots from runs already stored, like with like.",
+   "steps": [
+    {
+     "say": "Open a run by pressing its row.",
+     "key": "rc.row",
+     "done": "css:.run-detail"
+    },
+    {
+     "say": "Open an analysis and select two or more of its plots.",
+     "key": "rc.rd.sec",
+     "done": "css:.rd-select.on:2"
+    },
+    {
+     "say": "Press Compare Historical.",
+     "key": "rc.vc.go"
+    }
+   ]
+  }
+ },
+ "caps": [
+  {
+   "text": "Find any stored run by name, script, analysis, stand or date",
+   "key": "rc.ana"
+  },
+  {
+   "text": "Show only the samples you ran or claimed, and claim the ones you ran before the portal recorded who",
+   "since": "2026-12-08",
+   "key": "rc.claim"
+  },
+  {
+   "text": "Choose the key values the table shows as columns",
+   "key": "rc.cols"
+  },
+  {
+   "text": "Open a run’s plots and key values, step by step",
+   "key": "rc.rd.sec"
+  },
+  {
+   "text": "Download a run’s workbook, whole or one analysis",
+   "key": "rc.rd.xlsx"
+  },
+  {
+   "text": "Compare stored plots, like with like",
+   "key": "rc.vc.go"
+  },
+  {
+   "text": "See a test’s corrected crossover and shorting resistance",
+   "since": "2026-11-20"
+  },
+  {
+   "text": "Follow a key value across runs over time, under the runs"
+  }
+ ]
+}

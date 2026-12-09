@@ -1,0 +1,498 @@
+{
+ "tab": {
+  "id": "compare",
+  "name": "Comparisons",
+  "intro": "Overlay stored samples on one chart. Choose a chart type, add curves from the list at the bottom, and set ranges if you need them. Colour is the sample and dash the step. Save the view to open it again, or export the chart as a PNG with a workbook of its curves.",
+  "groups": [
+   "The chart",
+   "The custom plot",
+   "Curves",
+   "Adding curves",
+   "Statistical curves",
+   "Views and export"
+  ],
+  "guides": [
+   "pol",
+   "stat"
+  ]
+ },
+ "words": {
+  "cmp.type.pol": {
+   "label": "Polarization curve",
+   "does": "Overlays the samples’ polarization curves, one curve per step. iR-free voltage and Power density change what the y axis shows.",
+   "group": "The chart",
+   "find": "chart type polarization curve"
+  },
+  "cmp.type.eis": {
+   "label": "EIS — Nyquist",
+   "does": "Overlays the samples’ impedance spectra as Nyquist plots, one per step.",
+   "group": "The chart",
+   "find": "chart type eis — nyquist"
+  },
+  "cmp.type.xover": {
+   "label": "H₂ crossover",
+   "does": "Overlays the samples’ H₂ crossover sweeps, one per step.",
+   "group": "The chart",
+   "find": "chart type h₂ crossover"
+  },
+  "cmp.type.ecsa": {
+   "label": "ECSA",
+   "does": "Overlays the samples’ ECSA cyclic voltammograms, one per step.",
+   "group": "The chart",
+   "find": "chart type ecsa"
+  },
+  "cmp.type.docv": {
+   "label": "Durability — OCV",
+   "does": "Overlays FC durability tests’ OCV against hold hours or RH cycles, with each curve’s OCV loss and decay rate.",
+   "group": "The chart",
+   "find": "chart type durability — ocv"
+  },
+  "cmp.type.dxover": {
+   "label": "Durability — H₂ crossover",
+   "does": "Overlays FC durability tests’ crossover current against hold hours or RH cycles.",
+   "group": "The chart",
+   "find": "chart type durability — h₂ crossover"
+  },
+  "cmp.type.dhfr": {
+   "label": "Durability — HFR",
+   "does": "Overlays FC durability tests’ HFR against hold hours or RH cycles.",
+   "group": "The chart",
+   "find": "chart type durability — hfr"
+  },
+  "cmp.type.decsa": {
+   "label": "Durability — ECSA",
+   "does": "Overlays FC durability tests’ ECSA against hold hours or RH cycles.",
+   "group": "The chart",
+   "find": "chart type durability — ecsa"
+  },
+  "cmp.type.dperf": {
+   "label": "Durability — performance",
+   "does": "Overlays FC durability tests’ performance values against hold hours or RH cycles.",
+   "group": "The chart",
+   "find": "chart type durability — performance"
+  },
+  "cmp.type.epol": {
+   "label": "Pol curve",
+   "does": "Overlays electrolyzer polarization curves, one per cell. Cycle picks which cycle each draws.",
+   "group": "The chart",
+   "find": "chart type pol curve"
+  },
+  "cmp.type.ecyc": {
+   "label": "Cycling",
+   "does": "Overlays electrolyzer cycling, one per cell.",
+   "group": "The chart",
+   "find": "chart type cycling"
+  },
+  "cmp.type.eeis": {
+   "label": "EIS — Nyquist",
+   "does": "Overlays electrolyzer impedance spectra as Nyquist plots, one per cell.",
+   "group": "The chart",
+   "find": "chart type eis — nyquist"
+  },
+  "cmp.type.edur": {
+   "label": "Durability",
+   "does": "Overlays electrolyzer durability holds: voltage against time, one per cell.",
+   "group": "The chart",
+   "find": "chart type durability"
+  },
+  "cmp.type.custom": {
+   "label": "Custom plot",
+   "does": "Plots any stored quantities against another, such as HFR against hold hours, on up to three axes a side.",
+   "group": "The chart",
+   "find": "custom plot any quantity axis"
+  },
+  "cmp.fam.fc": {
+   "label": "Fuel cell",
+   "does": "Shows the fuel-cell chart types.",
+   "group": "The chart",
+   "where": "Before the chart types, when both fuel-cell and electrolyzer runs are stored."
+  },
+  "cmp.fam.el": {
+   "label": "Electrolyzer",
+   "does": "Shows the electrolyzer chart types.",
+   "group": "The chart",
+   "where": "Before the chart types, when both fuel-cell and electrolyzer runs are stored."
+  },
+  "cmp.fam.all": {
+   "label": "All",
+   "does": "Shows every chart type, fuel cell and electrolyzer.",
+   "group": "The chart",
+   "where": "Before the chart types, when both fuel-cell and electrolyzer runs are stored."
+  },
+  "cmp.irfree": {
+   "label": "iR-free voltage",
+   "does": "Draws each curve with the ohmic loss taken out: the voltage plus current times HFR.",
+   "group": "The chart",
+   "where": "Over the chart, for Polarization curve.",
+   "find": "ir free ohmic hfr corrected"
+  },
+  "cmp.power": {
+   "label": "Power density",
+   "does": "Draws power density against current density in place of voltage.",
+   "group": "The chart",
+   "where": "Over the chart, for Polarization curve.",
+   "find": "power mw"
+  },
+  "cmp.eirfree": {
+   "label": "iR-free voltage",
+   "does": "Draws each electrolyzer pol curve with the ohmic loss taken out.",
+   "group": "The chart",
+   "where": "Over the chart, for the electrolyzer Pol curve."
+  },
+  "cmp.j065": {
+   "label": "j @ 0.65 V instead",
+   "does": "Plots each test’s current density at 0.65 V against hold hours, in place of the voltage at 1 A/cm². Tests stored before it was measured have none.",
+   "group": "The chart",
+   "where": "Over the chart, for Durability — performance."
+  },
+  "cmp.efit": {
+   "label": "Fitted line",
+   "does": "Draws each hold’s fitted degradation line, dashed, over its voltage.",
+   "group": "The chart",
+   "where": "Over the chart, for the electrolyzer Durability.",
+   "find": "fit degradation rate"
+  },
+  "cmp.reset": {
+   "label": "Reset",
+   "does": "Clears the ranges and tick steps typed over the chart, so it follows the data again.",
+   "group": "The chart",
+   "off": "No range or tick step is set."
+  },
+  "cmp.cp.x": {
+   "label": "An x axis",
+   "does": "Plots every curve against this quantity. The number is how many samples or tests store it.",
+   "group": "The custom plot",
+   "where": "Over the chart, for Custom plot."
+  },
+  "cmp.cp.side": {
+   "label": "L or R",
+   "does": "Plots this quantity on the left or right axis, or takes it off. Six quantities at most, three axes a side.",
+   "group": "The custom plot",
+   "where": "Over the chart, for Custom plot."
+  },
+  "cmp.cp.scale": {
+   "label": "Linear or Log",
+   "does": "Sets this y axis to a linear or a logarithmic scale.",
+   "group": "The custom plot",
+   "where": "On each y axis of a Custom plot."
+  },
+  "cmp.cp.off": {
+   "label": "Take off the axis",
+   "does": "Takes this quantity off its axis, and its curves off the plot.",
+   "group": "The custom plot",
+   "where": "On each y axis of a Custom plot.",
+   "icon": true
+  },
+  "cmp.cp.layout": {
+   "label": "Overlaid or Stacked panels",
+   "does": "Draws the y axes over one plot, or as panels stacked one above another.",
+   "group": "The custom plot",
+   "where": "Over the chart, for Custom plot."
+  },
+  "cmp.cp.xscale": {
+   "label": "Linear or Log",
+   "does": "Sets the x axis to a linear or a logarithmic scale. On a log scale, 0 h points are kept at its left edge.",
+   "group": "The custom plot",
+   "where": "Over the chart, for Custom plot.",
+   "find": "logarithmic log x"
+  },
+  "cmp.cp.reset": {
+   "label": "Reset",
+   "does": "Clears the x range and tick step, and every axis’s.",
+   "group": "The custom plot",
+   "off": "No range or tick step is set.",
+   "where": "Over the chart, for Custom plot."
+  },
+  "cmp.cp.curve": {
+   "label": "A series",
+   "does": "Adds this quantity’s series for this sample to the plot, or takes it off.",
+   "group": "The custom plot",
+   "where": "In the list at the bottom, for Custom plot."
+  },
+  "cmp.cp.all": {
+   "label": "Add all",
+   "does": "Adds every series of this sample listed, or takes them all off.",
+   "group": "The custom plot",
+   "where": "In the list at the bottom, for Custom plot."
+  },
+  "cmp.cp.has": {
+   "label": "Has any or all",
+   "does": "Lists the samples that store any of the y quantities, or only those that store all of them.",
+   "group": "The custom plot",
+   "where": "Over the list at the bottom, for Custom plot."
+  },
+  "cmp.cp.addall": {
+   "label": "Add all shown",
+   "does": "Adds every series the list shows.",
+   "group": "The custom plot",
+   "off": "Everything listed is on the plot already.",
+   "where": "Over the list at the bottom, for Custom plot."
+  },
+  "cmp.rename": {
+   "label": "A sample’s name",
+   "does": "Renames the sample for the plots and their export. The stored name doesn’t change.",
+   "group": "Curves",
+   "where": "In the legend, once a curve is added.",
+   "find": "rename alias label legend"
+  },
+  "cmp.restore": {
+   "label": "Back to the stored name",
+   "does": "Puts back the sample’s stored name on the plots.",
+   "group": "Curves",
+   "where": "Beside a sample renamed in the legend.",
+   "icon": true
+  },
+  "cmp.drop.sample": {
+   "label": "Remove sample",
+   "does": "Takes all of this sample’s curves off the chart.",
+   "group": "Curves",
+   "where": "In the legend, once a curve is added.",
+   "icon": true
+  },
+  "cmp.step.toggle": {
+   "label": "Show or hide",
+   "does": "Hides this curve without taking it off, or shows it again.",
+   "group": "Curves",
+   "where": "In the legend, on each curve.",
+   "icon": true
+  },
+  "cmp.step.x": {
+   "label": "Remove",
+   "does": "Takes this curve off the chart.",
+   "group": "Curves",
+   "where": "In the legend, on each curve.",
+   "icon": true
+  },
+  "cmp.band": {
+   "label": "High–low band",
+   "does": "Shades each bin’s range, its lowest to its highest reading, behind the curve, or hides it.",
+   "group": "Curves",
+   "where": "In the legend, on Durability — OCV curves and Hold OCV series.",
+   "find": "band shade range high low",
+   "icon": true
+  },
+  "cmp.clear": {
+   "label": "Clear",
+   "does": "Takes every curve off the chart, statistical curves too.",
+   "group": "Curves"
+  },
+  "cmp.cond": {
+   "label": "Condition",
+   "does": "Opens the conditions measured, to list only the samples measured under the ones you tick.",
+   "group": "Adding curves",
+   "find": "filter conditions temperature rh"
+  },
+  "cmp.cond.all": {
+   "label": "all",
+   "does": "Ticks every value of this condition.",
+   "group": "Adding curves",
+   "where": "In the Condition list."
+  },
+  "cmp.cond.every": {
+   "label": "All",
+   "does": "Ticks every condition.",
+   "group": "Adding curves",
+   "where": "In the Condition list."
+  },
+  "cmp.cond.none": {
+   "label": "None",
+   "does": "Unticks every condition.",
+   "group": "Adding curves",
+   "where": "In the Condition list."
+  },
+  "cmp.chip.x": {
+   "label": "Remove this filter",
+   "does": "Takes this filter off the list.",
+   "group": "Adding curves",
+   "where": "Under the list’s filters, once one is in use.",
+   "icon": true
+  },
+  "cmp.chip.clear": {
+   "label": "Clear filters",
+   "does": "Takes every filter off the list.",
+   "group": "Adding curves",
+   "where": "Under the list’s filters, once one is in use."
+  },
+  "cmp.pick.step": {
+   "label": "A step",
+   "does": "Adds this step’s curve to the chart, or takes it off.",
+   "group": "Adding curves",
+   "where": "In the list at the bottom."
+  },
+  "cmp.pick.all": {
+   "label": "all",
+   "does": "Adds every step of this sample, or takes them all off.",
+   "group": "Adding curves",
+   "where": "In the list at the bottom."
+  },
+  "cmp.stat": {
+   "label": "Statistical curve",
+   "does": "Starts picking curves to combine into a mean with a spread band.",
+   "group": "Statistical curves",
+   "where": "Over the list at the bottom, for the chart types that average.",
+   "find": "mean average statistics spread"
+  },
+  "cmp.stat.tick": {
+   "label": "A curve to average",
+   "does": "Ticks this curve for the mean, or unticks it.",
+   "group": "Statistical curves",
+   "where": "In the list at the bottom, after Statistical curve."
+  },
+  "cmp.stat.run": {
+   "label": "Run statistics",
+   "does": "Opens the statistics for the curves ticked: what to average, the spread and how to draw it.",
+   "group": "Statistical curves",
+   "off": "Tick two or more curves first.",
+   "where": "Over the list, after Statistical curve."
+  },
+  "cmp.stat.cancel": {
+   "label": "Cancel",
+   "does": "Stops picking curves.",
+   "group": "Statistical curves",
+   "where": "Over the list, after Statistical curve."
+  },
+  "cmp.stat.rename": {
+   "label": "A statistical curve’s name",
+   "does": "Renames the mean for the chart and its export.",
+   "group": "Statistical curves",
+   "where": "In the legend, once a statistical curve is made."
+  },
+  "cmp.stat.toggle": {
+   "label": "Show or hide",
+   "does": "Hides the mean and the curves it’s made of, or shows them again.",
+   "group": "Statistical curves",
+   "where": "In the legend, on a statistical curve.",
+   "icon": true
+  },
+  "cmp.stat.x": {
+   "label": "Remove",
+   "does": "Takes the statistical curve off the chart.",
+   "group": "Statistical curves",
+   "where": "In the legend, on a statistical curve.",
+   "icon": true
+  },
+  "cmp.save": {
+   "label": "Save",
+   "does": "Saves the curves and options under a name, in this browser, to open again from Saved views.",
+   "group": "Views and export",
+   "find": "save view"
+  },
+  "cmp.delete": {
+   "label": "Delete",
+   "does": "Deletes the saved view chosen beside it.",
+   "group": "Views and export",
+   "off": "Choose a saved view first."
+  },
+  "cmp.export": {
+   "label": "Export PNG + xlsx",
+   "does": "Saves the chart as a PNG, and runs the comparison on the server for its figure and a workbook of the curves.",
+   "group": "Views and export",
+   "off": "Off while nothing is drawn, and while an export is still saving.",
+   "find": "export download png excel"
+  }
+ },
+ "guides": {
+  "pol": {
+   "title": "Compare polarization curves",
+   "blurb": "Several samples’ curves on one chart, exported with their data.",
+   "steps": [
+    {
+     "say": "Open the Comparisons tab.",
+     "key": "top.tab.compare",
+     "done": "tab:compare"
+    },
+    {
+     "say": "Press Polarization curve.",
+     "key": "cmp.type.pol",
+     "done": "css:.cmp-type.on[data-help=\"cmp.type.pol\"]"
+    },
+    {
+     "say": "Add each sample’s steps from the list at the bottom: a step, or all.",
+     "key": "cmp.pick.all",
+     "done": "css:#cmpCurves [data-help=\"cmp.drop.sample\"]"
+    },
+    {
+     "say": "Turn on iR-free voltage if you want the curves without the ohmic loss.",
+     "key": "cmp.irfree"
+    },
+    {
+     "say": "Press Export PNG + xlsx.",
+     "key": "cmp.export"
+    }
+   ]
+  },
+  "stat": {
+   "title": "Make a statistical curve",
+   "blurb": "The mean of several curves, with a spread band.",
+   "steps": [
+    {
+     "say": "Press Statistical curve.",
+     "key": "cmp.stat",
+     "done": "css:.cmp-pickhead.picking"
+    },
+    {
+     "say": "Tick two or more curves in the list.",
+     "key": "cmp.stat.tick",
+     "done": "css:.cmp-chip.on[data-help=\"cmp.stat.tick\"]:2"
+    },
+    {
+     "say": "Press Run statistics.",
+     "key": "cmp.stat.run",
+     "done": "open:cmpStatModal"
+    },
+    {
+     "say": "Press Create curve.",
+     "key": "cmp.stat.create"
+    }
+   ]
+  }
+ },
+ "caps": [
+  {
+   "text": "Overlay fuel-cell polarization curves, EIS, crossover and ECSA across samples and steps",
+   "key": "cmp.type.pol"
+  },
+  {
+   "text": "Durability charts of OCV, crossover, HFR, ECSA and performance, against hours or RH cycles",
+   "since": "2026-10-09",
+   "key": "cmp.type.docv"
+  },
+  {
+   "text": "OCV loss and decay rate for each durability curve",
+   "since": "2026-11-04",
+   "key": "cmp.type.docv"
+  },
+  {
+   "text": "Shade each OCV bin’s high and low",
+   "since": "2026-10-16",
+   "key": "cmp.band"
+  },
+  {
+   "text": "Electrolyzer polarization curves, cycling, EIS and durability",
+   "since": "2026-10-16",
+   "key": "cmp.type.epol"
+  },
+  {
+   "text": "Plot any two stored quantities against each other, with a logarithmic x axis if you like",
+   "since": "2026-10-16",
+   "key": "cmp.type.custom"
+  },
+  {
+   "text": "Filter the curves to add by stand, step and condition",
+   "since": "2026-10-19",
+   "key": "cmp.cond"
+  },
+  {
+   "text": "A mean of several curves with a spread band",
+   "key": "cmp.stat"
+  },
+  {
+   "text": "Rename samples for the chart and its export",
+   "key": "cmp.rename"
+  },
+  {
+   "text": "Save views in this browser, and export a PNG with its workbook",
+   "key": "cmp.export"
+  }
+ ]
+}

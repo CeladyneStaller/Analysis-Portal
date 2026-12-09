@@ -1,0 +1,179 @@
+{
+ "tab": {
+  "id": "trends",
+  "name": "Trends",
+  "intro": "Follow one key value across samples over time, such as hours to death. Add a chart for the quantity, add samples from the list at the bottom, and turn on a trend line or a target. Shape is the index value and colour the condition.",
+  "groups": [
+   "Charts",
+   "Adding samples",
+   "Views and export"
+  ],
+  "guides": [
+   "htd"
+  ]
+ },
+ "words": {
+  "tr.chart": {
+   "label": "A chart",
+   "does": "Shows this chart. Each chart follows one quantity of one analysis.",
+   "group": "Charts",
+   "where": "In the strip over the chart, once a chart is added."
+  },
+  "tr.chart.x": {
+   "label": "Remove this chart",
+   "does": "Takes this chart away. The samples you added to it are kept for its analysis.",
+   "group": "Charts",
+   "where": "On each chart in the strip.",
+   "icon": true
+  },
+  "tr.add": {
+   "label": "Add chart",
+   "does": "Opens the analyses’ quantities: tick one to add its chart.",
+   "group": "Charts",
+   "find": "new chart quantity lifetime hours to death"
+  },
+  "tr.trend": {
+   "label": "Trend line",
+   "does": "Draws a fitted line per condition, with its change per month in the legend.",
+   "group": "Charts",
+   "where": "Over the chart, once a chart is added.",
+   "find": "fit regression slope"
+  },
+  "tr.target": {
+   "label": "Target",
+   "does": "Draws a line at the value typed beside it, the one to reach.",
+   "group": "Charts",
+   "where": "Over the chart, once a chart is added.",
+   "find": "goal"
+  },
+  "tr.reset": {
+   "label": "Reset",
+   "does": "Clears the dates and values typed over the chart, and any zoom, so it follows the data again.",
+   "group": "Charts",
+   "off": "No range is set.",
+   "where": "Over the chart, once a chart is added."
+  },
+  "tr.series": {
+   "label": "An index value",
+   "does": "Shows or hides this index value’s points. Each has its own shape.",
+   "group": "Charts",
+   "where": "In the legend, once a chart is added."
+  },
+  "tr.cond": {
+   "label": "A condition",
+   "does": "Shows or hides this condition’s points. Each has its own colour.",
+   "group": "Charts",
+   "where": "In the legend, once samples are added."
+  },
+  "tr.condf": {
+   "label": "Condition",
+   "does": "Opens the conditions measured, to list only the samples measured under the ones you tick.",
+   "group": "Adding samples"
+  },
+  "tr.condf.all": {
+   "label": "all",
+   "does": "Ticks every value of this condition.",
+   "group": "Adding samples",
+   "where": "In the Condition list."
+  },
+  "tr.condf.every": {
+   "label": "All",
+   "does": "Ticks every condition.",
+   "group": "Adding samples",
+   "where": "In the Condition list."
+  },
+  "tr.condf.none": {
+   "label": "None",
+   "does": "Unticks every condition.",
+   "group": "Adding samples",
+   "where": "In the Condition list."
+  },
+  "tr.pick": {
+   "label": "A measurement",
+   "does": "Adds this measurement to the chart, or takes it off.",
+   "group": "Adding samples",
+   "where": "In the list at the bottom, once a chart is added."
+  },
+  "tr.pick.all": {
+   "label": "all",
+   "does": "Adds every measurement of this sample, or takes them all off.",
+   "group": "Adding samples",
+   "where": "In the list at the bottom, once a chart is added."
+  },
+  "tr.addall": {
+   "label": "Add all shown",
+   "does": "Adds every measurement the list shows to the chart.",
+   "group": "Adding samples"
+  },
+  "tr.clear": {
+   "label": "Clear",
+   "does": "Takes every measurement off the chart.",
+   "group": "Adding samples"
+  },
+  "tr.save": {
+   "label": "Save",
+   "does": "Saves the charts and what’s on them under a name, in this browser, to open again from Saved views.",
+   "group": "Views and export",
+   "find": "save view"
+  },
+  "tr.delete": {
+   "label": "Delete",
+   "does": "Deletes the saved view chosen beside it.",
+   "group": "Views and export",
+   "off": "Choose a saved view first."
+  },
+  "tr.export": {
+   "label": "Export PNG",
+   "does": "Saves the chart shown as a PNG.",
+   "group": "Views and export",
+   "off": "Off while an export is still saving.",
+   "find": "export download png"
+  }
+ },
+ "guides": {
+  "htd": {
+   "title": "Follow hours to death",
+   "blurb": "Durability tests’ lifetimes over time, against a target.",
+   "steps": [
+    {
+     "say": "Open the Trends tab.",
+     "key": "top.tab.trends",
+     "done": "tab:trends"
+    },
+    {
+     "say": "Press Add chart, then tick Lifetime under fc_durability: its values are Hours to death and Hours tested.",
+     "key": "tr.add",
+     "done": "css:.tr-tab"
+    },
+    {
+     "say": "Press Add all shown.",
+     "key": "tr.addall"
+    },
+    {
+     "say": "Turn on Trend line.",
+     "key": "tr.trend",
+     "done": "css:[data-help=\"tr.trend\"] input:checked"
+    },
+    {
+     "say": "Turn on Target and type the hours to reach.",
+     "key": "tr.target",
+     "done": "value:tr.goal"
+    }
+   ]
+  }
+ },
+ "caps": [
+  {
+   "text": "Follow a key value across samples over time, coloured by condition",
+   "key": "tr.add"
+  },
+  {
+   "text": "Trend lines with their change per month, and a target line",
+   "key": "tr.trend"
+  },
+  {
+   "text": "Save views in this browser, and export a PNG",
+   "key": "tr.export"
+  }
+ ]
+}

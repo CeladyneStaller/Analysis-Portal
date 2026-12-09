@@ -1,0 +1,452 @@
+{
+ "tab": {
+  "id": "admin",
+  "name": "Admin window",
+  "intro": "Changes to the stored samples that everyone sees: merging duplicates, renaming, setting test stands, rebuilding electrolyzer records, unlisting or deleting, dismissing false deaths and removing claims. Each pane shows what will be written before anything is. It needs the admin code.",
+  "groups": [
+   "Getting in",
+   "Panes",
+   "Every pane",
+   "Duplicates",
+   "Near misses",
+   "Test stand",
+   "Add / Delete",
+   "Electrolyzer",
+   "Deaths"
+  ],
+  "guides": [
+   "dup",
+   "death"
+  ]
+ },
+ "words": {
+  "adm.unlock": {
+   "label": "Unlock",
+   "does": "Checks the admin code and opens the admin functions. The code is kept until you reload the page, never stored.",
+   "group": "Getting in",
+   "off": "Off while the code is being checked.",
+   "where": "After Admin, in the window that asks for the code."
+  },
+  "adm.pane.dup": {
+   "label": "Duplicates",
+   "does": "Finds samples stored twice, and near misses, and merges the groups you choose after you’ve reviewed what will be written.",
+   "group": "Panes",
+   "where": "In the Admin window.",
+   "find": "merge duplicates twice"
+  },
+  "adm.pane.rename": {
+   "label": "Rename",
+   "does": "Renames one stored sample, in its record and in the index.",
+   "group": "Panes",
+   "where": "In the Admin window.",
+   "find": "rename sample name"
+  },
+  "adm.pane.stand": {
+   "label": "Test stand",
+   "does": "Sets the test stand recorded for the samples you tick, and restores stand numbers the index lost.",
+   "group": "Panes",
+   "where": "In the Admin window.",
+   "find": "stand scribner fcts"
+  },
+  "adm.pane.elx": {
+   "label": "Electrolyzer",
+   "does": "Rebuilds electrolyzer records stored under earlier rules, from what each run already stored.",
+   "group": "Panes",
+   "where": "In the Admin window.",
+   "find": "rebuild electrolyzer"
+  },
+  "adm.pane.del": {
+   "label": "Add / Delete",
+   "does": "Unlists or purges samples, and puts samples back from a backup this portal wrote.",
+   "group": "Panes",
+   "where": "In the Admin window.",
+   "find": "delete unlist purge restore backup"
+  },
+  "adm.pane.deaths": {
+   "label": "Deaths",
+   "does": "Dismisses an OCV death the cell didn’t cause, such as a gas supply that ran out, or restores one.",
+   "group": "Panes",
+   "where": "In the Admin window.",
+   "find": "death dismiss false ocv"
+  },
+  "adm.pane.claims": {
+   "label": "Claims",
+   "does": "Lists the samples people claimed with This was mine, to remove a claim made by mistake.",
+   "group": "Panes",
+   "where": "In the Admin window.",
+   "find": "claims mine"
+  },
+  "adm.backup": {
+   "label": "Backup",
+   "does": "Downloads a backup of the stored records now; in Add / Delete, of the samples ticked. A change also downloads one when you apply it.",
+   "group": "Every pane",
+   "where": "In the Admin window.",
+   "find": "backup download"
+  },
+  "adm.close": {
+   "label": "Close",
+   "does": "Closes the Admin window. Nothing is written that you haven’t applied.",
+   "group": "Every pane",
+   "where": "In the Admin window."
+  },
+  "adm.x": {
+   "label": "Close",
+   "does": "Closes the Admin window. Nothing is written that you haven’t applied.",
+   "group": "Every pane",
+   "where": "In the Admin window.",
+   "icon": true
+  },
+  "adm.back": {
+   "label": "Back",
+   "does": "Goes back from the review to the groups, to change them.",
+   "group": "Every pane",
+   "where": "In Duplicates, while reviewing merges."
+  },
+  "adm.pick.all": {
+   "label": "Select all",
+   "does": "Ticks every sample listed, or every one shown by the search and stand.",
+   "group": "Every pane",
+   "off": "Every sample shown is ticked already.",
+   "where": "Over the list of samples in Test stand and Add / Delete."
+  },
+  "adm.pick.none": {
+   "label": "Deselect all",
+   "does": "Unticks every sample.",
+   "group": "Every pane",
+   "off": "Nothing is ticked.",
+   "where": "Over the list of samples in Test stand and Add / Delete."
+  },
+  "adm.apply.dup": {
+   "label": "Review merges…",
+   "does": "Shows what merging the groups ready will write, before anything is.",
+   "group": "Every pane",
+   "off": "Make a group ready first: tick the samples to merge and choose the name it keeps.",
+   "where": "In Duplicates."
+  },
+  "adm.apply.merge": {
+   "label": "Merge",
+   "does": "Writes the merges you reviewed. A backup downloads first, and you confirm it saved before anything is written.",
+   "group": "Every pane",
+   "where": "In Duplicates, while reviewing merges."
+  },
+  "adm.apply.rename": {
+   "label": "Rename",
+   "does": "Writes the new name to the sample’s record and the index. The backup taken as it writes downloads when it’s done.",
+   "group": "Every pane",
+   "off": "Choose a sample and type a new name it can take.",
+   "where": "In Rename."
+  },
+  "adm.apply.stand": {
+   "label": "Set stand",
+   "does": "Writes the stand to the samples ticked. The backup taken as it writes downloads when it’s done.",
+   "group": "Every pane",
+   "off": "Tick the samples to change and choose the stand.",
+   "where": "In Test stand."
+  },
+  "adm.apply.del": {
+   "label": "Unlist",
+   "does": "Takes the samples ticked out of the portal and leaves their data in place. The backup taken as it writes downloads when it’s done, and can put them back.",
+   "group": "Every pane",
+   "off": "Tick the samples to take out first.",
+   "where": "In Add / Delete."
+  },
+  "adm.apply.purge": {
+   "label": "Purge — permanent",
+   "does": "Destroys the samples’ measurements, not only their listing, and there is no undelete. Press Backup first: the backup taken as it writes downloads only afterwards.",
+   "group": "Every pane",
+   "off": "Tick the samples first.",
+   "where": "In Add / Delete, with purge chosen."
+  },
+  "adm.apply.rebuild": {
+   "label": "Rebuild",
+   "does": "Rewrites the electrolyzer records the scan found, then the index once. A backup downloads first, and you confirm it saved before anything is written.",
+   "group": "Every pane",
+   "off": "Scan electrolyzer runs first; it’s off while nothing needs rebuilding.",
+   "where": "In Electrolyzer."
+  },
+  "adm.apply.deaths": {
+   "label": "Dismiss death",
+   "does": "Writes what you chose for this test: a death dismissed or restored, or a dismissal kept, moved or removed.",
+   "group": "Every pane",
+   "off": "Choose a test and what to do with one of its deaths first.",
+   "where": "In Deaths."
+  },
+  "adm.apply.claims": {
+   "label": "Remove claims",
+   "does": "Takes the ticked claims off; the samples themselves don’t change. The backup taken as it writes downloads when it’s done.",
+   "group": "Every pane",
+   "off": "Tick the claims to remove first.",
+   "where": "In Claims."
+  },
+  "adm.dup.scan": {
+   "label": "Scan for duplicates",
+   "does": "Reads every sample’s record and lists the groups stored twice and the near misses. It takes a few seconds; Scan again reads them afresh.",
+   "group": "Duplicates",
+   "off": "Off while a scan runs.",
+   "where": "In Duplicates."
+  },
+  "adm.dup.sub": {
+   "label": "Duplicates, Near misses or Not duplicates",
+   "does": "Shows the groups found, the near misses to look at, or the pairs marked as not duplicates.",
+   "group": "Duplicates",
+   "where": "In Duplicates, after a scan."
+  },
+  "adm.dup.mark": {
+   "label": "Not duplicates…",
+   "does": "Opens a note to mark this group as not duplicates, so scans stop pairing them.",
+   "group": "Duplicates",
+   "where": "On each group in Duplicates."
+  },
+  "adm.dup.return": {
+   "label": "Return to near misses",
+   "does": "Takes this group back out of the merges, to the near misses.",
+   "group": "Duplicates",
+   "where": "On a group added from the near misses."
+  },
+  "adm.mark.cancel": {
+   "label": "Cancel",
+   "does": "Closes the note without marking anything.",
+   "group": "Duplicates",
+   "where": "In the note Not duplicates… or Not the same sample… opens."
+  },
+  "adm.mark.send": {
+   "label": "Mark not duplicates",
+   "does": "Marks the pairs as not duplicates, with your note. Scans stop pairing them.",
+   "group": "Duplicates",
+   "where": "In the note Not duplicates… or Not the same sample… opens."
+  },
+  "adm.mark.undo": {
+   "label": "Undo",
+   "does": "Puts this pair back into the next scan.",
+   "group": "Duplicates",
+   "where": "In Not duplicates, after a scan."
+  },
+  "adm.near.pair": {
+   "label": "A near miss",
+   "does": "Shows the two samples side by side: their inputs, files and results, and what differs.",
+   "group": "Near misses",
+   "where": "In Near misses, after a scan."
+  },
+  "adm.near.data": {
+   "label": "Show",
+   "does": "Lists the near misses whose data differ and share only a few values by chance: seldom the same sample.",
+   "group": "Near misses",
+   "where": "In Near misses, after a scan."
+  },
+  "adm.near.files": {
+   "label": "Show the files",
+   "does": "Lists the two samples’ input files: in both, and in only one.",
+   "group": "Near misses",
+   "where": "On a near miss."
+  },
+  "adm.near.diffs": {
+   "label": "show them",
+   "does": "Lists the rest of the results that differ.",
+   "group": "Near misses",
+   "where": "On a near miss."
+  },
+  "adm.near.merge": {
+   "label": "Treat as duplicates…",
+   "does": "Opens the choice of name, to add the pair to the merges.",
+   "group": "Near misses",
+   "where": "On a near miss."
+  },
+  "adm.near.mark": {
+   "label": "Not the same sample…",
+   "does": "Opens a note to mark the pair as not duplicates, so scans stop pairing them.",
+   "group": "Near misses",
+   "where": "On a near miss."
+  },
+  "adm.near.recall": {
+   "label": "Open both in Recall",
+   "does": "Closes the Admin window and shows the two samples in Recall.",
+   "group": "Near misses",
+   "where": "On a near miss."
+  },
+  "adm.near.cancel": {
+   "label": "Cancel",
+   "does": "Closes the choice without adding anything.",
+   "group": "Near misses",
+   "where": "After Treat as duplicates…."
+  },
+  "adm.near.add": {
+   "label": "Add to merges",
+   "does": "Adds the pair to Duplicates as a group, to review and merge with the others.",
+   "group": "Near misses",
+   "off": "Choose the name the merged sample keeps.",
+   "where": "After Treat as duplicates…."
+  },
+  "adm.stand.check": {
+   "label": "Check for lost stand numbers",
+   "does": "Compares each index entry’s stand with its detail record, to find numbers the index lost.",
+   "group": "Test stand",
+   "where": "In Test stand."
+  },
+  "adm.stand.restore": {
+   "label": "Restore stand numbers",
+   "does": "Puts back the stand numbers the check found, from the detail records.",
+   "group": "Test stand",
+   "where": "In Test stand, after the check finds some."
+  },
+  "adm.del.restore": {
+   "label": "Restore",
+   "does": "Puts the ticked samples back from the backup file chosen.",
+   "group": "Add / Delete",
+   "off": "Choose a backup file and tick the samples to put back.",
+   "where": "In Add / Delete, under Restore."
+  },
+  "adm.elx.scan": {
+   "label": "Scan electrolyzer runs",
+   "does": "Reads one record per electrolyzer sample and lists those to rebuild.",
+   "group": "Electrolyzer",
+   "where": "In Electrolyzer."
+  },
+  "adm.dd.test": {
+   "label": "A test",
+   "does": "Shows this test’s deaths, its Hold OCV plot and any dismissal waiting.",
+   "group": "Deaths",
+   "where": "In Deaths."
+  },
+  "adm.dd.dismiss": {
+   "label": "Dismiss…",
+   "does": "Chooses to dismiss this death. Dismiss death writes it; the time of death moves to the next death, or the sample is alive.",
+   "group": "Deaths",
+   "where": "On each death of the test chosen."
+  },
+  "adm.dd.restore": {
+   "label": "Restore…",
+   "does": "Chooses to put this dismissed death back. Restore writes it.",
+   "group": "Deaths",
+   "where": "On a dismissed death of the test chosen."
+  },
+  "adm.dd.move": {
+   "label": "Dismiss this death instead",
+   "does": "Chooses to dismiss the death picked beside it in place of the one a rerun no longer found.",
+   "group": "Deaths",
+   "where": "On a dismissal waiting, of the test chosen."
+  },
+  "adm.dd.keep": {
+   "label": "Keep on file",
+   "does": "Chooses to keep this dismissal on file without applying it.",
+   "group": "Deaths",
+   "where": "On a dismissal waiting, of the test chosen."
+  },
+  "adm.dd.remove": {
+   "label": "Remove the dismissal",
+   "does": "Chooses to remove this dismissal.",
+   "group": "Deaths",
+   "where": "On a dismissal waiting, of the test chosen."
+  }
+ },
+ "guides": {
+  "dup": {
+   "title": "Merge a sample stored twice",
+   "blurb": "Find duplicates, choose the name each keeps, review, merge.",
+   "steps": [
+    {
+     "say": "Press Admin and enter the admin code.",
+     "key": "top.admin",
+     "done": "open:admModal"
+    },
+    {
+     "say": "Press Duplicates.",
+     "key": "adm.pane.dup",
+     "done": "pane:0"
+    },
+    {
+     "say": "Press Scan for duplicates.",
+     "key": "adm.dup.scan",
+     "done": "css:#admDupOut .adm-seg"
+    },
+    {
+     "say": "Tick the samples to merge in a group and choose the name it keeps.",
+     "key": "adm.dup.tick",
+     "done": "css:#admApply[data-help=\"adm.apply.dup\"]:not([disabled])"
+    },
+    {
+     "say": "Press Review merges… and check what will be written.",
+     "key": "adm.apply.dup",
+     "done": "css:#admApply[data-help=\"adm.apply.merge\"]"
+    },
+    {
+     "say": "Press Merge to write it.",
+     "key": "adm.apply.merge"
+    }
+   ]
+  },
+  "death": {
+   "title": "Dismiss a false death",
+   "blurb": "When a gas supply or the station ended the test, not the cell.",
+   "steps": [
+    {
+     "say": "Press Admin and enter the admin code.",
+     "key": "top.admin",
+     "done": "open:admModal"
+    },
+    {
+     "say": "Press Deaths.",
+     "key": "adm.pane.deaths",
+     "done": "pane:5"
+    },
+    {
+     "say": "Choose the test.",
+     "key": "adm.dd.test"
+    },
+    {
+     "say": "Press Dismiss… on the death the cell didn’t cause.",
+     "key": "adm.dd.dismiss"
+    },
+    {
+     "say": "Press Dismiss death.",
+     "key": "adm.apply.deaths"
+    }
+   ]
+  }
+ },
+ "caps": [
+  {
+   "text": "Merge samples stored twice, near misses included, after reviewing what will be written",
+   "admin": true,
+   "since": "2026-12-07",
+   "key": "adm.pane.dup"
+  },
+  {
+   "text": "Rename a stored sample",
+   "admin": true,
+   "key": "adm.pane.rename"
+  },
+  {
+   "text": "Set test stands, and restore stand numbers the index lost",
+   "admin": true,
+   "key": "adm.pane.stand"
+  },
+  {
+   "text": "Rebuild electrolyzer records from their runs",
+   "admin": true,
+   "since": "2026-10-16",
+   "key": "adm.pane.elx"
+  },
+  {
+   "text": "Unlist or delete samples, and restore them from a backup",
+   "admin": true,
+   "key": "adm.pane.del"
+  },
+  {
+   "text": "Dismiss a false OCV death, or restore it",
+   "admin": true,
+   "since": "2026-11-09",
+   "key": "adm.pane.deaths"
+  },
+  {
+   "text": "Remove a claim made by mistake",
+   "admin": true,
+   "since": "2026-12-08",
+   "key": "adm.pane.claims"
+  },
+  {
+   "text": "Download a backup of the stored records",
+   "admin": true,
+   "key": "adm.backup"
+  }
+ ]
+}

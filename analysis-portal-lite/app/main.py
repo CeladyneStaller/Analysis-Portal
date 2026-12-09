@@ -37,6 +37,7 @@ from fastapi import FastAPI, UploadFile, File, Form, Query, HTTPException, Reque
 from fastapi.responses import HTMLResponse, FileResponse, JSONResponse, StreamingResponse, Response
 
 from app import signin
+from app import helpwords
 
 # ═══════════════════════════════════════════════════════════════════
 # Config
@@ -75,6 +76,9 @@ executor = ProcessPoolExecutor(max_workers=MAX_WORKERS, max_tasks_per_child=1)
 push_executor = ThreadPoolExecutor(max_workers=1, thread_name_prefix="push")
 
 TEMPLATE_DIR = Path(__file__).parent / "templates"
+# Help's words and notes (app/help/*.json, RELEASES.md; December 8, 2026), read and checked once, here: a file missing
+# or out of shape stops the server's start with what's wrong (helpwords.HelpError) rather than serving broken help.
+HELP_DATA = helpwords.payload(helpwords.load())
 
 
 # ═══════════════════════════════════════════════════════════════════
@@ -379,8 +383,9 @@ def startup():
 
 @app.get("/", response_class=HTMLResponse)
 async def index(request: Request):
-    # the page with who is signed in at the right of its header (the sign-in gate let it through)
-    return HTMLResponse(signin.with_who((TEMPLATE_DIR / "index.html").read_text(), request.scope.get("portal_session")))
+    # the page with who is signed in at the right of its header (the sign-in gate let it through), and Help's words
+    page = signin.with_who((TEMPLATE_DIR / "index.html").read_text(), request.scope.get("portal_session"))
+    return HTMLResponse(helpwords.inline(page, HELP_DATA))
 
 
 @app.get("/api/diag/imports")

@@ -1,0 +1,229 @@
+{
+ "words": {
+  "top.theme": {
+   "label": "Auto",
+   "does": "Switches the colours: Auto follows your computer, then Light, then Dark. Kept in this browser.",
+   "group": "Header",
+   "find": "theme dark light colours colors"
+  },
+  "top.admin": {
+   "label": "Admin",
+   "does": "Opens the admin functions: duplicates, renames, test stands, electrolyzer records, unlisting and deleting, deaths and claims. It asks for the admin code first.",
+   "group": "Header",
+   "who": "Anyone with the admin code",
+   "find": "admin code administrator"
+  },
+  "top.help": {
+   "label": "Help",
+   "does": "Opens Help on the tab you’re on: what its buttons do, its guides, what’s new and what the portal can do.",
+   "group": "Header",
+   "find": "help guides what is new tutorial"
+  },
+  "top.signout": {
+   "label": "Sign out",
+   "does": "Signs you out of the portal in this browser. You sign in again with your Hub email and PIN; nothing you made is lost.",
+   "group": "Header",
+   "find": "log out logout"
+  },
+  "top.tab.analysis": {
+   "label": "Analysis",
+   "does": "Run a script on your data files. Each run shows under Jobs and is stored, so Recall, Comparisons and Trends can use it.",
+   "group": "Header",
+   "find": "run analyse analyze upload"
+  },
+  "top.tab.recall": {
+   "label": "Recall",
+   "does": "Every stored run: find one, open it for its plots and key values, and download its workbook.",
+   "group": "Header",
+   "find": "history past runs stored"
+  },
+  "top.tab.compare": {
+   "label": "Comparisons",
+   "does": "Overlay stored samples on one chart, such as polarization curves, EIS or OCV over a durability test, and export the chart with its data.",
+   "group": "Header",
+   "find": "overlay compare samples chart"
+  },
+  "top.tab.trends": {
+   "label": "Trends",
+   "does": "Follow one key value across samples over time, such as hours to death, with a trend line and a target.",
+   "group": "Header",
+   "find": "trend over time lifetime"
+  },
+  "top.new.see": {
+   "label": "See what’s new",
+   "does": "Opens Help at What’s new: what changed since your last visit.",
+   "group": "Header",
+   "where": "Under the tabs, the first time you open the portal after it changes."
+  },
+  "top.new.dismiss": {
+   "label": "Dismiss",
+   "does": "Hides this note. The changes stay listed in Help › What’s new.",
+   "group": "Header",
+   "where": "Under the tabs, the first time you open the portal after it changes."
+  },
+  "help.sec.tab": {
+   "label": "This tab",
+   "does": "What a tab is for, what each of its buttons does, and its guides.",
+   "group": "Help"
+  },
+  "help.sec.guides": {
+   "label": "Guides",
+   "does": "Guides that watch you do something on your real data and tick each step.",
+   "group": "Help"
+  },
+  "help.sec.new": {
+   "label": "What’s new",
+   "does": "What changed in the portal, newest first.",
+   "group": "Help"
+  },
+  "help.sec.caps": {
+   "label": "What the portal can do",
+   "does": "Everything the portal does, by tab, with what needs the admin code and since when.",
+   "group": "Help",
+   "find": "capabilities features"
+  },
+  "help.showme": {
+   "label": "Show me",
+   "does": "Closes Help, goes to the button and rings it.",
+   "group": "Help"
+  },
+  "help.start": {
+   "label": "Start",
+   "does": "Starts the guide. A card at the bottom of the window says each step and ticks it once it’s done.",
+   "group": "Help"
+  },
+  "help.switch": {
+   "label": "Describe buttons on hover",
+   "does": "Turns these cards on or off in this browser. While they’re off, buttons that show only an icon still show their name.",
+   "group": "Help",
+   "find": "turn off tooltips hover cards descriptions"
+  },
+  "help.close": {
+   "label": "Close",
+   "does": "Closes Help.",
+   "group": "Help"
+  },
+  "help.script": {
+   "label": "An analysis type",
+   "does": "Shows what this script does, the files it reads, what it stores and the values it asks for.",
+   "group": "Help",
+   "find": "script analysis type values parameters"
+  },
+  "help.pill": {
+   "label": "A tab’s name",
+   "does": "Shows Help for that tab: what it’s for, its buttons and its guides.",
+   "group": "Help"
+  },
+  "help.turnon": {
+   "label": "Turn on",
+   "does": "Turns button descriptions back on in this browser.",
+   "group": "Help"
+  },
+  "help.caps.filter": {
+   "label": "Everything, or without the admin code",
+   "does": "Lists everything the portal can do, or only what needs no admin code.",
+   "group": "Help"
+  },
+  "help.guide.skip": {
+   "label": "Skip step",
+   "does": "Moves the guide to its next step without waiting for this one.",
+   "group": "Help"
+  },
+  "help.guide.end": {
+   "label": "End guide",
+   "does": "Closes the guide. Whatever you did in it stays done.",
+   "group": "Help"
+  },
+  "ui.close": {
+   "label": "Close",
+   "does": "Closes this window.",
+   "group": "Shared",
+   "icon": true
+  },
+  "ui.cancel": {
+   "label": "Cancel",
+   "does": "Closes this window without doing anything.",
+   "group": "Shared"
+  },
+  "an.cmp.together": {
+   "label": "Compare All Together",
+   "does": "Overlays the selected plots, one plot per type. The comparison runs as a job, with its plot and workbook.",
+   "group": "The compare window",
+   "off": "Off while the comparison is being sent.",
+   "where": "In the window Compare Selected and Compare Historical open."
+  },
+  "an.cmp.same": {
+   "label": "Compare Same Conditions",
+   "does": "Overlays them split by conditions too: cell letter, temperature, RH, pressure and gas flows, a plot for each set.",
+   "group": "The compare window",
+   "off": "Off while the comparison is being sent.",
+   "where": "In the window Compare Selected and Compare Historical open."
+  },
+  "an.cmp.remove": {
+   "label": "Remove",
+   "does": "Takes this plot out of the comparison.",
+   "group": "The compare window",
+   "where": "In the window Compare Selected and Compare Historical open."
+  },
+  "an.lb.prev": {
+   "label": "Previous",
+   "does": "Shows the previous plot listed under Jobs. The left arrow key does too.",
+   "group": "A plot full size",
+   "where": "In the plot viewer.",
+   "icon": true
+  },
+  "an.lb.next": {
+   "label": "Next",
+   "does": "Shows the next plot listed under Jobs. The right arrow key does too.",
+   "group": "A plot full size",
+   "where": "In the plot viewer.",
+   "icon": true
+  },
+  "an.lb.zoom": {
+   "label": "Zoom in",
+   "does": "Zooms in. The + key does too.",
+   "group": "A plot full size",
+   "where": "In the plot viewer.",
+   "icon": true
+  },
+  "an.lb.zoomout": {
+   "label": "Zoom out",
+   "does": "Zooms out. The − key does too.",
+   "group": "A plot full size",
+   "where": "In the plot viewer.",
+   "icon": true
+  },
+  "an.lb.reset": {
+   "label": "Reset zoom",
+   "does": "Fits the plot to the window again. The 0 key does too.",
+   "group": "A plot full size",
+   "where": "In the plot viewer.",
+   "icon": true
+  },
+  "an.lb.dl": {
+   "label": "Download",
+   "does": "Downloads the plot shown.",
+   "group": "A plot full size",
+   "where": "In the plot viewer."
+  },
+  "cmp.stat.axis": {
+   "label": "What to average",
+   "does": "Averages current at each voltage (potentiostatic, the usual choice) or voltage at each current (galvanostatic).",
+   "group": "Statistical curves",
+   "where": "In the statistics window."
+  },
+  "cmp.stat.back": {
+   "label": "Back",
+   "does": "Closes the statistics without making a curve.",
+   "group": "Statistical curves",
+   "where": "In the statistics window."
+  },
+  "cmp.stat.create": {
+   "label": "Create curve",
+   "does": "Adds the mean, with its spread, to the chart and the legend.",
+   "group": "Statistical curves",
+   "off": "The curves have no overlapping range to average, or their plot data isn’t stored.",
+   "where": "In the statistics window."
+  }
+ }
+}
