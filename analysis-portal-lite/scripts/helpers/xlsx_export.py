@@ -14,9 +14,10 @@ sub-headers — so an exported workbook is interchangeable with one the analysis
 tab produced.
 
 Data sheets are reconstructed from stored sidecars, which hold every plotted
-series at the plotted resolution. Where a sidecar was not stored — cleaning, by
-default, since its plots were 81 % of a run's payload — the Summary survives and
-the Data sheet is replaced by a note saying so, rather than being silently absent.
+series at the plotted resolution. Where a sidecar was not stored — an electrode
+cleaning's all-cycles figure, by default, since cleaning plots were 81 % of a
+run's payload — the Summary survives and the Data sheet is replaced by a note
+saying so, rather than being silently absent.
 """
 
 import io

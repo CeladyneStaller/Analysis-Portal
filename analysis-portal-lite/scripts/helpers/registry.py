@@ -32,7 +32,7 @@ from typing import Any, Dict, List, Optional, Tuple
 
 def _metric(name: str, sources: List[str], unit: str, *,
             better: int = 0, show: Optional[str] = None, scale: float = 1,
-            index: bool = True) -> Dict[str, Any]:
+            index: bool = True, explains: Optional[Tuple[str, str]] = None) -> Dict[str, Any]:
     """One metric.
 
     name     canonical name, as the index and the views carry it
@@ -41,10 +41,16 @@ def _metric(name: str, sources: List[str], unit: str, *,
     show     unit it is displayed in; `scale` converts stored to shown
     better   +1 higher is better, -1 lower is better, 0 not ranked
     index    promoted to the index; False keeps it in the detail record only
+    explains (metric, text): not a value of its own, never a column or a
+             trend: in the index only to say why `metric` is blank for a
+             unit, `text` saying it with '{}' for this value
     """
-    return {'name': name, 'sources': list(sources), 'unit': unit,
-            'show': show or unit, 'scale': scale, 'better': better,
-            'index': index}
+    m = {'name': name, 'sources': list(sources), 'unit': unit,
+         'show': show or unit, 'scale': scale, 'better': better,
+         'index': index}
+    if explains:
+        m['explains'] = list(explains)
+    return m
 
 
 # Families. A run belongs to the family of its analyses; `scripts` names the
@@ -82,7 +88,12 @@ ANALYSES: Dict[str, Dict[str, Any]] = {
     'ecsa':       {'label': 'ECSA', 'family': 'fc', 'letter': 'A'},
     'ocv':        {'label': 'OCV', 'family': 'fc', 'letter': 'O'},
     'activation': {'label': 'Activation', 'family': 'fc', 'letter': 'B'},
-    'cleaning':   {'label': 'Electrode cleaning', 'family': 'fc', 'letter': 'C'},
+    # Its diagnostics figure is the one stored (jsonbin.SIDECAR_EXCLUDE_BUCKETS
+    # leaves the all-cycles figure out). No main plots: run detail lays it out
+    # as the other fuel-cell analyses, not a tab per step. Its bookkeeping:
+    # inputs, the mean charge the roughness factor shows, the area-scaled ECSA.
+    'cleaning':   {'label': 'Electrode cleaning', 'family': 'fc', 'letter': 'C',
+                   'bookkeeping': ['geo_area', 'loading_mg_cm2', 'Q_HUPD_final_mC_cm2', 'ECSA_cm2']},
     'CLR':        {'label': 'Catalyst layer resistance', 'family': 'fc'},
     # FC Durability: one whole-test unit per sample, holding the test's
     # summary values. Its plots are shown by run detail as the whole test,
@@ -166,6 +177,26 @@ METRICS: Dict[str, List[Dict[str, Any]]] = {
     'ecsa': [
         _metric('Average ECSA', ['Average ECSA', 'average_ECSA_m2_per_g',
                                  'Avg ECSA (m2/g)'], 'm²/g', better=1),
+    ],
+    # Electrode cleaning (December 2026): three in the index, for Recall's columns
+    # and Trends; the rest beside the plots. A file that didn't converge has no
+    # Cycles to converge, and the cycles it ran say why (explains). How much the
+    # double layer fell is neither good nor bad.
+    'cleaning': [
+        _metric('Final ECSA', ['ECSA_m2_per_g', 'ECSA'], 'm²/g', better=1),
+        _metric('Cycles to converge', ['convergence_cycle', 'Convergence cycle'], 'cycles', better=-1),
+        _metric('DL reduction', ['DL_reduction_pct', 'DL_reduction'], '%'),
+        _metric('Cycles run', ['cycles_unconverged'], 'cycles',
+                explains=('Cycles to converge', 'Not reached in {} cycles')),
+        _metric('Roughness factor', ['roughness_factor', 'RF'], 'cm²_Pt/cm²', index=False),
+        _metric('Q_H_UPD anodic', ['Q_anodic_final_mC_cm2', 'Q_anodic_final'], 'mC/cm²', index=False),
+        _metric('Q_H_UPD cathodic', ['Q_cathodic_final_mC_cm2', 'Q_cathodic_final'], 'mC/cm²', index=False),
+        _metric('DL initial', ['DL_initial_mA_cm2', 'DL_initial'], 'mA/cm²', index=False),
+        _metric('DL final', ['DL_final_mA_cm2', 'DL_final'], 'mA/cm²', index=False),
+        _metric('Scan rate', ['scan_rate_mV_s', 'Scan rate'], 'mV/s', index=False),
+        _metric('Cycles', ['n_cycles', 'Cycles'], '', index=False),
+        _metric('Half-sweeps left out', ['half_sweeps_left_out', 'Half-sweeps left out'], '', index=False),
+        _metric('Q ratio', ['Q_ratio_final'], '', index=False),
     ],
     # One step-less unit per FC Durability test. Hours to death exists only
     # for a sample that died: absent means alive, censored at Hours tested.

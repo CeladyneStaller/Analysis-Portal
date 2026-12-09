@@ -1741,6 +1741,8 @@
   }
   .pg-val.miss { color: var(--text-dim); opacity: .45; }
   .pg-head { grid-row: 1; }
+  .pg-heads { display: flex; flex-direction: column; gap: 6px; }
+  .pg-kept { font-size: 10.5px; font-family: var(--mono); color: var(--text-dim); text-align: center; }
   .pg-step {
     font-family: var(--mono); font-size: 11.5px; color: var(--accent);
     text-align: center; padding: 8px 0 4px;
@@ -3236,6 +3238,22 @@
   .vf-own svg { width: 13px; height: 13px; flex: none; }
   .vf-own:first-of-type { margin-left: auto; }
   .vf-own.show ~ .count { margin-left: 0; }
+  /* Analysed by (December 2026): whose a sample is, in Recall's column and on the pick lists' rows. */
+  .own-who { white-space: nowrap; }
+  .own-who.none { color: var(--text-dim); font-style: italic; }
+  .own-more { margin-left: 5px; font-family: var(--mono); font-size: 10.5px; color: var(--text-dim);
+    background: var(--surface-raised); border-radius: 8px; padding: 0 6px; }
+  .own-cl { margin-left: 4px; font-size: 11px; color: var(--text-dim); }
+  .own-opt .own-me { color: var(--text-dim); margin-left: 4px; }
+  .own-opt.none .own-l { font-style: italic; color: var(--text-dim); }
+  .own-sep { height: 1px; background: var(--border); margin: 4px 0; }
+  .vf-pre.dim { opacity: .45; pointer-events: none; }
+  .vf-chip.dim { opacity: .75; padding-right: 10px; }
+  .cmp-pwho { font-size: 12px; overflow: hidden; text-overflow: ellipsis; }
+  #cmpPick.owners .cmp-prow { grid-template-columns: min(var(--pick-namew, 250px), 60%) 96px 128px 1fr auto; }
+  #cmpPick.owners .cmp-prow.tick { grid-template-columns: 26px min(var(--pick-namew, 250px), 60%) 96px 128px 1fr; }
+  #cmpPick.owners .cmp-prow.cp-prow { grid-template-columns: min(var(--pick-namew, 238px), 60%) 84px 128px 1fr auto; }
+  #trPicks.owners .cmp-prow { grid-template-columns: min(var(--pick-namew, 250px), 60%) 96px 128px 1fr auto; }
   .vf-claimbar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 12px 18px 0;
     padding: 10px 12px; border: 1px solid var(--accent-strong); background: var(--accent-glow);
     border-radius: var(--radius); font-size: 12.5px; line-height: 1.45; }
@@ -4615,8 +4633,7 @@ PortalHelp.start();
     <div class="section section-menus">
       <div class="section-head">
         Analysis History
-        <!-- yours, and claiming samples from before who ran what was recorded: with a sign-in only (December 2026) -->
-        <button type="button" class="vf-own" id="vfMine" aria-pressed="false" data-help="rc.mine" onclick="vfSetMine(!VF_MINE)">Only samples I analysed</button>
+        <!-- claiming samples from before who ran what was recorded: with a sign-in only (December 2026) -->
         <button type="button" class="vf-own" id="vfClaim" aria-pressed="false" data-help="rc.claim" onclick="vfSetClaim(!VF_CLAIM)">Claim past samples</button>
         <span class="count" id="viewCount">0</span>
         <button class="view-refresh" data-help="rc.refresh" onclick="loadViewRuns(true)">Refresh</button>
@@ -4664,6 +4681,16 @@ PortalHelp.start();
             <select id="vf-stand" onchange="applyViewFilters()">
               <option value="">All</option>
             </select>
+          </span>
+          <!-- Analysed by: with a sign-in only (December 2026) -->
+          <span class="vf-anchor" id="vf-by-anchor" style="display: none">
+            <span class="vf-pre vf-multi" id="vf-by-wrap" data-help="rc.by" onclick="vfToggleByPop()"
+                  tabindex="0" role="button" aria-haspopup="true" onkeydown="ownKeyOpen(event, vfToggleByPop)">
+              <span class="vf-pre-label">Analysed by</span>
+              <span class="vf-multi-val" id="vf-by-val">Anyone</span>
+              <span class="vf-caret">▾</span>
+            </span>
+            <div class="vf-pop" id="vfByPop"></div>
           </span>
           <span class="vf-dates" id="vf-dates-wrap">
             <input type="date" id="vf-since" onchange="applyViewFilters()"
@@ -4792,6 +4819,21 @@ PortalHelp.start();
               <option value="none">not yet added</option>
               <option value="some">already added</option>
             </select></span>
+          <span class="vf-anchor" id="cfw-by-anchor" style="display: none">
+            <span class="cmp-pre vf-multi" id="cfw-by" data-help="cmp.by" onclick="cmpToggleByPop()"
+                  tabindex="0" role="button" aria-haspopup="true" onkeydown="ownKeyOpen(event, cmpToggleByPop)">
+              <span class="pre">Analysed by</span>
+              <span class="vf-multi-val" id="cfByVal">Anyone</span>
+              <span class="vf-caret">▾</span>
+            </span>
+            <div class="vf-pop" id="cfByPop"></div>
+          </span>
+          <span class="cmp-pre" id="cfw-sort"><span class="pre">Sort</span>
+            <select id="cf-sort" onchange="CF.sort=this.value;cmpRenderPick()">
+              <option value="">Newest first</option>
+              <option value="name">Sample name</option>
+              <option value="by">Analysed by</option>
+            </select></span>
           <span class="cp-only" id="cpPickCtl"></span>
           <span class="spacer"></span>
           <span class="cmp-hint" id="cmpPickHint"></span>
@@ -4857,6 +4899,21 @@ PortalHelp.start();
             </span>
             <div class="vf-pop" id="trCondPop"></div>
           </span>
+          <span class="vf-anchor" id="trwBy-anchor" style="display: none">
+            <span class="cmp-pre vf-multi" id="trwBy" data-help="tr.by" onclick="trToggleByPop()"
+                  tabindex="0" role="button" aria-haspopup="true" onkeydown="ownKeyOpen(event, trToggleByPop)">
+              <span class="pre">Analysed by</span>
+              <span class="vf-multi-val" id="trByVal">Anyone</span>
+              <span class="vf-caret">▾</span>
+            </span>
+            <div class="vf-pop" id="trByPop"></div>
+          </span>
+          <span class="cmp-pre" id="trwSort"><span class="pre">Sort</span>
+            <select id="trSort" onchange="TR_SORT=this.value;trRender()">
+              <option value="">Newest first</option>
+              <option value="name">Sample name</option>
+              <option value="by">Analysed by</option>
+            </select></span>
           <span class="cmp-spacer"></span>
           <span class="cmp-hint" id="trPickHint"></span>
           <button class="btn btn-sm" data-help="tr.addall" onclick="trPickAll(true)">Add all shown</button>
@@ -5252,7 +5309,7 @@ async function loadViewRuns(force, quiet) {
     // so nothing is redrawn: an open run detail, the Comparisons picker and
     // the Trends panel stay as they are.
     const json = JSON.stringify([data.runs || [], data.facets || null,
-                                 data.registry || null, data.analysis_aliases || null]);
+                                 data.registry || null, data.analysis_aliases || null, data.people || null]);
     const same = quiet && json === _viewShown;
     _viewShown = json;
     const was = new Map(_viewRuns.map(e => [runKey(e), runStamp(e)]));
@@ -5369,7 +5426,7 @@ function clearAllFilters() {
   VF_ANALYSES = new Set();
   VF_COLS = null;
   VF_COND = {};
-  VF_MINE = false;
+  VF_BY = new Set();
   vfOwnSync();
   applyViewFilters();
 }
@@ -5410,9 +5467,11 @@ function renderFilterChips(active) {
       + `<span class="x" aria-label="Use every condition again"`
       + ` data-help="rc.chip.cond" onclick="vfClearSteps('${escapeAttr(a)}')">×</span></span>`);
   });
-  if (active.mine) chips.push(
-    `<span class="vf-chip"><span class="k">analysed by</span>me`
-    + `<span class="x" aria-label="Show everyone’s samples" data-help="rc.chip.mine" onclick="vfSetMine(false)">×</span></span>`);
+  // Analysed by; in claim mode, which lists only samples nobody is recorded on, set aside.
+  if (active.by) chips.push(active.claim
+    ? `<span class="vf-chip dim"><span class="k">analysed by</span>${escapeHtml(active.by)} · set aside while claiming</span>`
+    : `<span class="vf-chip"><span class="k">analysed by</span>${escapeHtml(active.by)}`
+      + `<span class="x" aria-label="Show everyone’s samples" data-help="rc.chip.by" onclick="vfSetBy([])">×</span></span>`);
   if (VF_COLS) chips.push(
     `<span class="vf-chip"><span class="k">columns</span>${VF_COLS.size} chosen`
     + `<span class="x" aria-label="Follow the filter again"`
@@ -5443,6 +5502,8 @@ function unitValues(d) {
   const out = [];
   const kv = d.key_values || {};
   Object.entries(kv).forEach(([raw, v]) => {
+    // An entry that only says why another is blank (registry `explains`) is no value of its own (December 2026).
+    if ((regMetric(d.Analysis, canonMetric(raw)) || {}).explains) return;
     if (typeof v === 'number' && isFinite(v)) out.push([canonMetric(raw), v, false]);
   });
   if (d.Analysis === 'fc_durability') {
@@ -5742,10 +5803,14 @@ function vfTogglePop(id) {
   el.classList.toggle('show');
 }
 document.addEventListener('click', ev => {
+  // A button that rebuilt its own list is no longer in it when the click gets here: the path the click took says
+  // where it was (December 2026).
+  if (ev.composedPath().some(n => n instanceof Element && n.classList.contains('vf-pop'))) return;
   if (ev.target.closest('.vf-pop') || ev.target.closest('#vf-analysis-wrap')
       || ev.target.closest('#vfColBtn') || ev.target.closest('.vr-gtitle')
       || ev.target.closest('#trwCond') || ev.target.closest('#trAddBtn')
-      || ev.target.closest('#cfw-cond')) return;
+      || ev.target.closest('#cfw-cond') || ev.target.closest('#vf-by-wrap')
+      || ev.target.closest('#cfw-by') || ev.target.closest('#trwBy')) return;
   document.querySelectorAll('.vf-pop').forEach(p => p.classList.remove('show'));
   VF_STEP_POP_FOR = null;
 });
@@ -5882,11 +5947,12 @@ function applyViewFilters() {
   const until = document.getElementById('vf-until').value;
   const fam = vfFamily();
 
-  const passes = r => {
+  // `skipBy`: every filter but Analysed by, for the counts in its list.
+  const passes = (r, skipBy) => {
     if (samples.length
         && !samples.some(q => String(r.sample_name || '').toLowerCase().includes(q))) return false;
-    // Only mine; in claim mode, only what can be claimed (December 2026).
-    if (VF_MINE && !lkIsMine(r, LK_ME)) return false;
+    // Analysed by, set aside in claim mode; in claim mode, only what can be claimed (December 2026).
+    if (!skipBy && LK_ME && !VF_CLAIM && !ownPasses(r, VF_BY)) return false;
     if (VF_CLAIM && !lkClaimable(r)) return false;
     if (script && r.script !== script) return false;
     if (stand && !standMatches(r.stand, stand)) return false;
@@ -5930,7 +5996,11 @@ function applyViewFilters() {
   _vfRows = rows;
   vfRenderControls(rows);
   if (VF_STEP_POP_FOR) vfSyncStepPop();
-  renderFilterChips({ sample, script, stand, since, until, mine: VF_MINE });
+  // Analysed by lists the family's people, each counted under the other filters.
+  vfRenderBy(_viewRuns.filter(r => inFamily(r, fam)),
+             _viewRuns.filter(r => passes(r, true) && inFamily(r, fam) && holds(r, VF_ANALYSES)));
+  renderFilterChips({ sample, script, stand, since, until,
+                      by: LK_ME && VF_BY.size ? ownText(VF_BY, LK_ME, _viewPeople) : '', claim: VF_CLAIM });
   // The Comparisons picker is built from the same index, so it follows a load.
   if (document.getElementById('cmpPick')) cmpRenderPick();
   renderViewRuns(rows);
@@ -6084,6 +6154,8 @@ const METRIC_DIR = {
   'Hours tested': 1, 'Hours to death': 1, 'OCV initial': 1,
   'OCV decay rate': -1, 'OCV loss': -1, 'j_xover initial': -1, 'j_xover final': -1,
   'R_short final': 1, 'RH cycles tested': 1, 'RH cycles to death': 1,
+  // Electrode cleaning (December 2026): how far the double layer fell is neither good nor bad (UNTINTED_METRICS).
+  'Final ECSA': 1, 'Cycles to converge': -1,
 };
 // Preference order for which metrics earn a column; the table shows the first
 // few that are actually present. FC Durability leads with its lifetime, Hours
@@ -6094,13 +6166,14 @@ const COLUMN_ORDER = ['OCV', 'V @ 1 A/cm²', 'j @ 0.65 V', 'HFR', '|j_xover|',
                       'Average ECSA', 'Peak P',
                       'Hours to death', 'Hours tested', 'OCV initial', 'OCV decay rate',
                       'OCV loss', 'j_xover initial', 'j_xover final', 'R_short final',
-                      'RH cycles to death', 'RH cycles tested'];
+                      'RH cycles to death', 'RH cycles tested',
+                      'Final ECSA', 'Cycles to converge', 'DL reduction'];
 const MAX_METRIC_COLUMNS = 5;
 // How long a test has run is neither good nor bad, so its column is sortable
 // but never tinted: a long test that died is not the best sample. The registry
 // says so for FC Durability (better 0); this is the fallback by bare name,
 // read by metricDir and by the Trends tab.
-const UNTINTED_METRICS = new Set(['Hours tested', 'RH cycles tested']);
+const UNTINTED_METRICS = new Set(['Hours tested', 'RH cycles tested', 'DL reduction']);
 
 let _sortKey = null, _sortDir = -1;
 
@@ -6108,6 +6181,20 @@ let _sortKey = null, _sortDir = -1;
 // across the sample's units, in the unit it is shown in: the step it came
 // from, how many units (or cells) it stands for, and whether it is a lower
 // bound (a live FC Durability sample's lifetime, unitValues).
+// Why a run's cell is blank, where its index entry says: a registry metric that `explains` the blank one, from the
+// units in scope that carry it ("Not reached in 50 cycles": an electrode cleaning that never converged). '' where
+// nothing says (December 2026).
+function blankWhy(r, analysis, metric, scope) {
+  const ex = Object.values(_regByName[anaOf(analysis)] || {})
+    .find(m => m && Array.isArray(m.explains) && m.explains[0] === metric);
+  if (!ex) return '';
+  const vals = [...new Set((r.Data || [])
+    .filter(d => String(d.Analysis || '') === analysis && (!scope || scope(d)))
+    .map(d => (d.key_values || {})[ex.name])
+    .filter(v => typeof v === 'number' && isFinite(v)))];
+  return vals.length ? ex.explains[1].replace('{}', vals.map(fmtNum).join(' or ')) : '';
+}
+
 function sampleMetrics(run, analysis, scope) {
   const out = {};
   // Scoped when an analysis is named, because a metric name is not unique:
@@ -6215,6 +6302,8 @@ function sortRuns(rows) {
       return String(a.run_date || a.timestamp || '')
         .localeCompare(String(b.run_date || b.timestamp || '')) * _sortDir;
     }
+    // Analysed by: yours first, then A–Z, Not recorded last either way (ownCompare).
+    if (_sortKey === 'by') return LK_ME ? ownCompare(a, b, LK_ME, _viewPeople, _sortDir) : 0;
     // The sort key is a column id, so it names the analysis too — sorting by
     // the EIS HFR column must not fall back to the polarization curve's.
     const k = vfColParts(_sortKey);
@@ -6241,7 +6330,7 @@ function setSort(key) {
   // electrolyzer. The key is a column id, so the direction is that column's
   // (analysis, metric); looking the id up by bare name found nothing and
   // sorted every column descending.
-  if (key === 'sample') _sortDir = 1;
+  if (key === 'sample' || key === 'by') _sortDir = 1;
   else if (key === 'date') _sortDir = -1;
   else {
     const k = vfColParts(key);
@@ -6285,6 +6374,8 @@ function renderViewRuns(rows) {
                                                colInfo[c].analysis,
                                                vfCondScope(colInfo[c].analysis)); });
   const sorted = sortRuns(rows);
+  // Who analysed each sample: with a sign-in only (December 2026).
+  const owners = !!LK_ME;
 
   const body = sorted.map(r => {
     const scoped = {};
@@ -6295,7 +6386,10 @@ function renderViewRuns(rows) {
         || (scoped[analysis] = sampleMetrics(r, analysis || undefined,
                                              vfCondScope(analysis)));
       const e = m[metric];
-      if (!e) return `<td class="num miss${sep}">—</td>`;
+      if (!e) {
+        const why = blankWhy(r, analysis, metric, vfCondScope(analysis));
+        return `<td class="num miss${sep}"${why ? ` title="${escapeAttr(why)}"` : ''}>—</td>`;
+      }
       if (e.censored) {
         // The column's display unit, from the registry (sampleMetrics).
         const unit = e.unit ? ' ' + e.unit : '';
@@ -6328,6 +6422,7 @@ function renderViewRuns(rows) {
       ${tick}<td class="sample-cell">${escapeHtml(r.sample_name || '—')}</td>
       <td class="mono" title="${escapeAttr(runDateTitle(r))}">${escapeHtml(runDateLabel(r))}</td>
       <td class="stand-cell">${escapeHtml(r.stand || '—')}</td>
+      ${owners ? `<td class="by-cell">${ownCellHtml(r, LK_ME, _viewPeople)}</td>` : ''}
       <td>${analysisStrip(r)}</td>
       ${cells}
     </tr>`;
@@ -6344,7 +6439,7 @@ function renderViewRuns(rows) {
   // The group title is where the step scope belongs: it is the heading over
   // exactly the columns the scope changes.
   const band = grouped ? `<tr class="vr-gband">
-      <th colspan="${VF_CLAIM ? 5 : 4}"></th>
+      <th colspan="${(VF_CLAIM ? 5 : 4) + (owners ? 1 : 0)}"></th>
       ${groups.map((g, gi) => {
         const c = vfCondCount(rows, g.analysis);
         return `<th colspan="${g.metrics.length}"`
@@ -6364,7 +6459,7 @@ function renderViewRuns(rows) {
           ${allTicked ? 'checked' : ''} onchange="vfTickAll(this.checked)"></th>` : ''}
       ${sortable('sample', 'Sample')}
       ${sortable('date', 'Run date')}
-      <th>Stand</th><th>Analyses</th>
+      <th>Stand</th>${owners ? sortable('by', 'Analysed by') : ''}<th>Analyses</th>
       ${groups.map(g => g.metrics.map(c =>
           sortable(c, colInfo[c].metric,
                    'num' + (starts.has(c) ? ' vr-sep' : ''),
@@ -7107,6 +7202,11 @@ function rdRowValues(a, row) {
     const name = (_regBySource[anaOf(a)] || {})[k];
     const m = name && regMetric(a, name);
     if (m) {
+      // Only why another is blank (December 2026): said under that one, never a value of its own.
+      if (m.explains) {
+        if (!(m.explains[0] in out)) out[m.explains[0]] = { value: m.explains[1].replace('{}', fmtNum(row[k])), unit: '' };
+        return;
+      }
       if (name in out && !out[name].bare) return;
       const src = (m.sources || []).find(num);
       out[name] = { value: row[src] * (m.scale || 1), unit: m.show || m.unit || '' };
@@ -7319,7 +7419,7 @@ function rdWholeTestBlock(row) {
 
 function rdAnalysisGrid(detail, bucket, plots, jobId) {
   const whole = rdWholeTestRows(detail, bucket, plots);
-  const cols = plots.map(p => ({
+  const cols = rdCleaningCols(detail, bucket, plots) || plots.map(p => ({
     plot: p,
     step: String((p.conditions || {}).step || ''),
     cond: conditionSummary(p.conditions || {}),
@@ -7346,7 +7446,7 @@ function rdAnalysisGrid(detail, bucket, plots, jobId) {
   const anyRenderable = plots.some(p => p.renderable);
   if (anyRenderable) {
     cells += '<div class="pg-head"></div>';
-    cells += cols.map(c => pgHead(detail, c.plot, jobId)).join('');
+    cells += cols.map(c => c.plots ? rdCleaningHead(detail, c.plots, jobId) : pgHead(detail, c.plot, jobId)).join('');
   }
 
   // A whole-test analysis has no steps, and its files feed every plot, so
@@ -7382,6 +7482,57 @@ function rdAnalysisGrid(detail, bucket, plots, jobId) {
   return whole.map(rdWholeTestBlock).join('')
     + `<div class="pg-scroll"><div class="pgrid"
     style="grid-template-columns:${template}">${cells}</div></div>`;
+}
+
+// An electrode cleaning draws two figures of each file, its diagnostics (stored) and all its cycles (kept in the run's
+// own files): one column per file, its figures stacked, the one drawn first, and its values once (December 2026).
+// null for any other analysis.
+function rdCleaningCols(detail, bucket, plots) {
+  if (anaOf(bucket) !== 'cleaning') return null;
+  const by = new Map();
+  plots.forEach(p => {
+    // A file's two figures are named for it alike: cleaning_cycles_<file>, cleaning_diagnostics_<file>.
+    const k = String(p.plot || '').replace(/^cleaning_(?:cycles|diagnostics)_/, '');
+    if (!by.has(k)) by.set(k, []);
+    by.get(k).push(p);
+  });
+  return [...by.values()].map(ps => {
+    ps.sort((x, y) => (y.renderable ? 1 : 0) - (x.renderable ? 1 : 0));
+    const vals = {};
+    ps.forEach(p => Object.entries(rdCleaningVals(detail, bucket, p)).forEach(([n, v]) => {
+      if (!(n in vals)) vals[n] = v;
+    }));
+    return { plot: ps[0], plots: ps, step: String((ps[0].conditions || {}).step || ''),
+             cond: conditionSummary(ps[0].conditions || {}), vals };
+  });
+}
+
+// A cleaning figure's values: its readouts and its own file's summary row, the one whose label the figure is named
+// by (cleaning_diagnostics_<label>, spaces and slashes as the module spells them). plotMetrics takes every row at the
+// figure's step too, so two cleanings at one step would read alike; that is kept only for a figure no row names.
+function rdCleaningVals(detail, bucket, plot) {
+  const file = String(plot.plot || '').replace(/^cleaning_(?:cycles|diagnostics)_/, '');
+  const named = summaryRows(detail).filter(row => {
+    if (row.Analysis && row.Analysis !== bucket) return false;
+    const label = String(row.Label || row.label || '');
+    return !!label && (label === file || label.replace(/ /g, '_').replace(/[\\/]/g, '-') === file);
+  });
+  if (!named.length) return plotMetrics(detail, bucket, plot, false);
+  const out = rdReadouts(bucket, plot);
+  named.forEach(row => Object.entries(rdRowValues(bucket, row)).forEach(([name, val]) => rdLay(out, name, val)));
+  return out;
+}
+
+// A file's head: its stored figures, stacked; a figure whose plot data the store leaves out (the all-cycles figure,
+// by design) is said in a line under them, not drawn as an empty box. None stored: the one placeholder.
+function rdCleaningHead(detail, plots, jobId) {
+  const drawn = plots.filter(p => p.renderable);
+  if (!drawn.length) return pgHead(detail, plots[0], jobId);
+  const what = p => /^cleaning_cycles_/.test(p.plot || '') ? 'All-cycles figure'
+    : /^cleaning_diagnostics_/.test(p.plot || '') ? 'Diagnostics figure' : 'A figure';
+  return `<div class="pg-head pg-heads">${drawn.map(p => pgHead(detail, p, jobId)).join('')}${plots
+    .filter(p => !p.renderable).map(p => `<div class="pg-kept" title="Left out of the store: the figure is among the `
+      + `run’s own output files">${escapeHtml(what(p))}: plot data not stored</div>`).join('')}</div>`;
 }
 
 // ── Summary attribution ─────────────────────────────────────────
@@ -8130,6 +8281,12 @@ const CMP_TYPES = {
                x: 'Cell voltage (V)', y: 'Current density (mA/cm²)', opts: [] },
   ecsa:      { label: 'ECSA',
                x: 'Potential (V)', y: 'Current density (mA/cm²)', opts: [] },
+  // Electrode cleaning (December 2026): a step's stored diagnostics figure (plotType), its final cycle as j/ν, which
+  // puts cleanings at any scan rate on one scale; or its cathodic H_UPD charge against cycle (CMP_OPT.clq). A loop
+  // and counts of cycles that differ have no mean: no statistical curve.
+  cleaning:  { label: 'Electrode cleaning', analysis: 'cleaning', plotType: 'cleaning_diagnostics',
+               x: 'Potential (V)', y: 'j/ν (mF/cm²)', stats: false,
+               opts: [['clq', 'H_UPD charge against cycle instead']] },
   // FC Durability keeps one whole-test unit per sample (no steps), holding a
   // plot per quantity against hold hours. A type names its analysis and plot
   // type, and which of the plot's lines are series: every condition, RH or
@@ -8159,7 +8316,7 @@ const CMP_TYPES = {
   fcdur_ecsa:  { label: 'Durability — ECSA', analysis: 'fc_durability', whole: true,
                  plotType: 'fcdur_ecsa_vs_time', x: 'Hold time (h)', dots: true,
                  y: 'Roughness factor (cm² Pt/cm²)', panel: /^Roughness/i,
-                 series: l => !!l, opts: [] },
+                 series: l => !!l && !CMP_CLEAN_LINE.test(l), opts: [] },
   fcdur_perf:  { label: 'Durability — performance', analysis: 'fc_durability', whole: true,
                  plotType: 'fcdur_perf_vs_time', x: 'Hold time (h)', y: 'V @ 1 A/cm² (V)',
                  panel: /^V @ 1/i, dots: true, series: l => !!l,
@@ -8192,6 +8349,9 @@ const CMP_TYPES = {
 const CMP_WHOLE = 'test';
 const CMP_NOCELL = '(no cell)';
 const cmpWholeType = (type) => !!(CMP_TYPES[type] || {}).whole;
+// FC Durability's ECSA plot carries the electrode cleaning's roughness factor beside the ECSA CV's (December 2026):
+// its line, by name, which the durability ECSA charts leave out.
+const CMP_CLEAN_LINE = /^Cleaning\b/;
 const cmpElxType = (type) => (CMP_TYPES[type] || {}).fam === 'elx';
 // The analysis a type's units are of: its own id for the fuel-cell steps.
 const cmpAnalysisOf = (type) => (CMP_TYPES[type] || {}).analysis || type;
@@ -8235,8 +8395,8 @@ let CMP_SEL = new Map();            // sample key -> Set of step codes
 let CMP_HIDDEN = new Set();         // "key::step"
 let CMP_BAND = new Set();           // curve ids whose high–low band is shaded
 let CMP_OPT = { irfree: false, power: false, j065: false, x_cyc: false, bin_h: 0,
-                ecyc: 'last', eir: false, ehold: '', efit: false };
-let CF = { stand: '', step: '', cond: '', has: '' };
+                ecyc: 'last', eir: false, ehold: '', efit: false, clq: false };
+let CF = { stand: '', step: '', cond: '', has: '', by: new Set(), sort: '' };   // by, sort: Analysed by (December 2026)
 let CMP_SERIES = new Map();         // "key::analysis::step" -> series payload
 let CMP_LOADING = false;
 // Bumped when a sample's fetched data is dropped (viewForgetRuns): a fetch
@@ -8287,6 +8447,7 @@ const CMP_METRICS = {
   eis:       ['HFR', 'R_ohm', 'R_ct'],
   crossover: ['|j_xover|', 'H₂ flux'],
   ecsa:      ['Average ECSA', 'Average RF'],
+  cleaning:  ['Final ECSA', 'Cycles to converge', 'DL reduction'],
   fcdur_ocv:   ['Hours to death', 'OCV loss', 'OCV decay rate'],
   fcdur_xover: ['Hours to death', 'j_xover final', 'R_short final'],
   fcdur_hfr:   ['Hours to death', 'Hours tested'],
@@ -8351,6 +8512,7 @@ function cmpUnitMetrics(unit, key) {
   if (cmpElxType(CMP_TYPE)) return cmpElxShown(cmpAnalysisOf(CMP_TYPE), unit.kv);
   const have = {};
   Object.entries(unit.kv || {}).forEach(([k, v]) => {
+    if ((regMetric(cmpAnalysisOf(CMP_TYPE), canonMetric(k)) || {}).explains) return;   // no value (December 2026)
     if (typeof v === 'number' && isFinite(v)) have[canonMetric(k)] = v;
   });
   const out = [];
@@ -8799,7 +8961,8 @@ function cmpAsks(type, key, code) {
     return [].concat(t.plotType).map(pt => ({ ...base, plot_type: pt }))
       .concat(type === 'elx_pc' ? [{ ...base, plot_type: CMP_IR_PLOT, every: true, title: true }] : []);
   }
-  if (!t.whole) return [{ key, analysis: type, step: code }];
+  // A step of its analysis's plot; of the type's plot where it names one (the cleaning's diagnostics figure).
+  if (!t.whole) return [{ key, analysis: cmpAnalysisOf(type), step: code, ...(t.plotType ? { plot_type: t.plotType } : {}) }];
   const s = { key, analysis: t.analysis, step: '', plot_type: t.plotType };
   // A type that smooths its trace (bins) computes from the stored points, so
   // it asks for them whole: the store otherwise thins a line past 400 points
@@ -8867,6 +9030,16 @@ function cmpPickLine(sr) {
   if (t.fam === 'elx') {
     const p = cmpElxPick(sr);
     return p.why != null ? null : { ...p, xlabel: cmpElxLabels().x, ylabel: cmpElxLabels().y };
+  }
+  // An electrode cleaning's diagnostics figure: its final cycle, j/ν; or, ticked, its cathodic H_UPD charge per cycle.
+  // A figure without the panel (a cleaning too coarse to integrate has no charge line) draws nothing.
+  if (CMP_TYPE === 'cleaning') {
+    const q = !!CMP_OPT.clq;
+    const ax = sr.axes.find(a => (q ? /^Q_H_UPD/ : /^j\/ν/).test(a.ylabel || ''));
+    const ln = ax && (ax.lines || []).find(l => (q ? /^Q cathodic/ : /^Final/).test(l.label || ''));
+    if (!ln) return null;
+    return q ? { pts: zip(ln), xlabel: 'Cycle', ylabel: 'Q_H_UPD, cathodic (mC/cm²)', dots: true }
+             : { pts: zip(ln), xlabel: t.x, ylabel: t.y };
   }
   // The crossover figure is three panels and the first is the raw CV; the
   // comparison wants the averaged current. Fall back to the first axis for
@@ -9574,6 +9747,8 @@ const CMP_UNDRAWN_WHY = {
   'RH cycles not loaded': 'RH cycles could not be fetched (set x to hold hours and back to try again)',
   'no j @ 0.65 V stored': 'stored before j @ 0.65 V replaced j @ 0.6 V '
     + '(analyse and store it again to add it)',
+  'no ECSA CV': 'no ECSA CV in this test: its ECSA plot holds only the electrode cleaning’s roughness factor, '
+    + 'which this chart leaves out',
   'no iR correction stored': 'no iR correction stored: the pol-curve run had no current-dependent EIS',
   'cycled at fixed current': 'cycled at fixed current, so it has a voltage per cycle; this chart is '
     + 'current density per cycle at a fixed voltage, the kind of the first run added',
@@ -9587,6 +9762,7 @@ function cmpUndrawn(key, sr) {
   if (CMP_TYPE === 'fcdur_perf' && CMP_OPT.j065 && !cmpPickSeries(sr).length) {
     return 'no j @ 0.65 V stored';
   }
+  if (CMP_TYPE === 'fcdur_ecsa' && !cmpPickSeries(sr).length) return 'no ECSA CV';
   if (!cmpCycAxis()) return '';
   const m = CMP_CYC.get(key);
   return m === null ? 'no RH cycles counted' : m === false ? 'RH cycles not loaded' : '';
@@ -10047,6 +10223,7 @@ const cmpElxHint = () => (CMP_TYPES[CMP_TYPE] || {}).stepless
 
 // Each chart type's help key, written out for the help check (app/help/comparisons.json).
 const CMP_TYPE_HELP = { polcurve: 'cmp.type.pol', eis: 'cmp.type.eis', crossover: 'cmp.type.xover', ecsa: 'cmp.type.ecsa',
+  cleaning: 'cmp.type.clean',
   fcdur_ocv: 'cmp.type.docv', fcdur_xover: 'cmp.type.dxover', fcdur_hfr: 'cmp.type.dhfr', fcdur_ecsa: 'cmp.type.decsa',
   fcdur_perf: 'cmp.type.dperf', elx_pc: 'cmp.type.epol', elx_cyc: 'cmp.type.ecyc', elx_nyq: 'cmp.type.eeis',
   elx_dur: 'cmp.type.edur' };
@@ -10260,8 +10437,8 @@ function cmpRenderNow() {
     + (elx ? cmpElxOpts() : '')
     + (t.opts.length
       ? t.opts.map(([k, l]) =>
-          `<label data-help="${{ irfree: 'cmp.irfree', power: 'cmp.power', eir: 'cmp.eirfree', j065: 'cmp.j065', efit: 'cmp.efit' }[k] || ''}"><input type="checkbox" ${CMP_OPT[k] ? 'checked' : ''}
-            onchange="CMP_OPT['${k}']=this.checked;cmpRender()"> ${escapeHtml(l)}</label>`).join('')
+          `<label data-help="${{ irfree: 'cmp.irfree', power: 'cmp.power', eir: 'cmp.eirfree', j065: 'cmp.j065', efit: 'cmp.efit', clq: 'cmp.clq' }[k] || ''}"><input type="checkbox" ${CMP_OPT[k] ? 'checked' : ''}
+            onchange="CMP_OPT['${k}']=this.checked;${k === 'clq' ? 'cmpResetView()' : 'cmpRender()'}"> ${escapeHtml(l)}</label>`).join('')
       : '')
     + (t.bins
       ? `<label title="Draw each trace from wider bins of hold time, each bin at the median of the stored points in it. Never finer than stored.">Smoothing
@@ -10465,6 +10642,8 @@ function cmpRenderNow() {
   if (CMP_TYPE === 'polcurve' && CMP_OPT.power) ylab = 'Power density (mW/cm²)';
   else if (CMP_TYPE === 'polcurve' && CMP_OPT.irfree) ylab = 'iR-free voltage (V)';
   if (CMP_TYPE === 'fcdur_perf' && CMP_OPT.j065) ylab = 'j @ 0.65 V (A/cm²)';
+  const clq = CMP_TYPE === 'cleaning' && !!CMP_OPT.clq;
+  if (clq) { xlab = 'Cycle'; ylab = 'Q_H_UPD, cathodic (mC/cm²)'; }
   if (elx) ({ x: xlab, y: ylab } = cmpElxLabels());
   const series = [];
   const undrawn = new Map();          // why -> the samples it leaves off
@@ -10506,6 +10685,12 @@ function cmpRenderNow() {
       return;
     }
     const line = cmpPickLine(sr);
+    if (!line && CMP_TYPE === 'cleaning') {
+      const why = CMP_OPT.clq ? 'no H_UPD charge stored (too few points to integrate)' : 'no final cycle stored';
+      if (!undrawn.has(why)) undrawn.set(why, []);
+      undrawn.get(why).push(`${cmpNameOf(u.key, sr.sample_name)} · ${u.step}`);
+      return;
+    }
     if (!line || !line.pts.length) return;
     xlab = xlab || line.xlabel; ylab = ylab || line.ylabel;   // only if the type declares none
     series.push({ pts: line.pts, color: cmpColorOf(u.key), dash: cmpDashOf(u.step),
@@ -10540,7 +10725,7 @@ function cmpRenderNow() {
   series.forEach(sx => { if (memberIds.has(sx.id)) sx.faint = true; });
 
   document.getElementById('cmpChart').innerHTML = cmpChart(series,
-    { x: xlab || 'x', y: ylab || 'y', equal: !!t.equal, intX: !!t.intX,
+    { x: xlab || 'x', y: ylab || 'y', equal: !!t.equal, intX: !!t.intX || clq,
       empty: undrawn.size ? 'None of the samples chosen can be drawn here — the note below says why.' : '',
       zeroY: CMP_TYPE === 'polcurve' && CMP_OPT.power,
       stats: stats.map(x => ({ ...x.st, data: x.data,
@@ -10751,11 +10936,13 @@ function cmpConditions() {
 }
 function cmpClearFilter(w) {
   if (w === 'cond') { delete CF_COND[cmpCondKey()]; cmpSyncCondPop(); }
+  else if (w === 'by') CF.by = new Set();
   else CF[w] = '';
   cmpRenderPick();
 }
+// Clears the filters; the list's order is not one of them.
 function cmpClearFilters() {
-  CF = { stand: '', step: '', cond: '', has: '' };
+  CF = { stand: '', step: '', cond: '', has: '', by: new Set(), sort: CF.sort };
   CF_COND = {};
   const q = document.getElementById('cf-q'); if (q) q.value = '';
   cmpSyncCondPop();
@@ -10794,7 +10981,7 @@ function cmpRenderPick() {
     });
 
   const q = (document.getElementById('cf-q')?.value || '').toLowerCase();
-  const rows = cmpSamples()
+  const others = cmpSamples()
     .filter(r => !q || String(r.sample_name || '').toLowerCase().includes(q))
     // The stand filter reuses the View tab's matcher rather than a second copy.
     .filter(r => standMatches(r.stand, CF.stand))
@@ -10804,6 +10991,9 @@ function cmpRenderPick() {
       const n = (CMP_SEL.get(runKey(r)) || new Set()).size;
       return CF.has === 'none' ? n === 0 : CF.has === 'some' ? n > 0 : true;
     });
+  // Analysed by and the order (December 2026): its list counts what the other filters leave.
+  cmpSyncBy(cmpSamples(), others);
+  const rows = ownSortRows(others.filter(r => !LK_ME || ownPasses(r, CF.by)), cmpSortHow(), LK_ME, _viewPeople);
 
   const chips = [];
   if (CF.stand) chips.push(['stand', CF.stand, 'stand']);
@@ -10820,6 +11010,7 @@ function cmpRenderPick() {
     chips.push(['conditions', `${chosen} of ${total}`, 'cond']);
   }
   if (CF.has) chips.push(['showing', CF.has === 'none' ? 'not yet added' : 'already added', 'has']);
+  if (LK_ME && CF.by.size) chips.push(['analysed by', ownText(CF.by, LK_ME, _viewPeople), 'by']);
   const host = document.getElementById('cmpFChips');
   host.innerHTML = chips.map(([k, v, id]) =>
     `<span class="vf-chip"><span class="k">${escapeHtml(k)}</span>${escapeHtml(v)}
@@ -10863,6 +11054,7 @@ function cmpRenderPick() {
       <span class="cmp-pname" title="${escapeAttr(r.sample_name || '')}">${escapeHtml(r.sample_name || '—')}${
         cmpAliasOf(k) ? `<span class="pa">plotted as “${escapeHtml(cmpAliasOf(k))}”</span>` : ''}</span>
       <span class="cmp-pstand">${escapeHtml(r.stand || '—')}</span>
+      ${LK_ME ? `<span class="cmp-pwho">${ownCellHtml(r, LK_ME, _viewPeople)}</span>` : ''}
       <span class="cmp-chiprow">${units.map(u => {
         const on = CMP_PICKING ? CMP_PICKED.has(cmpCurveId(k, u.step)) : have.has(u.step);
         const fn = CMP_PICKING
@@ -10876,6 +11068,7 @@ function cmpRenderPick() {
       ${pickGrip()}
     </div>`;
   }).join('') || '<div class="cmp-empty" style="padding:22px;font-size:12px">No samples match these filters</div>';
+  document.getElementById('cmpPick').classList.toggle('owners', !!LK_ME);
   nameColApply(document.getElementById('cmpPick'));
 }
 
@@ -11913,7 +12106,7 @@ const CP_Q = {
     { id: 'hfr', grp: 'Durability — HFR', name: 'HFR', unit: 'mΩ·cm²', kind: 'pts',
       dur: { plot: 'fcdur_hfr_vs_time', axis: /^HFR/i, lines: l => !!l } },
     { id: 'rf', grp: 'Durability — ECSA', name: 'Roughness factor', unit: 'cm² Pt/cm²', kind: 'pts',
-      dur: { plot: 'fcdur_ecsa_vs_time', axis: /^Roughness/i, lines: l => !!l } },
+      dur: { plot: 'fcdur_ecsa_vs_time', axis: /^Roughness/i, lines: l => !!l && !CMP_CLEAN_LINE.test(l) } },
     { id: 'v1', grp: 'Durability — performance', name: 'V @ 1 A/cm²', unit: 'V', kind: 'pts',
       dur: { plot: 'fcdur_perf_vs_time', axis: /^V @ 1/i, lines: l => !!l } },
     { id: 'j065', grp: 'Durability — performance', name: 'j @ 0.65 V', unit: 'A/cm²', kind: 'pts',
@@ -13534,13 +13727,15 @@ function cpRenderPick() {
   // Show: by the legend's samples, those with curves drawn against this x.
   const onPlot = new Set(cpSamplesOf(fam));
   const rows = [], offX = [], offY = [], shown = [];
-  famRuns.forEach(run => {
+  const others = [];         // listed by every filter but Analysed by, which its list counts (December 2026)
+  ownSortRows(famRuns, cmpSortHow(), LK_ME, _viewPeople).forEach(run => {
     const k = runKey(run), name = String(run.sample_name || k);
     if (needle && !name.toLowerCase().includes(needle)) return;
     if (!standMatches(run.stand, CF.stand)) return;
+    const owned = !LK_ME || ownPasses(run, CF.by);
     if (CF.has === 'none' ? onPlot.has(k) : CF.has === 'some' ? !onPlot.has(k) : false) return;
     if (!qa.length) return;
-    if (X.key === 'cyc' && !(cpIsTest(run) && cpCounts(run))) { offX.push(name); return; }
+    if (X.key === 'cyc' && !(cpIsTest(run) && cpCounts(run))) { if (owned) offX.push(name); return; }
     const info = qa.map(q => {
       const s = cpSeriesOf(run, q);
       return { q, ...s, pass: s.list.filter(se => cpSeriesPasses(run, se, CF.step, csel)) };
@@ -13548,13 +13743,15 @@ function cpRenderPick() {
     const got = info.filter(i => i.list.length);
     const missing = info.filter(i => !i.list.length && !i.loading && !i.failed);
     if (CP.has === 'all' ? missing.length : !got.length && !info.some(i => i.loading || i.failed)) {
-      offY.push(name + (CP.has === 'all' ? ` (no ${missing.map(i => i.q.name).join(', no ')})` : ''));
+      if (owned) offY.push(name + (CP.has === 'all' ? ` (no ${missing.map(i => i.q.name).join(', no ')})` : ''));
       return;
     }
     // Narrowed by Step or Condition, a sample is listed with what passes: under
     // "all" something of every quantity it stores, under "any" something.
     if (narrowed && (CP.has === 'all' ? got.some(i => !i.pass.length)
       : !info.some(i => i.pass.length || i.loading || i.failed))) return;
+    others.push(run);
+    if (!owned) return;
     const chips = [], real = [];
     info.forEach(({ q, list, pass, loading, failed }) => {
       const a = A[q.id];
@@ -13584,6 +13781,7 @@ function cpRenderPick() {
         <span class="cp-pname"><span class="n" title="${escapeAttr(name)}">${escapeHtml(name)}</span>
           <span class="l">${escapeHtml(cpLife(run, fam) + (alias ? ` · plotted as “${alias}”` : ''))}</span></span>
         <span class="cmp-pstand">${escapeHtml(run.stand || '—')}</span>
+        ${LK_ME ? `<span class="cmp-pwho">${ownCellHtml(run, LK_ME, _viewPeople)}</span>` : ''}
         <span class="cmp-chiprow">${chips.join('')}</span>
         ${real.length ? `<button class="btn btn-sm" aria-label="${escapeAttr((allOn ? 'Remove all of ' : 'Add all of ') + name)}"
           data-help="cmp.cp.all" onclick="${cpOn('pick', () => (allOn ? cpDropCurves(fam, real) : cpAddCurves(fam, real)))})">${
@@ -13594,6 +13792,8 @@ function cpRenderPick() {
   document.getElementById('cmpPick').innerHTML = !qa.length
     ? '<div class="cmp-empty" style="padding:26px 18px;font-size:12.5px">Send a quantity to the left or right axis above: this list then shows the samples that store it.</div>'
     : rows.join('') || '<div class="cmp-empty" style="padding:26px 18px;font-size:12.5px">No sample in the list matches.</div>';
+  cmpSyncBy(famRuns, others);
+  document.getElementById('cmpPick').classList.toggle('owners', !!LK_ME);
   nameColApply(document.getElementById('cmpPick'));
   const names = qa.map(q => q.name);
   const listQ = names.length <= 1 ? names.join('')
@@ -13616,6 +13816,7 @@ function cpRenderPick() {
   const nc = cmpCondCount();
   if (nc.set) fchips.push(['conditions', `${nc.chosen} of ${nc.total}`, 'cond']);
   if (CF.has) fchips.push(['showing', CF.has === 'none' ? 'not yet added' : 'already added', 'has']);
+  if (LK_ME && CF.by.size) fchips.push(['analysed by', ownText(CF.by, LK_ME, _viewPeople), 'by']);
   const chipsEl = document.getElementById('cmpFChips');
   chipsEl.innerHTML = fchips.map(([kk, v, w]) =>
     `<span class="vf-chip"><span class="k">${escapeHtml(kk)}</span>${escapeHtml(v)}
@@ -13862,6 +14063,8 @@ const TR_UNIT = {
   'OCV decay rate': 'μV/h', 'OCV loss': '%', 'j_xover initial': 'mA/cm²',
   'j_xover final': 'mA/cm²', 'R_short final': 'Ω·cm²',
   'RH cycles tested': 'cycles', 'RH cycles to death': 'cycles',
+  // Electrode cleaning (December 2026)
+  'Final ECSA': 'm²/g', 'Cycles to converge': 'cycles', 'DL reduction': '%',
 };
 function trUnitOf(name) {
   if (TR_UNIT[name] != null) return TR_UNIT[name];
@@ -13884,6 +14087,12 @@ const TR_SEP = '\u241f';
 const trKey = (a, u) => a + TR_SEP + u;
 const trParts = k => ({ a: k.slice(0, k.indexOf(TR_SEP)),
                         u: k.slice(k.indexOf(TR_SEP) + 1) });
+// A chart's quantity, by its unit; by the chart where a unit means something else for its analysis: an electrode
+// cleaning's cycles are to converge, not a lifetime in RH cycles, and its % is how far its double layer fell
+// (December 2026).
+const TR_QUANTITY_OF = { ['cleaning' + TR_SEP + 'cycles']: 'Cycles to converge',
+                         ['cleaning' + TR_SEP + '%']: 'Double-layer reduction' };
+const trQuantity = k => TR_QUANTITY_OF[k] || TR_QUANTITY[trParts(k).u] || '';
 
 let TR_TABS = [], TR_ACTIVE = null;
 let TR_OFF = {};          // per chart, series switched off
@@ -13942,6 +14151,8 @@ const trCondIndex = c => trConditions().indexOf(c);
 // Kept per analysis, like the selection: a polarization curve and a crossover
 // vary on different things.
 let TR_COND = {};          // analysis -> {field: Set(values)}
+let TR_BY = new Set();     // Add samples: Analysed by, the owner keys ticked (December 2026)
+let TR_SORT = '';          // Add samples: '' newest first, 'name', 'by'
 
 const trCondSel = a => TR_COND[a] || (TR_COND[a] = {});
 function trCondScope(a) {
@@ -14238,21 +14449,23 @@ function trFillSelect(id, values, allLabel) {
   if (values.map(String).includes(keep)) el.value = keep;
 }
 
-function trShownRuns() {
+// `skipBy`: every filter but Analysed by, for the counts in its list; the rows in the list's order.
+function trShownRuns(skipBy) {
   const q = (document.getElementById('trq') || {}).value || '';
   const st = (document.getElementById('trStand') || {}).value || '';
   const stEl = document.getElementById('trwStand');
   if (stEl) stEl.classList.toggle('set', !!st);
   const ql = q.toLowerCase();
-  return (_viewRuns || []).filter(r => {
+  return ownSortRows((_viewRuns || []).filter(r => {
     if (ql && !String(r.sample_name || '').toLowerCase().includes(ql)) return false;
+    if (!skipBy && LK_ME && !ownPasses(r, TR_BY)) return false;
     if (st && !standMatches(r.stand, st)) return false;
     const scope = trCondScope(TR_ACTIVE ? trParts(TR_ACTIVE).a : '');
     if (scope && !(r.Data || []).some(d => scope(d))) return false;
     if (TR_ACTIVE && !(r.Data || []).some(d =>
       String(d.Analysis || '') === trParts(TR_ACTIVE).a)) return false;
     return true;
-  });
+  }), LK_ME || TR_SORT !== 'by' ? TR_SORT : '', LK_ME, _viewPeople);
 }
 
 // What the current selection actually contains, ignoring the legend's own
@@ -14315,7 +14528,7 @@ function trRender() {
     + TR_TABS.map(k => { const { a, u } = trParts(k);
         return `<span class="tr-tab${k === TR_ACTIVE ? ' on' : ''}"
                       data-help="tr.chart" onclick="trSetActive('${escapeAttr(k)}')">
-          <span>${escapeHtml(TR_QUANTITY[u] || u || '—')}
+          <span>${escapeHtml(trQuantity(k) || u || '—')}
             <span class="ana">${escapeHtml(a)}</span></span>
           <span class="x" aria-label="Remove this chart"
                 data-help="tr.chart.x" onclick="event.stopPropagation();trToggleTab('${escapeAttr(k)}')">×</span>
@@ -14332,7 +14545,7 @@ function trRender() {
                   return `<label class="vf-opt${TR_TABS.includes(k) ? ' on' : ''}">
                     <input type="checkbox" ${TR_TABS.includes(k) ? 'checked' : ''}
                            onchange="trToggleTab('${escapeAttr(k)}')">
-                    ${escapeHtml(TR_QUANTITY[u] || u || '—')}
+                    ${escapeHtml(trQuantity(k) || u || '—')}
                     <span class="vf-hint">${escapeHtml(u)}</span>
                     <span class="tr-holds">${escapeHtml(cat[k].join(', '))}</span></label>`;
                 }).join('')).join('')
@@ -14466,6 +14679,7 @@ function trRender() {
 
   // ── picker ──
   const shownRuns = trShownRuns();
+  trSyncBy(trShownRuns(true));
   // Rebuilt whenever the available values change, keeping the current choice.
   // Filling them once was wrong: the first render happens before the index has
   // arrived, so both dropdowns were built empty and never refilled — they read
@@ -14483,6 +14697,7 @@ function trRender() {
         return `<div class="cmp-prow">
           <span class="cmp-pname" title="${escapeAttr(r.sample_name || '')}">${escapeHtml(r.sample_name || '—')}</span>
           <span class="cmp-pstand">${escapeHtml(r.stand || '—')}</span>
+          ${LK_ME ? `<span class="cmp-pwho">${ownCellHtml(r, LK_ME, _viewPeople)}</span>` : ''}
           <span class="cmp-chiprow">${units.map(u =>
             `<span class="cmp-chip${have.has(u.id) ? ' on' : ''}"
                    data-note="${escapeAttr(runDateLabel(r) + ' · ' + u.cond)}"
@@ -14493,6 +14708,7 @@ function trRender() {
             all ? 'none' : 'all'}</button>${pickGrip()}</div>`;
       }).join('')
     : '<div class="cmp-empty" style="padding:22px 16px">No samples match these filters.</div>';
+  document.getElementById('trPicks').classList.toggle('owners', !!LK_ME);
   nameColApply(document.getElementById('trPicks'));
 
   const nSel = trSelectedCount();
@@ -14619,7 +14835,7 @@ function trChartSvg(pts, key, goal, shown, ms) {
   g += '</g>';
   g += `<text class="alab" x="${L + iw / 2}" y="${H - 8}" text-anchor="middle">Run date</text>`
      + `<text class="alab" transform="translate(16,${T + ih / 2}) rotate(-90)" text-anchor="middle">${
-        escapeHtml(TR_QUANTITY[u] || u || 'value')}${u ? ` (${escapeHtml(u)})` : ''}</text>`;
+        escapeHtml(trQuantity(key) || u || 'value')}${u ? ` (${escapeHtml(u)})` : ''}</text>`;
   return `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">${g}</svg>`;
 }
 
@@ -14915,7 +15131,7 @@ async function trExport() {
   try {
     await cmpDownloadPng(`trend-${stamp}.png`, {
       sel: '#trChart svg', rows, bits, nameCol: 'Series',
-      title: `${TR_QUANTITY[u] || u || 'Trend'} over time — ${
+      title: `${trQuantity(TR_ACTIVE) || u || 'Trend'} over time — ${
         CMP_TYPES[a] ? CMP_TYPES[a].label : a}`,
     });
   } finally { btn.disabled = false; }
@@ -15041,7 +15257,7 @@ function cmpLoadView(name) {
   // One saved before the electrolyzer types has their defaults: the last
   // cycle, as measured, at the first run's voltage, without the fit.
   CMP_OPT = { irfree: false, power: false, j065: false, x_cyc: false, bin_h: 0,
-              ecyc: 'last', eir: false, ehold: '', efit: false, ...opt };
+              ecyc: 'last', eir: false, ehold: '', efit: false, clq: false, ...opt };
   CMP_OPT.ecyc = cmpElxCycChoice();
   if (typeof CMP_OPT.ehold !== 'string') CMP_OPT.ehold = '';
   CMP_CYC.forEach((m, k) => { if (m === false) CMP_CYC.delete(k); });   // asked again
@@ -15189,6 +15405,7 @@ function cmpExportRows() {
       (unit ? cmpUnitMetrics(unit) : []).forEach(m => { kv[m.name] = fmtNum(m.value) + cmpElxUnitText(m.name); });
     } else {
       Object.entries((unit && unit.kv) || {}).forEach(([k, v]) => {
+        if ((regMetric(cmpAnalysisOf(CMP_TYPE), canonMetric(k)) || {}).explains) return;   // no value (December 2026)
         if (typeof v === 'number' && isFinite(v)) kv[canonMetric(k)] = fmtNum(v);
       });
       // The OCV chart's image leads with each test's lifetime as its legend
@@ -20020,7 +20237,7 @@ document.addEventListener('keydown', e => {
 // claim back. Three things read it:
 //   - the Sample Name field searches the stored samples, yours first, and fills the form from one (lkFill): its
 //     name, and the settings its runs kept or its results carry (GET /api/view/runs/{key}/settings);
-//   - Recall's "Only samples I analysed", and "New analysis from this sample" in a run's detail;
+//   - Analysed by in Recall, Comparisons and Trends, and "New analysis from this sample" in a run's detail;
 //   - claim mode in Recall, and the claim strip in a run's detail; the admin's Claims pane takes claims back.
 // Who is signed in is in the header's who block (app/signin.py, with_who); with no sign-in (SIGNIN=off) none of
 // "yours" or claiming appears, and the search lists every sample as one list.
@@ -20040,7 +20257,7 @@ var LK_ROWBASE = null;         // the table before its first row fill: {allMatch
 var LK_ROWNOTE = '';           // what became of the table's fills when the script changed
 var LK_NOTICE = '';            // what became of the form's fill when the script changed
 var LK_SETTINGS = new Map();   // "key\u0000script" -> the settings read (or the promise of them)
-var VF_MINE = false;           // Recall: only samples I analysed or claimed
+var VF_BY = new Set();         // Recall: Analysed by, the owner keys ticked (ownKeys); none ticked shows everyone
 var VF_CLAIM = false;          // Recall: claim mode
 var VF_TICKS = new Set();      // claim mode: the samples ticked
 var VF_CLAIMED = null;         // claim mode: what the last claim said
@@ -20124,6 +20341,146 @@ function lkIsMine(entry, me) {
 // Claimable: nobody is recorded on it and nobody has claimed it.
 function lkClaimable(entry) {
   return !!entry && !lkBy(entry).length && !lkClaims(entry).length;
+}
+
+// ── Analysed by: whose a sample is, as Recall, Comparisons and Trends filter and sort by it (December 2026) ─────────
+// A sample is everyone's recorded as having analysed it, and its claimer's; one two people analysed is under both.
+// '' stands for a sample nobody is recorded on or has claimed: "Not recorded".
+
+// Its owners' keys: the emails, each once, those who analysed it first, then its claimers; [''] for none.
+function ownKeys(entry) {
+  const keys = [...new Set([...lkBy(entry), ...lkClaims(entry).map(c => c.e)])];
+  return keys.length ? keys : [''];
+}
+
+// Whether a sample passes the filter: nothing ticked passes every sample, else any of its owners ticked.
+function ownPasses(entry, sel) {
+  return !sel || !sel.size || ownKeys(entry).some(k => sel.has(k));
+}
+
+// How the Analysed by cell reads: {name, you, more, claimed, none, title}. The person who analysed it last ("You" for
+// you), else whoever claimed it; `more` others besides; `claimed` when the name shown is a claimer's. The title, shown
+// on hovering, lists everyone, the latest first.
+function ownCell(entry, me, people) {
+  const by = lkBy(entry), claims = lkClaims(entry);
+  if (!by.length && !claims.length) {
+    return { name: 'Not recorded', you: false, more: 0, claimed: false, none: true,
+             title: 'Who ran this wasn’t recorded: it was stored before the portal kept that.' };
+  }
+  const shown = by.length ? by[by.length - 1] : claims[0].e;
+  const you = !!me && shown === me.email;
+  const who = e => lkPerson(e, people);
+  const parts = [];
+  if (by.length) parts.push('Analysed by ' + lkAnd(by.slice().reverse().map((e, i) =>
+    who(e) + (i === 0 && by.length > 1 ? ' (latest)' : ''))));
+  if (claims.length) parts.push((by.length ? 'claimed by ' : 'Claimed by ') + lkAnd(claims.map(c => who(c.e))));
+  return { name: you ? 'You' : who(shown), you, more: ownKeys(entry).length - 1, claimed: !by.length, none: false,
+           title: parts.join('; ') };
+}
+
+// The cell's markup: in Recall's column and on the pick lists' rows.
+function ownCellHtml(entry, me, people) {
+  const c = ownCell(entry, me, people);
+  return `<span class="own-who${c.none ? ' none' : ''}" title="${escapeAttr(c.title)}">${escapeHtml(c.name)}`
+    + (c.more ? `<span class="own-more">+${c.more}</span>` : '')
+    + (c.claimed ? '<span class="own-cl">· claimed</span>' : '') + '</span>';
+}
+
+// The list to tick: Me first, then each person A–Z by name, then Not recorded. People are those of `all` and the
+// ticked, so one stays listed while ticked; each counts the samples of `rows` (what the other filters leave).
+function ownOptions(all, rows, me, people, sel) {
+  const n = new Map();
+  (rows || []).forEach(r => ownKeys(r).forEach(k => n.set(k, (n.get(k) || 0) + 1)));
+  const keys = new Set();
+  (all || []).forEach(r => ownKeys(r).forEach(k => keys.add(k)));
+  (sel || new Set()).forEach(k => keys.add(k));
+  const out = [];
+  if (me) out.push({ key: me.email, label: 'Me', name: (people || {})[me.email] || me.name || '', n: n.get(me.email) || 0,
+                     me: true });
+  [...keys].filter(k => k && (!me || k !== me.email))
+    .map(k => ({ key: k, label: lkPerson(k, people), n: n.get(k) || 0 }))
+    .sort((a, b) => a.label.localeCompare(b.label) || a.key.localeCompare(b.key))
+    .forEach(o => out.push(o));
+  if (keys.has('')) out.push({ key: '', label: 'Not recorded', n: n.get('') || 0, none: true });
+  return out;
+}
+
+// What the filter reads as, on its control and its chip: 'Anyone', or the ticked in the list's order ("Me, Dana
+// Ortiz"); past three, the first two "and N more".
+function ownText(sel, me, people) {
+  if (!sel || !sel.size) return 'Anyone';
+  const label = k => !k ? 'Not recorded' : (me && k === me.email) ? 'Me' : lkPerson(k, people);
+  const rank = k => !k ? 2 : (me && k === me.email) ? 0 : 1;
+  const names = [...sel].sort((a, b) => rank(a) - rank(b) || label(a).localeCompare(label(b))).map(label);
+  return names.length > 3 ? `${names.slice(0, 2).join(', ')} and ${names.length - 2} more` : names.join(', ');
+}
+
+// The list's markup: `toggle` names the tab's function that ticks a key, `clear` the call that clears them, `tab` ('rc',
+// 'cmp' or 'tr') whose Clear it is.
+function ownPopHtml(opts, sel, toggle, clear, tab) {
+  const ticked = opts.filter(o => sel.has(o.key)).length;
+  const rows = opts.map((o, i) => {
+    const on = sel.has(o.key);
+    const sep = (i && opts[i - 1].me) || (o.none && i) ? '<div class="own-sep"></div>' : '';
+    return sep + `<label class="vf-opt own-opt${on ? ' on' : ''}${o.none ? ' none' : ''}">`
+      + `<input type="checkbox" data-own="${escapeAttr(o.key)}"${on ? ' checked' : ''} onchange="${toggle}(this.dataset.own)">`
+      + `<span class="own-l">${escapeHtml(o.label)}${o.me && o.name ? `<span class="own-me">· ${escapeHtml(o.name)}</span>` : ''}</span>`
+      + `<span class="vf-unit">${o.n}</span></label>`;
+  }).join('');
+  return `<div class="vf-pophead">Analysed by<span class="spacer"></span>`
+    + `<span class="vf-hint">${ticked ? `${ticked} of ${opts.length}` : 'everyone'}</span></div>`
+    + `<div class="vf-popbody">${rows}</div>`
+    + `<div class="vf-popfoot"><button class="btn btn-sm" data-help="${{ rc: 'rc.by.clear', cmp: 'cmp.by.clear', tr: 'tr.by.clear' }[tab]}" onclick="${clear}"`
+    + `${sel.size ? '' : ' disabled'}>Clear</button><span class="spacer"></span>`
+    + '<span class="vf-hint">Analysed it or claimed it</span></div>';
+}
+
+// Fills an owner list: rebuilt only when its people change, else its ticks, counts, head and Clear are written onto
+// the nodes it has, so its scroll, the box a keyboard is on, and a Clear being pressed all stay.
+function ownFillPop(pop, opts, sel, toggle, clear, tab) {
+  const sig = opts.map(o => o.key).join('\n');
+  const body = pop.querySelector('.vf-popbody');
+  if (!body || pop.dataset.own !== sig) {
+    pop.innerHTML = ownPopHtml(opts, sel, toggle, clear, tab);
+    pop.dataset.own = sig;
+    return;
+  }
+  const n = new Map(opts.map(o => [o.key, o.n]));
+  body.querySelectorAll('.own-opt').forEach(row => {
+    const box = row.querySelector('input'), on = sel.has(box.dataset.own);
+    row.classList.toggle('on', on);
+    if (box.checked !== on) box.checked = on;
+    row.querySelector('.vf-unit').textContent = String(n.get(box.dataset.own) || 0);
+  });
+  const ticked = opts.filter(o => sel.has(o.key)).length;
+  pop.querySelector('.vf-pophead .vf-hint').textContent = ticked ? `${ticked} of ${opts.length}` : 'everyone';
+  pop.querySelector('.vf-popfoot button').disabled = !sel.size;
+}
+
+// Enter or Space on an owner list's control opens it, as a click does.
+function ownKeyOpen(ev, open) {
+  if (ev.key !== 'Enter' && ev.key !== ' ') return;
+  ev.preventDefault();
+  open();
+}
+
+// Analysed by's order: yours first, then A–Z by the name the cell shows; Not recorded last whichever way. `dir` (1 or
+// -1) turns the rest around; ties keep the newest run date first, as Recall shows it.
+const ownWhen = r => String(r.run_date || r.timestamp || '');
+function ownCompare(a, b, me, people, dir) {
+  const x = ownCell(a, me, people), y = ownCell(b, me, people);
+  if (x.none !== y.none) return x.none ? 1 : -1;
+  const c = ((y.you ? 1 : 0) - (x.you ? 1 : 0)) || x.name.localeCompare(y.name);
+  return c ? c * (dir < 0 ? -1 : 1) : ownWhen(b).localeCompare(ownWhen(a));
+}
+
+// A pick list in its Sort's order: '' as the run list has it (newest first), 'name' A–Z, 'by' as Analysed by sorts.
+function ownSortRows(rows, how, me, people) {
+  const list = (rows || []).slice();
+  if (how === 'name') list.sort((a, b) => String(a.sample_name || '').localeCompare(String(b.sample_name || ''))
+                                       || ownWhen(b).localeCompare(ownWhen(a)));
+  else if (how === 'by') list.sort((a, b) => ownCompare(a, b, me, people, 1));
+  return list;
 }
 
 // Whether a sample name matches the search, as Recall's search does: any '|' alternative within the name.
@@ -20320,7 +20677,7 @@ function lkStrip(entry, me, people) {
   const claims = lkClaims(entry);
   const mine = claims.find(c => c.e === me.email);
   if (mine) return { kind: 'mine', text: `Claimed by you${mine.at ? ' on ' + lkDate(mine.at) : ''}. It counts as yours in `
-                     + 'the name search and in Only samples I analysed. Only the admin can take a claim back.' };
+                     + 'the name search and under Me in Analysed by. Only the admin can take a claim back.' };
   if (claims.length) return { kind: 'theirs', text: `Claimed by ${lkPerson(claims[0].e, people)}`
                               + `${claims[0].at ? ' on ' + lkDate(claims[0].at) : ''}.` };
   if (!lkBy(entry).length) return { kind: 'claim', text: 'Who ran this wasn’t recorded: it was stored before the portal kept that.' };
@@ -21062,13 +21419,16 @@ async function lkRefillRows() {
   lkRowNotes();
 }
 
-// ── Recall: only mine, claim mode, the detail ────────────────────────────────────────────────────────────────────
+// ── Recall: Analysed by, claim mode, the detail ────────────────────────────────────────────────────────────────────
 
 function vfOwnSync() {
-  const mine = document.getElementById('vfMine'), claim = document.getElementById('vfClaim');
-  [mine, claim].forEach(b => { if (b) b.classList.toggle('show', !!LK_ME); });
-  if (mine) { mine.classList.toggle('on', VF_MINE); mine.setAttribute('aria-pressed', String(VF_MINE));
-    mine.innerHTML = (VF_MINE ? LK_ICON_CHECK : '') + 'Only samples I analysed'; }
+  const claim = document.getElementById('vfClaim');
+  if (claim) claim.classList.toggle('show', !!LK_ME);
+  // Analysed by: with a sign-in only, and set aside in claim mode, which lists only samples nobody is recorded on.
+  const by = document.getElementById('vf-by-anchor');
+  if (by) by.style.display = LK_ME ? '' : 'none';
+  const byWrap = document.getElementById('vf-by-wrap');
+  if (byWrap) byWrap.classList.toggle('dim', VF_CLAIM);
   if (claim) { claim.classList.toggle('on', VF_CLAIM); claim.setAttribute('aria-pressed', String(VF_CLAIM));
     claim.innerHTML = LK_ICON_USER_PLUS + 'Claim past samples'; }
   const bar = document.getElementById('vfClaimBar');
@@ -21084,10 +21444,109 @@ function vfOwnSync() {
     + '<button type="button" class="lk-btn" data-help="rc.claim.done" onclick="vfSetClaim(false)">Done</button>';
 }
 
-function vfSetMine(on) {
-  VF_MINE = !!on;
-  vfOwnSync();
+// An owner list opens under its control; one that would run past the window's right edge opens leftwards instead.
+function ownPlacePop(el) {
+  if (!el || !el.classList.contains('show')) return;
+  el.classList.remove('vf-pop-right');
+  if (el.getBoundingClientRect().right > window.innerWidth - 8) el.classList.add('vf-pop-right');
+}
+
+// Recall's Analysed by: its list, its control's words, its tint.
+function vfToggleByPop() {
+  if (VF_CLAIM) return;               // set aside while claiming
+  vfTogglePop('vfByPop');
+  ownPlacePop(document.getElementById('vfByPop'));
+}
+function vfRenderBy(all, rows) {
+  const pop = document.getElementById('vfByPop'), val = document.getElementById('vf-by-val');
+  const wrap = document.getElementById('vf-by-wrap');
+  if (!pop || !LK_ME) return;
+  ownFillPop(pop, ownOptions(all, rows, LK_ME, _viewPeople, VF_BY), VF_BY, 'vfToggleBy', 'vfSetBy([])', 'rc');
+  if (val) val.textContent = ownText(VF_BY, LK_ME, _viewPeople);
+  if (wrap) wrap.classList.toggle('set', VF_BY.size > 0);
+}
+function vfToggleBy(key) {
+  VF_BY.has(key) ? VF_BY.delete(key) : VF_BY.add(key);
   applyViewFilters();
+}
+function vfSetBy(keys) {
+  VF_BY = new Set(keys || []);
+  applyViewFilters();
+}
+
+// Comparisons' Analysed by and Sort (Add curves, and the custom plot's list): with a sign-in only.
+function cmpSortHow() { return LK_ME || CF.sort !== 'by' ? CF.sort : ''; }
+function cmpSyncBy(all, rows) {
+  const anchor = document.getElementById('cfw-by-anchor');
+  if (anchor) anchor.style.display = LK_ME ? '' : 'none';
+  const sort = document.getElementById('cf-sort');
+  if (sort) {
+    const opt = sort.querySelector('option[value="by"]');
+    if (opt) opt.hidden = !LK_ME;
+    sort.value = cmpSortHow();
+  }
+  const sw = document.getElementById('cfw-sort');
+  if (sw) sw.classList.toggle('set', !!cmpSortHow());
+  const pop = document.getElementById('cfByPop'), val = document.getElementById('cfByVal');
+  const wrap = document.getElementById('cfw-by');
+  if (!pop || !LK_ME) return;
+  ownFillPop(pop, ownOptions(all, rows, LK_ME, _viewPeople, CF.by), CF.by, 'cmpToggleBy', 'cmpSetBy([])', 'cmp');
+  if (val) val.textContent = ownText(CF.by, LK_ME, _viewPeople);
+  if (wrap) wrap.classList.toggle('set', CF.by.size > 0);
+}
+function cmpToggleByPop() {
+  const el = document.getElementById('cfByPop');
+  if (!el) return;
+  document.querySelectorAll('.vf-pop').forEach(p => { if (p !== el) p.classList.remove('show'); });
+  el.classList.toggle('show');
+  ownPlacePop(el);
+}
+function cmpToggleBy(key) {
+  CF.by.has(key) ? CF.by.delete(key) : CF.by.add(key);
+  cmpRenderPick();
+}
+function cmpSetBy(keys) {
+  CF.by = new Set(keys || []);
+  cmpRenderPick();
+}
+
+// Trends' Analysed by and Sort (Add samples): with a sign-in only. Trends has no chips: the control is tinted. Its
+// people are those of the samples the chart in view can take; each counts those the other filters leave (`rows`).
+function trSyncBy(rows) {
+  const anchor = document.getElementById('trwBy-anchor');
+  if (anchor) anchor.style.display = LK_ME ? '' : 'none';
+  const sort = document.getElementById('trSort');
+  const how = LK_ME || TR_SORT !== 'by' ? TR_SORT : '';
+  if (sort) {
+    const opt = sort.querySelector('option[value="by"]');
+    if (opt) opt.hidden = !LK_ME;
+    sort.value = how;
+  }
+  const sw = document.getElementById('trwSort');
+  if (sw) sw.classList.toggle('set', !!how);
+  const pop = document.getElementById('trByPop'), val = document.getElementById('trByVal');
+  const wrap = document.getElementById('trwBy');
+  if (!pop || !LK_ME) return;
+  const a = TR_ACTIVE ? trParts(TR_ACTIVE).a : '';
+  const all = (_viewRuns || []).filter(r => !a || (r.Data || []).some(d => String(d.Analysis || '') === a));
+  ownFillPop(pop, ownOptions(all, rows, LK_ME, _viewPeople, TR_BY), TR_BY, 'trToggleBy', 'trSetBy([])', 'tr');
+  if (val) val.textContent = ownText(TR_BY, LK_ME, _viewPeople);
+  if (wrap) wrap.classList.toggle('set', TR_BY.size > 0);
+}
+function trToggleByPop() {
+  const el = document.getElementById('trByPop');
+  if (!el) return;
+  document.querySelectorAll('.vf-pop').forEach(p => { if (p !== el) p.classList.remove('show'); });
+  el.classList.toggle('show');
+  ownPlacePop(el);
+}
+function trToggleBy(key) {
+  TR_BY.has(key) ? TR_BY.delete(key) : TR_BY.add(key);
+  trRender();
+}
+function trSetBy(keys) {
+  TR_BY = new Set(keys || []);
+  trRender();
 }
 
 function vfSetClaim(on) {

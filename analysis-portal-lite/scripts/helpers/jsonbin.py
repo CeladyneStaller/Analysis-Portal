@@ -87,13 +87,15 @@ _JSONBIN_BASE = "https://api.jsonbin.io/v3/b"
 # still exceed it, and the threshold leaves headroom for headers and framing.
 MAX_BODY_BYTES = int(os.environ.get('JSONBIN_MAX_BODY_BYTES', 900_000))
 
-# Characterizations whose sidecars are not stored. Cleaning CVs carry every
-# point of every cycle across three panels — a single 50-cycle file measured
-# ~242 KB raw — and a qualification run can contain a dozen of them, which on
-# its own exceeds the transport limit. Their metrics and summary are unaffected;
-# only plot re-rendering for that bucket is given up.
-# Override with a comma-separated list, or set empty to store everything.
-_exclude_raw = os.environ.get('JSONBIN_SIDECAR_EXCLUDE', 'cleaning')
+# Plots whose sidecars are not stored, by bucket or by plot type. An electrode
+# cleaning's all-cycles figure carries every point of every cycle — a 50-cycle
+# file's, ~580 KB raw — and a qualification run can contain a dozen of them,
+# which on its own exceeds the transport limit; its diagnostics figure, drawn
+# from at most 600 points a curve, is stored (December 2026). Values and summary
+# are unaffected; only redrawing an excluded plot is given up.
+# Override with a comma-separated list of buckets or plot types ('cleaning' for
+# every cleaning plot), or set it empty to store everything.
+_exclude_raw = os.environ.get('JSONBIN_SIDECAR_EXCLUDE', 'cleaning_cycles')
 SIDECAR_EXCLUDE_BUCKETS = {b.strip() for b in _exclude_raw.split(',') if b.strip()}
 
 _TIMEOUT_S = 20
@@ -711,7 +713,7 @@ def fit_record_to_budget(record: Dict[str, Any], sidecars: Dict[str, Any],
     """
     sidecars, blocks = split_sidecars(sidecars)
     in_blocks = {n: sc for plots in blocks.values() for n, sc in plots.items()
-                 if _plot_bucket_of(sc) not in SIDECAR_EXCLUDE_BUCKETS}
+                 if not sidecar_excluded(sc)}
     excluded_blocks = [n for plots in blocks.values() for n in plots if n not in in_blocks]
     reserve = _blocks_reserve(in_blocks, len(blocks))
     carried = _carried(record, {**sidecars, **in_blocks}, [
@@ -723,8 +725,7 @@ def fit_record_to_budget(record: Dict[str, Any], sidecars: Dict[str, Any],
     record.pop(BLOCKS_KEY, None)            # listed again when written
     base_bytes = len(json.dumps(record, ensure_ascii=False).encode()) + reserve
 
-    excluded = {n for n, sc in sidecars.items()
-                if _plot_bucket_of(sc) in SIDECAR_EXCLUDE_BUCKETS}
+    excluded = {n for n, sc in sidecars.items() if sidecar_excluded(sc)}
     kept, dropped = select_sidecars(
         sidecars,
         # The 4x compression estimate is optimistic — the real mixed-content
@@ -801,6 +802,13 @@ def _blocks_reserve(in_blocks: Dict[str, Any], n_blocks: int) -> int:
 def _plot_bucket_of(sidecar: Dict[str, Any]) -> str:
     from scripts.helpers.record import plot_bucket
     return plot_bucket(sidecar.get('plot_type', 'unknown'))
+
+
+def sidecar_excluded(sidecar: Dict[str, Any]) -> bool:
+    """Whether a plot's sidecar is left out of the store: its bucket or its plot
+    type is in SIDECAR_EXCLUDE_BUCKETS."""
+    return (_plot_bucket_of(sidecar) in SIDECAR_EXCLUDE_BUCKETS
+            or str(sidecar.get('plot_type', '')) in SIDECAR_EXCLUDE_BUCKETS)
 
 
 def _plot_step_of(plot_name: str) -> str:

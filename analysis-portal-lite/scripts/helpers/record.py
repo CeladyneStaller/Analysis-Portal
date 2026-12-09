@@ -146,8 +146,9 @@ def select_sidecars(sidecars: Dict[str, Any], budget_bytes: int,
 
     Two filters, applied in order:
 
-    1. Bucket exclusion — whole characterizations dropped by configuration,
-       for cases where their plots are known to be large and not worth storing.
+    1. Exclusion — plots dropped by configuration, by bucket or by plot type
+       (an electrode cleaning's all-cycles figure), for plots known to be large
+       and not worth storing.
     2. Size-ranked retention — of what remains, the smallest are kept first
        until the budget is exhausted. Keeping several light analyses is more
        useful than one heavy one, and it degrades smoothly instead of the
@@ -168,7 +169,8 @@ def select_sidecars(sidecars: Dict[str, Any], budget_bytes: int,
     candidates: Dict[str, Any] = {}
 
     for name, sc in sidecars.items():
-        if plot_bucket(sc.get('plot_type', 'unknown')) in exclude:
+        pt = sc.get('plot_type', 'unknown')
+        if plot_bucket(pt) in exclude or pt in exclude:
             dropped.append(name)
         else:
             candidates[name] = sc
@@ -1400,8 +1402,8 @@ def build_index_entry(detail_record: Dict[str, Any], bin_id: str) -> Dict[str, A
         entry['file_sigs'] = fsigs
     if csigs:
         entry['content_sigs'] = csigs
-    # Who analysed it and who claimed it, for "Yours" and Recall's
-    # "Only samples I analysed".
+    # Who analysed it and who claimed it, for "Yours" and for Analysed by in
+    # Recall, Comparisons and Trends.
     analysts = record_analysts(detail_record)
     if analysts:
         entry['by'] = analysts

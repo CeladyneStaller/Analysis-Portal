@@ -51,11 +51,6 @@ def die(msg, hint=''):
     sys.exit(1)
 
 
-def _bucket_of(sidecar):
-    from scripts.helpers.record import plot_bucket
-    return plot_bucket((sidecar or {}).get('plot_type', 'unknown'))
-
-
 def _entry_sort_key(e):
     # The newest analysis last, as the merge's order decides which account
     # stands (a durability re-run displaces every measurement an older record
@@ -182,16 +177,15 @@ for name, group in dupes.items():
           f"({kept and len(kept) or 0} sidecars kept"
           + (f", {len(dropped)} dropped" if dropped else "") + ")")
     if dropped:
-        # Two very different reasons hide behind a dropped sidecar. Buckets in
-        # SIDECAR_EXCLUDE_BUCKETS — cleaning by default — are never stored at
-        # all, so losing them here costs nothing that was ever kept. Only a
-        # size-driven drop actually destroys something.
+        # Two very different reasons hide behind a dropped sidecar. Plots in
+        # SIDECAR_EXCLUDE_BUCKETS — a cleaning's all-cycles figure by default —
+        # are never stored at all, so losing them here costs nothing that was
+        # ever kept. Only a size-driven drop actually destroys something.
         excluded = [n for n in dropped
-                    if _bucket_of(all_sidecars.get(n, {}))
-                    in jsonbin.SIDECAR_EXCLUDE_BUCKETS]
+                    if jsonbin.sidecar_excluded(all_sidecars.get(n, {}))]
         lost = [n for n in dropped if n not in excluded]
         if excluded:
-            print(f"{INFO}  {len(excluded)} excluded by bucket "
+            print(f"{INFO}  {len(excluded)} excluded by bucket or plot type "
                   f"({', '.join(sorted(jsonbin.SIDECAR_EXCLUDE_BUCKETS))}) — "
                   f"never stored, nothing lost")
         if lost:

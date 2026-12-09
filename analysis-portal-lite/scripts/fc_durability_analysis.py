@@ -3614,6 +3614,33 @@ def _plot_trend(ax, ca: CharAnalysis, series: str, key: str, color: str,
     return list(y) + list(ry)
 
 
+# The electrode cleaning's roughness factor on the ECSA plot: dashed, in a
+# colour no condition series takes (_COND_COLORS).
+CLEANING_COLOR = '#b8860b'
+CLEANING_SERIES = 'Cleaning'      # its line's name starts so (Comparisons leaves it out)
+
+
+def _plot_cleaning(ax, points: List[Tuple[float, int, float]], name: str) -> List[float]:
+    """The cleaning's roughness factor against hold hours: the last cleaning
+    of each characterization on a dashed line, an earlier one there as a
+    hollow point beside it. Returns the y values drawn."""
+    last: Dict[int, int] = {}
+    for i, (_, interval, _) in enumerate(points):
+        last[interval] = i
+    keep = sorted(last.values())
+    x, y = _finite_xy([points[i][0] for i in keep], [points[i][2] for i in keep])
+    if len(x):
+        _series(ax, np.round(x, 4), np.round(y, 6), color=CLEANING_COLOR, marker='s', ms=5,
+                lw=1.4, ls='--', label=name)
+    rx, ry = _finite_xy([p[0] for i, p in enumerate(points) if i not in keep],
+                        [p[2] for i, p in enumerate(points) if i not in keep])
+    if len(rx):
+        ax.scatter(np.round(rx, 4), np.round(ry, 6), s=30, marker='s', facecolors='none',
+                   edgecolors=CLEANING_COLOR, linewidths=1.2, zorder=3,
+                   label=f'{CLEANING_SERIES}, earlier repeats')
+    return list(y) + list(ry)
+
+
 def _time_axis(ax, tl: Timeline, ca: CharAnalysis):
     span = max(tl.hours_tested, max((iv.H for iv in ca.intervals), default=0.0), 1e-3)
     ax.set_xlim(-0.03 * span, 1.03 * span)
@@ -3693,17 +3720,22 @@ def plot_xover_vs_time(tl: Timeline, ca: CharAnalysis, save_path: Optional[str] 
 def plot_metric_vs_time(tl: Timeline, ca: CharAnalysis, kind: str, key: str, ylabel: str,
                         name: str, unit: str, spec: str, save_path: Optional[str] = None,
                         title: str = '', plot_type: str = '', loss_name: str = '',
-                        also: Optional[Tuple[str, str, str, str]] = None):
+                        also: Optional[Tuple[str, str, str, str]] = None,
+                        cleaning: Optional[Tuple[List[Tuple[float, int, float]], str]] = None):
     """One measurement's block values (and repeats) against hold hours, one
     line per series, with its first and last value in the readout. `also`
     (key, name, unit, spec) adds a second value of the same blocks to the
-    readout -- ECSA in m²/g beside the roughness factor."""
+    readout -- ECSA in m²/g beside the roughness factor. `cleaning` (points,
+    name; cleaning_points) adds the electrode cleaning's roughness factor as a
+    dashed series of its own, outside the readout."""
     colors = _series_style(ca)
     fig, ax = plt.subplots(figsize=(11, 5), dpi=120)
     ys: List[float] = []
     mine = [s for s in ca.series if ca.series_kind[s] == kind]
     for s in mine:
         ys += _plot_trend(ax, ca, s, key, colors[s])
+    clean = _plot_cleaning(ax, *cleaning) if cleaning else []
+    ys += clean
     if ys:
         lo, hi = min(ys), max(ys)
         pad = max(0.08 * (hi - lo), 0.05 * abs(hi), 1e-6)
@@ -3727,7 +3759,7 @@ def plot_metric_vs_time(tl: Timeline, ca: CharAnalysis, kind: str, key: str, yla
             lines.append(f'Series {mine[0]}')
     _readout(ax, lines, x=1.0, y=1.02)
     ax.set_title(title, fontsize=11, fontweight='bold', loc='left')
-    if mine:
+    if mine or clean:
         ax.legend(loc='best', fontsize=8, framealpha=0.9)
     plt.tight_layout()
     if save_path:
@@ -4414,8 +4446,10 @@ LEFT_OUT_MAX = 50            # folder names kept from skipped_folders
 # plots draw the curves across the test, and stored they would be one
 # step-less plot per kind, displacing a Full Analysis's own. The OCV steps are
 # not filed: the holds are this script's own OCV plot, and the short OCV steps
-# between them carry no values. Electrode cleaning is not either: Full
-# Analysis has no cleaning analysis deployed.
+# between them carry no values. Each electrode cleaning CV is filed too
+# (December 2026): its diagnostics figure is stored, its all-cycles figure only
+# kept in the output (jsonbin.SIDECAR_EXCLUDE_BUCKETS), and its roughness
+# factor joins the ECSA plot (cleaning_points).
 
 # role -> Full Analysis's results bucket, which is also the folder its outputs
 # go in and the word its batch starts a file's plot name with.
@@ -4425,7 +4459,10 @@ FULL_ANALYSIS = {
     'eis': 'eis',
     'ecsa': 'ecsa',
     'breakin': 'activation',
+    'eclean': 'cleaning',
 }
+# A batch names a file's plot '<bucket>_<label>'; the cleaning batch draws two.
+FULL_ANALYSIS_PLOTS = {'eclean': ('cleaning_cycles', 'cleaning_diagnostics')}
 FULL_ANALYSIS_WORKBOOK = 'fuelcell_summary.xlsx'    # Full Analysis's own name for it
 _LABEL_MAX = 80                  # an activation batch cuts a plot's label here
 _LABEL_UNSAFE = re.compile(r'[\s/\\]+')
@@ -4554,6 +4591,10 @@ def _full_batch(role: str, files: List[Tuple[str, str]], save_dir: str, cs: Char
     if role == 'ecsa':
         return FA.run_ecsa_batch(files, cs.geo_area, cs.loading, save_dir, stand,
                                  image_ext=image_ext, scan_rate=ecsa_rate)
+    if role == 'eclean':
+        # Each file read at the scan rate its time column gives.
+        return FA.run_cleaning_batch(files, save_dir, geo_area=cs.geo_area, loading=cs.loading,
+                                     image_ext=image_ext)
     return FA.run_activation_batch(files, save_dir, geo_area=cs.geo_area, image_ext=image_ext)
 
 
@@ -4611,11 +4652,13 @@ def analyze_measurements(tl: Timeline, ca: Optional[CharAnalysis], cs: CharSetti
         return (f"{'BOL' if f.interval == 0 else _hours_label(f.H_start_h)}: {f.step} "
                 f"({ROLE_LABELS[f.role]})")
 
-    # A file's plot, as its batch names it: '<bucket>_<label>'.
+    # A file's plots, as its batch names them: '<bucket>_<label>', or the
+    # cleaning's two (FULL_ANALYSIS_PLOTS).
     plot_of: Dict[str, StepFile] = {}
     for f in files:
-        name = f'{FULL_ANALYSIS[f.role]}_{m.labels[f.path]}'
-        plot_of[name] = plot_of[name[:len(FULL_ANALYSIS[f.role]) + 1 + _LABEL_MAX]] = f
+        for word in FULL_ANALYSIS_PLOTS.get(f.role, (FULL_ANALYSIS[f.role],)):
+            name = f'{word}_{m.labels[f.path]}'
+            plot_of[name] = plot_of[name[:len(word) + 1 + _LABEL_MAX]] = f
 
     groups: Dict[Tuple[str, str, float], List[StepFile]] = {}
     for f in files:
@@ -4735,6 +4778,30 @@ def analyze_measurements(tl: Timeline, ca: Optional[CharAnalysis], cs: CharSetti
     return m
 
 
+def cleaning_points(tl: Timeline, measured: Measurements
+                    ) -> Tuple[List[Tuple[float, int, float]], str]:
+    """Each electrode cleaning's roughness factor from its final cycles, as
+    Full Analysis found it (Measurements.results), with when it was taken:
+    (hold hours, characterization, RF), in the order the files were logged;
+    and the series' name, with the scan rate when every cleaning was set to
+    the same one (set_scan_rate)."""
+    order = {f.path: i for i, f in enumerate(tl.files)}
+    by_label = {measured.labels[f.path]: f for f in tl.files if f.path in measured.labels}
+    found, rates = [], set()
+    for r in measured.results.get('cleaning', []):
+        f = by_label.get(r.get('label')) if isinstance(r, dict) else None
+        rf = r.get('roughness_factor') if f is not None else None
+        if not isinstance(rf, (int, float)) or not math.isfinite(rf):
+            continue
+        found.append((order[f.path], (f.H_start_h, f.interval, float(rf))))
+        rate = r.get('scan_rate_mV_s')
+        rates.add(set_scan_rate(rate) * 1000.0 if isinstance(rate, (int, float))
+                  and math.isfinite(rate) and rate > 0 else None)
+    one = next(iter(rates)) if len(rates) == 1 else None
+    name = f'{CLEANING_SERIES}, {one:g} mV/s, final cycles' if one else f'{CLEANING_SERIES}, final cycles'
+    return [p for _, p in sorted(found)], name
+
+
 def run(input_dir: str, output_dir: str, params: dict = None) -> dict:
     """The FC durability analysis: timeline, OCV, characterizations, verdict."""
     p = params or {}
@@ -4821,6 +4888,9 @@ def run(input_dir: str, output_dir: str, params: dict = None) -> dict:
     out.mkdir(parents=True, exist_ok=True)
     from scripts.helpers.conditions import img_ext_from_params
     image_ext = img_ext_from_params(p)
+    # Every measurement as Full Analysis reports it, filed by when it was taken;
+    # first, so the cleaning's roughness factor can join the ECSA plot.
+    measured = analyze_measurements(tl, ca, ca.settings, str(out), image_ext)
     if image_ext:
         # A .fcd name carries no sample; the run's folder does.
         sample = (p.get('sample_name') or tl.files[0].sample
@@ -4846,11 +4916,12 @@ def run(input_dir: str, output_dir: str, params: dict = None) -> dict:
             save('fcdur_hfr_vs_time', lambda path: plot_metric_vs_time(
                 tl, ca, 'eis', 'HFR', 'HFR (mΩ·cm²)', 'HFR', 'mΩ·cm²', '.1f', path,
                 title=f'HFR — {sample}', plot_type='fcdur_hfr_vs_time'))
-        if 'ecsa' in kinds:
+        cleaning = cleaning_points(tl, measured)
+        if 'ecsa' in kinds or cleaning[0]:
             save('fcdur_ecsa_vs_time', lambda path: plot_metric_vs_time(
                 tl, ca, 'ecsa', 'RF', 'Roughness factor (cm² Pt per cm²)', 'RF', '', '.1f', path,
                 title=f'ECSA — {sample}', plot_type='fcdur_ecsa_vs_time', loss_name='ECSA loss',
-                also=('ECSA', 'ECSA', 'm²/g', '.2f')))
+                also=('ECSA', 'ECSA', 'm²/g', '.2f'), cleaning=cleaning))
         if 'polcurve' in kinds:
             save('fcdur_perf_vs_time', lambda path: plot_perf_vs_time(
                 tl, ca, path, title=f'Pol-curve performance — {sample}'))
@@ -4859,8 +4930,6 @@ def run(input_dir: str, output_dir: str, params: dict = None) -> dict:
                 save(EVOLUTION[kind][0], lambda path, kind=kind: plot_evolution(
                     ca, kind, path, title=f'{EVOLUTION[kind][1]} — {sample}'))
     export_workbook(tl, str(out / 'fc_durability.xlsx'), settings, ocv, ca, verdict)
-    # Every measurement as Full Analysis reports it, filed by when it was taken.
-    measured = analyze_measurements(tl, ca, ca.settings, str(out), image_ext)
     row = build_summary(tl, settings, ocv, ca, verdict)
     if measured.failed:
         # The store keeps these kinds' earlier measurements (record.displaced_by).

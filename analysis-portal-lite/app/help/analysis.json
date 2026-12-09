@@ -314,6 +314,11 @@
    "key": "an.mode.folder"
   },
   {
+   "text": "Analyse electrode cleaning CVs in Full Analysis and FC Durability: final ECSA, cycles to converge, double-layer reduction",
+   "since": "2026-12-09",
+   "key": "an.run"
+  },
+  {
    "text": "Run electrolyzer polarization-curve and durability analyses",
    "key": "an.run"
   },
@@ -334,9 +339,9 @@
  "scripts": {
   "FC Durability": {
    "family": "Fuel cell",
-   "does": "Analyses an OCV-hold durability test. It builds the test’s hold-hour clock from the station’s files, judges death on OCV and on crossover, counts RH cycles, and analyses every characterization (crossover, ECSA, EIS, polarization curve) at the hold hour it was taken.",
+   "does": "Analyses an OCV-hold durability test. It builds the test’s hold-hour clock from the station’s files, judges death on OCV and on crossover, counts RH cycles, and analyses every characterization (crossover, ECSA, EIS, polarization curve, electrode cleaning) at the hold hour it was taken.",
    "files": "The test’s folders, in Folder mode: one folder of station CSVs or .fcd files (Scribner), or a break-in folder plus a folder per 40 h segment (FCTS). They’re listed in run order, to reorder or skip. File names carry the step, kind, temperature, RH and gases.",
-   "stores": "Hours tested and hours to death (on OCV, crossover or both), RH cycles, OCV loss and decay rate, and each characterization’s values against hours or RH cycles.",
+   "stores": "Hours tested and hours to death (on OCV, crossover or both), RH cycles, OCV loss and decay rate, and each characterization’s values against hours or RH cycles, the electrode cleaning’s ECSA among them.",
    "values": {
     "sample_name": {
      "why": "Names the run, its files and the stored sample. Left empty, it’s the first file’s or folder’s name, cut to 18 characters.",
@@ -356,7 +361,7 @@
      "sample": true
     },
     "loading": {
-     "why": "Turns each ECSA into m² per gram of platinum.",
+     "why": "Turns each ECSA, the electrode cleaning’s too, into m² per gram of platinum.",
      "sample": true
     },
     "ocv_threshold": {
@@ -405,7 +410,7 @@
    "family": "Fuel cell",
    "does": "Runs every analysis one sample’s files hold. It sorts the files by name into polarization curve, EIS, H₂ crossover, ECSA, OCV, activation and electrode cleaning, and analyses each one.",
    "files": "One sample’s station files, added as files or a folder. Each file’s name says what it is: POLCURVE or IV, EIS, CV-2mVs or XOVER (crossover), ECSA or CV-50mVs, OCV or PURGE, ACTIVATION or BREAK-IN, CV-500mVs or ECLEAN (cleaning). The step, such as b5 or c5, comes from the name too.",
-   "stores": "Polarization curve: OCV, voltage at 1 A/cm², peak power, current density at 0.7 to 0.4 V, HFR. EIS: HFR and the fitted resistances. H₂ crossover: crossover current, corrected crossover, shorting resistance. ECSA: m²/g and roughness factor. A plot and a workbook for each.",
+   "stores": "Polarization curve: OCV, voltage at 1 A/cm², peak power, current density at 0.7 to 0.4 V, HFR. EIS: HFR and the fitted resistances. H₂ crossover: crossover current, corrected crossover, shorting resistance. ECSA: m²/g and roughness factor. Electrode cleaning: final ECSA, cycles to converge and double-layer reduction. A plot and a workbook for each.",
    "values": {
     "sample_name": {
      "why": "Names the run, its files and the stored sample. Left empty, it’s the first file’s or folder’s name, cut to 18 characters.",
@@ -425,7 +430,7 @@
      "sample": true
     },
     "loading": {
-     "why": "Turns ECSA into m² per gram of platinum.",
+     "why": "Turns ECSA, the electrode cleaning’s too, into m² per gram of platinum.",
      "sample": true
     },
     "interval_s": {

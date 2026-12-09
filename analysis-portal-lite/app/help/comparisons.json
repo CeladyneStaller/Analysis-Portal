@@ -41,6 +41,12 @@
    "group": "The chart",
    "find": "chart type ecsa"
   },
+  "cmp.type.clean": {
+   "label": "Electrode cleaning",
+   "does": "Overlays the samples’ electrode cleanings, one per step: each one’s final cycle, its current divided by the scan rate, so cleanings at any rate share a scale.",
+   "group": "The chart",
+   "find": "chart type electrode cleaning h_upd final cycle"
+  },
   "cmp.type.docv": {
    "label": "Durability — OCV",
    "does": "Overlays FC durability tests’ OCV against hold hours or RH cycles, with each curve’s OCV loss and decay rate.",
@@ -144,6 +150,12 @@
    "does": "Plots each test’s current density at 0.65 V against hold hours, in place of the voltage at 1 A/cm². Tests stored before it was measured have none.",
    "group": "The chart",
    "where": "Over the chart, for Durability — performance."
+  },
+  "cmp.clq": {
+   "label": "H_UPD charge against cycle instead",
+   "does": "Plots each cleaning’s cathodic H_UPD charge against cycle, in place of its final cycle: how fast it settled, and where.",
+   "group": "The chart",
+   "where": "Over the chart, for Electrode cleaning."
   },
   "cmp.efit": {
    "label": "Fitted line",
@@ -299,6 +311,20 @@
    "does": "Unticks every condition.",
    "group": "Adding curves",
    "where": "In the Condition list."
+  },
+  "cmp.by": {
+   "label": "Analysed by",
+   "does": "Opens the list of people who analysed or claimed samples: tick the ones whose samples to list. Nothing ticked lists everyone’s.",
+   "group": "Adding curves",
+   "where": "Over the list at the bottom, once you’re signed in.",
+   "find": "owner who mine people filter"
+  },
+  "cmp.by.clear": {
+   "label": "Clear",
+   "does": "Unticks everyone, so the list shows everyone’s samples again.",
+   "group": "Adding curves",
+   "off": "Nobody is ticked.",
+   "where": "In the Analysed by list."
   },
   "cmp.chip.x": {
    "label": "Remove this filter",
@@ -458,6 +484,11 @@
    "key": "cmp.type.docv"
   },
   {
+   "text": "Overlay electrode cleanings: their final cycles, or their H_UPD charge against cycle",
+   "since": "2026-12-09",
+   "key": "cmp.type.clean"
+  },
+  {
    "text": "OCV loss and decay rate for each durability curve",
    "since": "2026-11-04",
    "key": "cmp.type.docv"
@@ -481,6 +512,11 @@
    "text": "Filter the curves to add by stand, step and condition",
    "since": "2026-10-19",
    "key": "cmp.cond"
+  },
+  {
+   "text": "List the samples to add by who analysed them, sorted by name or by who",
+   "since": "2026-12-09",
+   "key": "cmp.by"
   },
   {
    "text": "A mean of several curves with a spread band",

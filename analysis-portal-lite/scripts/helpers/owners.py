@@ -3,8 +3,8 @@ Whose samples they are, and the settings a new analysis of one starts from (Dece
 
 Since the sign-in, every run pushed keeps who analysed it (record.py, "Who analysed a sample"). A sample stored
 before that names no one; whoever analysed it can claim it ("This was mine"), and only the admin takes a claim
-back (admin.remove_claims). Both make the sample theirs: under "Yours" in the Sample Name search and in Recall's
-"Only samples I analysed".
+back (admin.remove_claims). Both make the sample theirs: under "Yours" in the Sample Name search and in Analysed
+by, which filters and sorts Recall, Comparisons and Trends by who analysed or claimed each sample.
 
 The Analysis form can be filled from a stored sample: its name, and the settings of its runs (`settings_for`).
 Area, Pt loading and membrane thickness are properties of the sample and come from the latest run that kept

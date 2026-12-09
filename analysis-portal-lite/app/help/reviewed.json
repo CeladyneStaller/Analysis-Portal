@@ -1,11 +1,11 @@
 {
- "stamped": "2026-12-08",
+ "stamped": "2026-12-09",
  "files": {
-  "app/templates/index.html": "15ea9d9631c26e69dddd7645104661f965fb76bb50f782078497046a3fcc5dfc",
-  "scripts/__init__.py": "ada52a06a06ff7e8b7304050cc4e9ec2dfec845f8ea3b0b9d3b59648a821ddf5",
+  "app/templates/index.html": "533f4c034f31128f849141e138be8d266d88d8d711bf07579b54bc537fdf831e",
+  "scripts/__init__.py": "39fe84b653dbc6c56716a8eccb5c8008743ab11d2809810fc7b05ee9588fba51",
   "scripts/electrolyzer_durability.py": "ca600e0c3c11e77a5140b153f17209d3216bdd76d36a117327c0de2b0137c399",
   "scripts/electrolyzer_polcurve.py": "3345ecc104c64dd39246302748adcef5d99fbb61136e0e6240ed10bff510dacf",
-  "scripts/fc_durability_analysis.py": "f0163939f9d0c1373e6928a60838891a8bde20b14ddd61c6ea4cc1f88bb38c69",
-  "scripts/fuelcell_analysis.py": "9917f416e8fd89409d64241cb479d8e0acc087c87e4d361414bf9872f56e55e9"
+  "scripts/fc_durability_analysis.py": "7e98ee6d7b6e4b7d65d4d96bc0e6d4719aba025f0ac794a692c25f6cad0e6616",
+  "scripts/fuelcell_analysis.py": "46f05bb98ebc71749c0c6e03ff7c5ec10266b705494787714b4bf296ee907be5"
  }
 }

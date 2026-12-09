@@ -70,6 +70,20 @@
    "does": "Opens the conditions measured, to list only the samples measured under the ones you tick.",
    "group": "Adding samples"
   },
+  "tr.by": {
+   "label": "Analysed by",
+   "does": "Opens the list of people who analysed or claimed samples: tick the ones whose samples to list. Nothing ticked lists everyone’s.",
+   "group": "Adding samples",
+   "where": "Over the list at the bottom, once you’re signed in.",
+   "find": "owner who mine people filter"
+  },
+  "tr.by.clear": {
+   "label": "Clear",
+   "does": "Unticks everyone, so the list shows everyone’s samples again.",
+   "group": "Adding samples",
+   "off": "Nobody is ticked.",
+   "where": "In the Analysed by list."
+  },
   "tr.condf.all": {
    "label": "all",
    "does": "Ticks every value of this condition.",
@@ -174,6 +188,11 @@
   {
    "text": "Save views in this browser, and export a PNG",
    "key": "tr.export"
+  },
+  {
+   "text": "List the samples to add by who analysed them, sorted by name or by who",
+   "since": "2026-12-09",
+   "key": "tr.by"
   }
  ]
 }

@@ -345,10 +345,11 @@ def forget_index() -> None:
 def run_plots(key: str) -> List[Dict[str, Any]]:
     """List a run's plots, flagging which can be re-rendered.
 
-    A plot is renderable only if its sidecar was stored. Cleaning sidecars are
-    excluded at write time because they dominate the transport budget, so
-    cleaning plots appear here with `renderable: False` — their metrics are
-    intact, only the plot data is absent.
+    A plot is renderable only if its sidecar was stored. An electrode
+    cleaning's all-cycles sidecar is excluded at write time because it would
+    dominate the transport budget (its diagnostics figure is stored), so it
+    appears here with `renderable: False` — its metrics are intact, only the
+    plot data is absent.
 
     `plot_type` comes from the sidecar, so it is '' for a plot without one.
     Run detail orders an analysis's main plots by it.
@@ -563,8 +564,9 @@ def plot_series(key: str, analysis: str = '', step: str = '',
     corrected only one. `memo` (a dict the caller keeps for one batch) reads
     each record once.
 
-    Returns None when the plot is not stored — cleaning sidecars are excluded
-    at write time, so this is an ordinary outcome rather than an error.
+    Returns None when the plot is not stored — an electrode cleaning's
+    all-cycles sidecar is excluded at write time, so this is an ordinary
+    outcome rather than an error.
     """
     detail, sidecars = _read_record(key, memo)
     if not sidecars:

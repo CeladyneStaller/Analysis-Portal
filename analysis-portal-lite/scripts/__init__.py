@@ -223,15 +223,19 @@ SCRIPT_PARAMS = {
         {"key": "interval_s", "label": "Resampling Interval (seconds)", "type": "number",
          "default": 60.0, "step": 1, "min": 1},
     ],
+    # Off the menu: Full Analysis and FC Durability run it. Each file is read at the
+    # scan rate its time column gives; Scan Rate is for a file that logs no time.
     "FC Electrode Cleaning": [
         _SAMPLE_FIELD,
         _IMAGE_FORMAT_FIELD,
         {"key": "geo_area", "label": "Geometric Area (cm²)", "type": "number",
          "default": 5.0, "step": 0.1, "min": 0.1},
-        {"key": "scan_rate", "label": "Scan Rate (V/s)", "type": "number",
+        {"key": "loading", "label": "Cathode Pt Loading (mg/cm²)", "type": "number",
+         "default": 0.20, "step": 0.01, "min": 0},
+        {"key": "scan_rate", "label": "Scan Rate (V/s, for a file that logs no time)", "type": "number",
          "default": 0.5, "step": 0.05, "min": 0.001},
         {"key": "v_hupd_low", "label": "H_UPD low (V)", "type": "number",
-         "default": 0.05, "step": 0.01, "min": 0},
+         "default": 0.08, "step": 0.01, "min": 0},
         {"key": "v_hupd_high", "label": "H_UPD high (V)", "type": "number",
          "default": 0.40, "step": 0.01, "min": 0},
         {"key": "v_dl_low", "label": "DL low (V)", "type": "number",

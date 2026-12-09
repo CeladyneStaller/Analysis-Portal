@@ -8,12 +8,20 @@ read New for 21 days), `quiet: yes` (listed, lighting nothing) and `admin: yes` 
 an Admin tag, lighting nothing), then a few sentences. A change to the words alone needs no note. The check
 (scripts/helpers/test_help.py) reads this file, and `--release` stamps it once a note is at the top.
 
+## 2026-12-09 · Electrode cleaning in Full Analysis and FC Durability
+show: cmp.type.clean
+Full Analysis and FC Durability analyse each electrode cleaning CV: its final ECSA, the cycle it settled by, and how far its double layer fell, in Recall’s columns and in Trends. Comparisons’ Electrode cleaning overlays samples’ final cycles, or their H_UPD charge against cycle, and FC Durability’s ECSA plot adds the cleaning’s roughness factor.
+
+## 2026-12-09 · Sort and filter by who analysed a sample
+show: rc.by, cmp.by, tr.by
+Analysed by, in Recall, Comparisons and Trends, lists who analysed or claimed each sample: tick yourself, colleagues or Not recorded. Recall has an Analysed by column to sort by, and the lists of samples to add sort by name or by who. Only samples I analysed is now Me in Analysed by.
+
 ## 2026-12-08 · Help, and buttons that describe themselves
 show: top.help, an.script.about
 Rest the pointer on a button to see what it does and why it’s off. Help, beside Admin, opens on the tab you’re on, with its guides, what’s new and what the portal can do; About this script, beside Script, opens it at the script chosen.
 
 ## 2026-12-08 · Start a new analysis from a past sample
-show: an.past, an.past.pick, rc.rd.new, rc.claim, rc.rd.mine, rc.mine
+show: an.past, an.past.pick, rc.rd.new, rc.claim, rc.rd.mine
 Sample Name finds past samples as you type, and Recall’s New analysis from this sample opens Analysis with its settings filled. Claim past samples marks the ones you ran before the portal recorded who.
 
 ## 2026-12-07 · Duplicates, rebuilt

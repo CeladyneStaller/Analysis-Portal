@@ -298,7 +298,7 @@ function checks(page) {
   eq('the strip: claimable', f.lkStrip(RUNS[3], ME, PEOPLE),
      { kind: 'claim', text: 'Who ran this wasn’t recorded: it was stored before the portal kept that.' });
   eq('mine', f.lkStrip(RUNS[4], ME, PEOPLE),
-     { kind: 'mine', text: 'Claimed by you on 12 Jan 2027. It counts as yours in the name search and in Only samples I analysed. '
+     { kind: 'mine', text: 'Claimed by you on 12 Jan 2027. It counts as yours in the name search and under Me in Analysed by. '
        + 'Only the admin can take a claim back.' });
   eq('someone else\'s', f.lkStrip(RUNS[5], ME, PEOPLE), { kind: 'theirs', text: 'Claimed by J. Park on 9 Jan 2027.' });
   eq('none: who ran it is recorded, or nobody is signed in', [f.lkStrip(RUNS[0], ME, PEOPLE), f.lkStrip(RUNS[3], null, PEOPLE)],

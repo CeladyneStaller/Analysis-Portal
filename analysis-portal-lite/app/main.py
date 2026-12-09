@@ -589,8 +589,8 @@ async def view_render(payload: dict):
         written = viewstore.materialize_sidecars(key, render_dir, plots=[plot])
         if not written:
             raise HTTPException(
-                404, f"plot {plot!r} has no stored sidecar (cleaning plots are "
-                     f"not stored; its metrics remain available)")
+                404, f"plot {plot!r} has no stored sidecar (an electrode cleaning's "
+                     f"all-cycles plot is not stored; its values remain available)")
         sidecar_path = render_dir / '_plot_data' / f'{plot}.json'
         sidecar = load_sidecar(str(sidecar_path))
         item = {'label': plot, 'sidecar': sidecar, 'filename': f'{plot}.png',
@@ -671,8 +671,8 @@ async def view_compare(payload: dict):
     if len(sources) < least:
         shutil.rmtree(JOBS_DIR / job_id, ignore_errors=True)
         raise HTTPException(
-            400, "fewer than two selections had stored sidecars — cleaning "
-                 "plots cannot be compared from history")
+            400, "fewer than two selections had stored sidecars — an electrode "
+                 "cleaning's all-cycles plots cannot be compared from history")
 
     # The comparison overlays plots of the same type and, for the modal, skips
     # any type with fewer than two. A selection spanning several analyses with

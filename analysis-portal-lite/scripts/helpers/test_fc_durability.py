@@ -2528,7 +2528,8 @@ check('... and a chart\'s Export of nothing, or of a plot not stored, is refused
        compare_now({'selections': [{'key': k1, 'plot': 'not-a-stored-plot'}] * 2})],
       [(400, 'a selection is required'),
        (409, 'The curve on the chart (gone) is no longer stored: the store has changed since the chart was drawn.'),
-       (400, 'fewer than two selections had stored sidecars — cleaning plots cannot be compared from history')])
+       (400, "fewer than two selections had stored sidecars — an electrode cleaning's all-cycles plots cannot be compared "
+       "from history")])
 check('... leaving no job folder behind', len(list(portal.JOBS_DIR.glob('*-vcmp-*'))), vcmp_dirs)
 with contextlib.redirect_stdout(io.StringIO()):
     lone = viewstore.materialize_for_compare([dict(one_ocv[0], label='solo')], tmp / 'one_in')
@@ -2584,7 +2585,8 @@ check("... a chart's curve no longer stored is said by name, as a conflict, one 
        (409, '5 of the 6 curves on the chart (g0, g1, g2 and 2 more) are' + NO_LONGER)])
 check('... where the modal compares what is stored, needing two of them',
       [compare_now({'selections': one_ocv + [gone]}), compare_now({'selections': two_ocv + [gone]})[:4]],
-      [(400, 'fewer than two selections had stored sidecars — cleaning plots cannot be compared from history'),
+      [(400, "fewer than two selections had stored sidecars — an electrode cleaning's all-cycles plots cannot be compared "
+       "from history"),
        ('complete', 2, ['.png', '.xlsx'], None)])
 mixed = compare_now({'selections': one_ocv + perf_one})
 check('... and refuses a plot of each of two types, as before',

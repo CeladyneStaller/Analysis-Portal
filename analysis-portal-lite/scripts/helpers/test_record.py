@@ -498,8 +498,11 @@ try:
     # not a protocol step, but is indistinguishable from one by filename alone —
     # both are a single letter followed by digits. Recorded as current behaviour
     # rather than guessed away; see delivery notes.
-    check_true('cleaning has no key_values',
-               'key_values' not in by[('cleaning', 's1')])
+    # Since December 2026 a cleaning's values reach the index; this old readout
+    # says 'Convergence = cycle 12', not the rework's 'Convergence cycle = 12',
+    # so it gives its double-layer reduction alone.
+    check('cleaning key_values: its DL reduction',
+          by[('cleaning', 's1')].get('key_values'), {'DL reduction': 60.2})
     sz = entry_size(idx)
     check_true('full-analysis entry ~1000 B', 700 <= sz <= 1400, f'(got {sz} B)')
     print(f"       full-analysis index entry:  {sz} B")

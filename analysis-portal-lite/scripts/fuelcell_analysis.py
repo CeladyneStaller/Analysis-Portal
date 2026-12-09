@@ -91,6 +91,12 @@ _SUMMARY_KEYS = {
                   'R_squared', 'J_H2_nmol_cm2_s', 'J_H2_mL_min_cm2',
                   'K_H2_mol_cm_s_Pa', 'j_avg_mean_mA_cm2',
                   'membrane_thickness_um', 'geo_area'),
+    # Electrode cleaning (December 2026): electrode_cleaning_analysis.SUMMARY_KEYS.
+    'cleaning': ('n_cycles', 'half_sweeps_left_out', 'scan_rate_mV_s', 'convergence_cycle',
+                 'Q_anodic_final_mC_cm2', 'Q_cathodic_final_mC_cm2', 'Q_HUPD_final_mC_cm2',
+                 'Q_ratio_final', 'roughness_factor', 'ECSA_cm2', 'ECSA_m2_per_g',
+                 'loading_mg_cm2', 'DL_initial_mA_cm2', 'DL_final_mA_cm2', 'DL_reduction_pct',
+                 'geo_area', 'cycles_unconverged'),
 }
 
 
@@ -496,10 +502,13 @@ def run_activation_batch(files, save_dir, interval_s=60.0, geo_area=5.0, image_e
                      image_ext=image_ext) or []
 
 
-def run_cleaning_batch(files, save_dir, scan_rate=0.5, geo_area=5.0,
-                       v_hupd_low=0.05, v_hupd_high=0.40,
+def run_cleaning_batch(files, save_dir, scan_rate=0.5, geo_area=5.0, loading=None,
+                       v_hupd_low=0.08, v_hupd_high=0.40,
                        v_dl_low=0.40, v_dl_high=0.50, image_ext="png"):
-    """Run electrode cleaning CV analysis on classified files."""
+    """Run electrode cleaning CV analysis on classified files. `scan_rate` (V/s) is
+    the nominal rate, for a file that logs no time: each file is read at the rate
+    its time column gives. The H_UPD window is the ECSA analysis's, 0.08-0.40 V, so
+    the cleaning's ECSA reads on the ECSA analysis's basis."""
     try:
         from scripts.electrode_cleaning_analysis import run_batch
     except ImportError:
@@ -510,7 +519,7 @@ def run_cleaning_batch(files, save_dir, scan_rate=0.5, geo_area=5.0,
     labels = [f[1] for f in files]
 
     return run_batch(filepaths, labels, save_dir=save_dir,
-                     scan_rate=scan_rate, geo_area=geo_area,
+                     scan_rate=scan_rate, geo_area=geo_area, loading=loading,
                      v_hupd_low=v_hupd_low, v_hupd_high=v_hupd_high,
                      v_dl_low=v_dl_low, v_dl_high=v_dl_high,
                      image_ext=image_ext) or []
@@ -849,6 +858,23 @@ def save_consolidated_excel(results, filepath, geo_area=5.0):
 
                 col = cyc_col_end + 2
 
+    # ══════════════════════════════════════════════════════════════
+    #  Electrode cleaning (December 2026): each file's summary; every
+    #  cycle is in the cleaning folder's own workbook.
+    # ══════════════════════════════════════════════════════════════
+    cleaning = [r for r in results.get('cleaning', []) if isinstance(r, dict)]
+    if cleaning:
+        try:
+            from scripts.electrode_cleaning_analysis import SUMMARY_COLUMNS, summary_cell
+        except ImportError:
+            SUMMARY_COLUMNS = None
+        if SUMMARY_COLUMNS:
+            ws = wb.create_sheet('Cleaning Summary')
+            _write_header(ws, [h for h, _, _ in SUMMARY_COLUMNS])
+            for i, r in enumerate(cleaning, 2):
+                for c, (_, key, digits) in enumerate(SUMMARY_COLUMNS, 1):
+                    _write_val(ws, i, c, summary_cell(r, key, digits))
+
     if len(wb.sheetnames) == 0:
         ws = wb.create_sheet('No Results')
         ws['A1'] = 'No analyses produced results.'
@@ -955,7 +981,7 @@ def run_all(folder, save_dir, geo_area=5.0, loading=0.2,
             elif atype == 'cleaning':
                 all_results['cleaning'] = run_cleaning_batch(
                     files, sub_dir, scan_rate=cleaning_scan_rate,
-                    geo_area=geo_area, image_ext=image_ext)
+                    geo_area=geo_area, loading=loading, image_ext=image_ext)
 
             # Check if the analysis actually produced output files
             from pathlib import Path

@@ -17,13 +17,6 @@
   ]
  },
  "words": {
-  "rc.mine": {
-   "label": "Only samples I analysed",
-   "does": "Shows only the samples you ran or claimed. Press it again for everyone’s.",
-   "group": "Finding runs",
-   "where": "At the top of Recall, once you’re signed in.",
-   "find": "my samples mine own"
-  },
   "rc.claim": {
    "label": "Claim past samples",
    "does": "Lists the samples nobody is recorded on yet, with a tick each, to claim the ones you ran before the portal recorded who ran what.",
@@ -67,6 +60,20 @@
    "group": "Finding runs",
    "where": "In the Analysis list."
   },
+  "rc.by": {
+   "label": "Analysed by",
+   "does": "Opens the list of people who analysed or claimed samples: tick the ones whose samples to show. Me is you; Not recorded is samples stored before the portal kept who ran them. Nothing ticked shows everyone’s.",
+   "group": "Finding runs",
+   "where": "Beside Stand, once you’re signed in.",
+   "find": "owner who mine my samples people filter"
+  },
+  "rc.by.clear": {
+   "label": "Clear",
+   "does": "Unticks everyone, so the table shows everyone’s samples again.",
+   "group": "Finding runs",
+   "off": "Nobody is ticked.",
+   "where": "In the Analysed by list."
+  },
   "rc.cols": {
    "label": "Select data columns",
    "does": "Opens the list of key values, to choose which the table shows as columns. Until you choose, the filters pick them.",
@@ -99,13 +106,6 @@
    "where": "On a conditions filter in use, under the filters.",
    "icon": true
   },
-  "rc.chip.mine": {
-   "label": "Show everyone’s samples",
-   "does": "Turns off Only samples I analysed.",
-   "group": "Finding runs",
-   "where": "Under the filters, while Only samples I analysed is on.",
-   "icon": true
-  },
   "rc.chip.cols": {
    "label": "Follow the filter again",
    "does": "Drops the columns you chose, so the filters pick them again.",
@@ -121,7 +121,7 @@
   },
   "rc.sort": {
    "label": "A column heading",
-   "does": "Sorts the table by this column. Press it again to sort the other way.",
+   "does": "Sorts the table by this column. Press it again to sort the other way. Analysed by sorts by the name each row shows: You first, then A–Z, and samples nobody is recorded on last either way.",
    "group": "Finding runs",
    "find": "sort order"
   },
@@ -278,16 +278,23 @@
   },
   "rc.claim.go": {
    "label": "Claim as mine",
-   "does": "Records the ticked samples as yours. They then show under Only samples I analysed.",
+   "does": "Records the ticked samples as yours. They then count as yours under Me in Analysed by.",
    "group": "Comparing and claiming",
    "off": "Tick the samples you ran first.",
    "where": "In the bar over the table, after Claim past samples."
   },
   "rc.claim.done": {
    "label": "Done",
-   "does": "Leaves claiming. The table goes back to every sample.",
+   "does": "Leaves claiming. The table goes back to your filters, Analysed by included.",
    "group": "Comparing and claiming",
    "where": "In the bar over the table, after Claim past samples."
+  },
+  "rc.chip.by": {
+   "label": "Show everyone’s samples",
+   "does": "Unticks everyone in Analysed by.",
+   "group": "Finding runs",
+   "where": "Under the filters, while Analysed by is set.",
+   "icon": true
   }
  },
  "guides": {
@@ -372,7 +379,12 @@
    "key": "rc.ana"
   },
   {
-   "text": "Show only the samples you ran or claimed, and claim the ones you ran before the portal recorded who",
+   "text": "Filter and sort by who analysed a sample",
+   "since": "2026-12-09",
+   "key": "rc.by"
+  },
+  {
+   "text": "Claim the samples you ran before the portal recorded who ran what",
    "since": "2026-12-08",
    "key": "rc.claim"
   },

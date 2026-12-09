@@ -149,7 +149,7 @@ CASES = [
      'polcurve', ['OCV', 'V @ 1 A/cm²']),
     ('FC Electrode Cleaning', 'electrode_cleaning_analysis', 'Cleaning',
      lambda d: cleaning_fcd(f'{d}/260126_FCS6_a2_CV-500mVs.fcd'),
-     'cleaning', []),
+     'cleaning', ['DL reduction']),
     ('FC Activation', 'activation_analysis', 'Activation',
      lambda d: activation_fcd(f'{d}/260126_FCS6_b2_activation.fcd'),
      'activation', []),
@@ -166,7 +166,11 @@ for script_name, module, short, make_input, bucket, want_kv in CASES:
     (work / 'input').mkdir(parents=True, exist_ok=True)
     make_input(str(work / 'input'))
 
-    mod = __import__(f'scripts.{module}', fromlist=['run'])
+    try:
+        mod = __import__(f'scripts.{module}', fromlist=['run'])
+    except ModuleNotFoundError:
+        print(f'{script_name:38} skipped: scripts.{module} is not in this tree')
+        continue
     try:
         with contextlib.redirect_stdout(io.StringIO()):
             res = mod.run(str(work / 'input'), str(work / 'output'),

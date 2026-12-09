@@ -470,7 +470,7 @@ def export_comparison_excel(items, plot_type, filepath):
     for ax_idx, ref_ax in enumerate(primary_axes):
         sheet_name = f'Axis {ax_idx + 1}'
         if ref_ax.get('title'):
-            t = str(ref_ax['title'])[:25]
+            t = _SHEET_UNSAFE.sub('-', str(ref_ax['title']))[:25]
             sheet_name = f'A{ax_idx + 1} - {t}'[:31]
         ws = wb.create_sheet(sheet_name)
 
@@ -537,6 +537,24 @@ def export_comparison_excel(items, plot_type, filepath):
         wb.create_sheet('Empty')
     wb.save(filepath)
     print(f"  Excel exported: {filepath}")
+
+
+# Characters a sheet name cannot hold (openpyxl refuses them).
+_SHEET_UNSAFE = re.compile(r'[\\/*?:\[\]]')
+
+# FC Durability's ECSA plot carries the electrode cleaning's roughness factor beside the ECSA CV's (December 2026),
+# a line and its earlier repeats named so; a comparison of the plot leaves them out, as Comparisons' chart does.
+_CLEANING_SERIES = re.compile(r'^Cleaning\b')
+
+
+def _without_cleaning(sidecar):
+    """A copy of an ECSA-vs-time sidecar without the cleaning's series."""
+    import copy
+    out = copy.deepcopy(sidecar)
+    for ax in (out.get('data') or {}).get('axes', []):
+        for k in ('lines', 'scatters'):
+            ax[k] = [x for x in ax.get(k) or [] if not _CLEANING_SERIES.match(str(x.get('label') or ''))]
+    return out
 
 
 def _panels_by_label(items):
@@ -769,6 +787,12 @@ def run(input_dir, output_dir, params=None):
             continue
 
         plot_type = sidecar.get('plot_type', 'unknown')
+        if plot_type == 'fcdur_ecsa_vs_time':
+            sidecar = _without_cleaning(sidecar)
+            if not any(ax.get('lines') or ax.get('scatters') for ax in (sidecar.get('data') or {}).get('axes', [])):
+                print(f"  ✗ {label} ({filename}): no ECSA CV, only the electrode cleaning's roughness factor")
+                skipped.append(f"{label}/{filename} (no ECSA CV)")
+                continue
 
         if grouping_mode == 'plot_type_conditions':
             cond_sig = _declared_signature(sidecar)
@@ -788,6 +812,11 @@ def run(input_dir, output_dir, params=None):
             'band': src.get('band') is not False,
         })
 
+    if not by_group and skipped and all(s.endswith('(no ECSA CV)') for s in skipped):
+        raise RuntimeError(
+            "Nothing to compare: these durability tests have no ECSA CV. Their ECSA plots hold only the "
+            "electrode cleaning's roughness factor, which a comparison of ECSA leaves out."
+            + f"\nSkipped: {', '.join(skipped)}")
     if not by_group:
         raise RuntimeError(
             "No comparable plot data found. Re-run source analyses with the "
