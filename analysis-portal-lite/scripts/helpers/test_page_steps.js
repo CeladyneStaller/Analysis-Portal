@@ -5,6 +5,12 @@
    labelInName and plotMetrics (which summary row goes with which plot). Then small breaks of them that these
    checks must catch.
 
+   December 9, 2026: a row's label is looked for in the name a plot's script wrote, the job's prefix taken off
+   (ownPlotName, as record.reading_name does): a job with no sample name is named for its first file, whose label
+   was in every plot's name, so that file's row went with every plot. The prefix ends after the name's one short
+   label between hyphens; any other name, and an electrolyzer script's, is read whole, as before. A name is read
+   by itself alone, never with the record's sample name, which a rename or a merge changes.
+
    Run:  node scripts/helpers/test_page_steps.js */
 const fs = require('fs');
 const path = require('path');
@@ -43,9 +49,9 @@ function constSrc(page, name) {
    for: a plot's own readouts none, a row's values its numbers as they are */
 function load(page) {
   const src = ['STEP_LETTERS', 'FCD_STEP_LETTERS', 'STEP_IN_NAME_RE', 'STEP_TOKEN_RE', 'FCD_STEP_TOKEN_RE',
-               'FCD_NUM', 'FCD_TRH_RE']
+               'FCD_NUM', 'FCD_TRH_RE', 'OUTPUT_SHORTS', 'OUTPUT_ELX_SHORTS']
     .map(n => constSrc(page, n)).join('\n') + '\n'
-    + ['parseStepOf', 'labelInName', 'stationStepLetter', 'naturalCompare', 'stepLetterFolderOrder',
+    + ['parseStepOf', 'ownPlotName', 'labelInName', 'stationStepLetter', 'naturalCompare', 'stepLetterFolderOrder',
        'summaryRows', 'rdReconcile', 'rdLay', 'plotMetrics'].map(n => fnSrc(page, n)).join('\n') + '\n'
     + `function rdReadouts() { return {}; }
        function rdRowValues(a, row) {
@@ -53,8 +59,8 @@ function load(page) {
          Object.keys(row).forEach(k => { if (typeof row[k] === 'number') out[k] = { value: row[k], unit: '' }; });
          return out;
        }
-       this.out = { STEP_LETTERS, FCD_STEP_LETTERS, parseStepOf, labelInName, stationStepLetter,
-                    stepLetterFolderOrder, plotMetrics };`;
+       this.out = { STEP_LETTERS, FCD_STEP_LETTERS, OUTPUT_SHORTS, OUTPUT_ELX_SHORTS, parseStepOf, ownPlotName, labelInName,
+                    stationStepLetter, stepLetterFolderOrder, plotMetrics };`;
   const ctx = {};
   vm.runInNewContext(src, ctx);
   return ctx.out;
@@ -134,6 +140,34 @@ function checks(page) {
       { OCV: { value: 0.91, unit: '' }, HFR: { value: 41, unit: '' } }]);
   eq('... a step-less plot (an overlay) none of theirs',
      P.plotMetrics(detail, 'polcurve', { plot: 'SYN-S1-FCAnalysis-polcurve_overlay', conditions: {}, values: {} }), {});
+
+  /* ownPlotName: the name a plot's script wrote, the job's prefix taken off as record.reading_name takes it off */
+  const tuple = n => { const t = (new RegExp(`^${n} = \\(([^)]*)\\)`, 'm').exec(RECORD) || [])[1];
+                       return t ? t.split(',').map(s => s.trim().replace(/^'|'$/g, '')).filter(Boolean) : null; };
+  eq('the page knows the short labels record.OUTPUT_SHORTS has, and the electrolyzer scripts\' among them',
+     JSON.stringify([P.OUTPUT_SHORTS, P.OUTPUT_ELX_SHORTS]), JSON.stringify([tuple('OUTPUT_SHORTS'), tuple('_ELX_SHORTS')]));
+  const E26 = 'CT9-EIS-Q4_BOL-FCAnalysis-eis_b26_S_GEIS', HOLD = 'S-FCAnalysis-ocv_c3_S_Hold-OCV-test_80Cell';
+  const ELX = '260727_A1_E0-ElxPolCurve-polcurve', DUR = 'S_A1-ElxDurability-elx_dur';
+  eq('ownPlotName: past the name\'s one short label between hyphens; whole with two or more, with a label the list '
+     + 'lacks, or an electrolyzer script\'s; the script\'s own hyphens kept; a name with no prefix as it is',
+     ['261210_CT9_Q4_BOL-FCAnalysis-ecsa_b3_S_ECSA', 'b3_S_ECSA-FCAnalysis-ecsa_b5_S_ECSA', 'FCAnalysis-ecsa_b3',
+      'S-x-b2_foo-FCAnalysis-ecsa_b3', E26, HOLD, ELX, DUR, 'S_Q4-NewTool-ecsa_b3', 'S-PolCurveDown-polcurve_b5_80C',
+      'S-MyECSA-ecsa_b3', 'S-FCAnalysisX-ecsa_b3', 'a4_CV-500mVs_80C-100RH', 'polcurve_b14_80C', undefined]
+       .map(n => P.ownPlotName(n)),
+     ['ecsa_b3_S_ECSA', 'ecsa_b5_S_ECSA', 'ecsa_b3', 'ecsa_b3', E26, HOLD, ELX, DUR, 'S_Q4-NewTool-ecsa_b3',
+      'polcurve_b5_80C', 'S-MyECSA-ecsa_b3', 'S-FCAnalysisX-ecsa_b3', 'a4_CV-500mVs_80C-100RH', 'polcurve_b14_80C', '']);
+  /* a job with no sample name, named for its first file: that file's label starts every plot's name */
+  const blank = { sample_name: 'b3_S_ECSA', summary: [
+    { Analysis: 'ecsa', Label: 'b3_S_ECSA', ECSA: 56 }, { Analysis: 'ecsa', Label: 'b5_S_ECSA', ECSA: 52 }] };
+  const ecsa = (s, n) => ({ plot: `${s}-FCAnalysis-ecsa_${n}`, conditions: n === 'batch_overlay' ? {} : { step: n.slice(0, 2) },
+                            values: {} });
+  eq('the run detail, a job with no sample name: each plot its own file\'s row, an overlay none',
+     ['b3_S_ECSA', 'b5_S_ECSA', 'batch_overlay'].map(n => P.plotMetrics(blank, 'ecsa', ecsa('b3_S_ECSA', n))),
+     [{ ECSA: { value: 56, unit: '' } }, { ECSA: { value: 52, unit: '' } }, {}]);
+  eq('... the same after the sample is renamed (its plots keep the name they were stored with)',
+     ['b3_S_ECSA', 'b5_S_ECSA', 'batch_overlay'].map(n => P.plotMetrics({ ...blank, sample_name: 'CT9_renamed' }, 'ecsa',
+                                                                         ecsa('b3_S_ECSA', n))),
+     [{ ECSA: { value: 56, unit: '' } }, { ECSA: { value: 52, unit: '' } }, {}]);
 }
 
 checks(PAGE);
@@ -172,8 +206,26 @@ const PAGE_MUTANTS = [
    "    if (i === 0 || !/[A-Za-z]/.test(name[i - 1])) return true;"],
   ['labelInName: the first place only', 'for (let i = name.indexOf(label); i >= 0; i = name.indexOf(label, i + 1)) {',
    'for (let i = name.indexOf(label); i >= 0; i = -1) {'],
-  ['plotMetrics: a label anywhere in the plot name', 'const belongs = label && (labelInName(label, plot.plot)',
-   'const belongs = label && (plot.plot.includes(label)'],
+  ['plotMetrics: a label anywhere in the plot name',
+   'const belongs = label && (labelInName(label, ownPlotName(plot.plot))',
+   'const belongs = label && (ownPlotName(plot.plot).includes(label)'],
+  ['plotMetrics: a label in the whole stored name, the job\'s prefix too',
+   'const belongs = label && (labelInName(label, ownPlotName(plot.plot))',
+   'const belongs = label && (labelInName(label, plot.plot)'],
+  ['ownPlotName: no prefix taken off', '  return cuts.length === 1 ? name.slice(cuts[0][1]) : name;', '  return name;'],
+  ['ownPlotName: two short labels, the first ends the prefix', '  return cuts.length === 1 ? name.slice(cuts[0][1]) : name;',
+   '  return cuts.length ? name.slice(cuts[0][1]) : name;'],
+  ['ownPlotName: two short labels, the last ends the prefix', '  return cuts.length === 1 ? name.slice(cuts[0][1]) : name;',
+   '  return cuts.length ? name.slice(cuts[cuts.length - 1][1]) : name;'],
+  ['ownPlotName: an electrolyzer script\'s plot past its prefix',
+   '  if (cuts.some(([s]) => OUTPUT_ELX_SHORTS.includes(s))) return name;\n', ''],
+  ['ownPlotName: a short label only at the start', "new RegExp('(?:^|-)(' + OUTPUT_SHORTS.join('|') + ')(?=-)', 'g')",
+   "new RegExp('^(' + OUTPUT_SHORTS.join('|') + ')(?=-)', 'g')"],
+  ['ownPlotName: a short label ending a word', "new RegExp('(?:^|-)(' + OUTPUT_SHORTS.join('|') + ')(?=-)', 'g')",
+   "new RegExp('(' + OUTPUT_SHORTS.join('|') + ')(?=-)', 'g')"],
+  ['the electrolyzer labels: one missing', "const OUTPUT_ELX_SHORTS = ['ElxPolCurve', 'ElxDurability'];",
+   "const OUTPUT_ELX_SHORTS = ['ElxPolCurve'];"],
+  ['the short labels: one missing', "'PolCurve', 'PolCurveDown', 'PolCurveHFRcmp'", "'PolCurve', 'PolCurveHFRcmp'"],
 ];
 quiet = true;
 for (const [label, a, b] of PAGE_MUTANTS) {

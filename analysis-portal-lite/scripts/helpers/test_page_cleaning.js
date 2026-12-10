@@ -78,9 +78,10 @@ function load(page) {
     ${declSrc(page, 'const TR_QUANTITY_OF =')}
     ${lineSrc(page, 'const trQuantity =')}
     ${['unitValues', 'blankWhy', 'cmpAsks', 'cmpStoredStep', 'cmpPickLine', 'rdRowValues', 'cmpUnitMetrics',
-       'rdCleaningCols', 'rdCleaningHead', 'rdCleaningVals', 'summaryRows', 'rdLay', 'rdReconcile',
+       'rdCleaningCols', 'rdCleaningHead', 'rdCleaningVals', 'cleanFig', 'summaryRows', 'rdLay', 'rdReconcile',
        'cmpUndrawn'].map(n => fnSrc(page, n)).join('\n')}
     ${declSrc(page, 'const CMP_UNDRAWN_WHY =')}
+    ${lineSrc(page, 'const CLEAN_FIG_RE =')}
     function cpTrace() { return true; }
     var CMP_CYC_PLOT = '', CMP_CYC_LINE = /^$/;
     ${declSrc(page, 'const CP_Q = {')}
@@ -88,7 +89,7 @@ function load(page) {
     function cmpCycAxis() { return false; }
     function cmpPickSeries(sr) { return CMP_PICKED; }
     this.out = { unitValues, blankWhy, cmpAsks, cmpPickLine, rdRowValues, cmpUnitMetrics, rdCleaningCols, rdCleaningHead,
-                 cmpUndrawn, CMP_UNDRAWN_WHY, CP_Q,
+                 cmpUndrawn, CMP_UNDRAWN_WHY, CP_Q, cleanFig,
                  CMP_TYPES,
                  CMP_TYPE_HELP, METRIC_DIR, UNTINTED_METRICS, TR_UNIT, TR_SEP, trQuantity };
     this.set = (k, v) => { eval(k + ' = v'); };
@@ -140,32 +141,35 @@ function checks(page) {
 
   // ── run detail: a file's two figures in one column, the stored one first, their values once ──
   const fig = (plot, step, renderable) => ({ plot, renderable, conditions: { step } });
+  // A stored figure's name: the job's prefix, as the server puts it on every output ({sample}-{script}-), then the
+  // script's own name. This sample's name holds a step-shaped Q4.
+  const P = '261210_CT9_Q4_BOL-FCAnalysis-';
   C.set('PM', {
-    cleaning_diagnostics_S1_a2: { 'Final ECSA': { value: 56.3, unit: 'm²/g' }, 'Q_H_UPD': { value: 0.21, unit: 'mC/cm²' } },
-    cleaning_cycles_S1_a2: { 'Final ECSA': { value: 99, unit: 'm²/g' }, 'Scan rate': { value: 500, unit: 'mV/s' } },
-    cleaning_diagnostics_S1_a4: { 'Final ECSA': { value: 52.0, unit: 'm²/g' } },
+    [P + 'cleaning_diagnostics_S1_a2']: { 'Final ECSA': { value: 56.3, unit: 'm²/g' }, 'Q_H_UPD': { value: 0.21, unit: 'mC/cm²' } },
+    [P + 'cleaning_cycles_S1_a2']: { 'Final ECSA': { value: 99, unit: 'm²/g' }, 'Scan rate': { value: 500, unit: 'mV/s' } },
+    [P + 'cleaning_diagnostics_S1_a4']: { 'Final ECSA': { value: 52.0, unit: 'm²/g' } },
   });
-  const figs = [fig('cleaning_cycles_S1_a2', 'a2', false), fig('cleaning_diagnostics_S1_a2', 'a2', true),
-                fig('cleaning_cycles_S1_a4', 'a4', false), fig('cleaning_diagnostics_S1_a4', 'a4', true),
-                fig('cleaning_diagnostics_S1_a2_again', 'a2', true), fig('cleaning_cycles_S1_a2_again', 'a2', false)];
+  const figs = [fig(P + 'cleaning_cycles_S1_a2', 'a2', false), fig(P + 'cleaning_diagnostics_S1_a2', 'a2', true),
+                fig(P + 'cleaning_cycles_S1_a4', 'a4', false), fig(P + 'cleaning_diagnostics_S1_a4', 'a4', true),
+                fig(P + 'cleaning_diagnostics_S1_a2_again', 'a2', true), fig(P + 'cleaning_cycles_S1_a2_again', 'a2', false)];
   const cols = f.rdCleaningCols({}, 'cleaning', figs);
   eq('one column a file, its stored figure first, its step and conditions',
      cols.map(c => [c.step, c.cond, c.plot.plot, c.plots.map(p => p.plot)]),
-     [['a2', 'at a2', 'cleaning_diagnostics_S1_a2', ['cleaning_diagnostics_S1_a2', 'cleaning_cycles_S1_a2']],
-      ['a4', 'at a4', 'cleaning_diagnostics_S1_a4', ['cleaning_diagnostics_S1_a4', 'cleaning_cycles_S1_a4']],
-      ['a2', 'at a2', 'cleaning_diagnostics_S1_a2_again', ['cleaning_diagnostics_S1_a2_again', 'cleaning_cycles_S1_a2_again']]]);
+     [['a2', 'at a2', P + 'cleaning_diagnostics_S1_a2', [P + 'cleaning_diagnostics_S1_a2', P + 'cleaning_cycles_S1_a2']],
+      ['a4', 'at a4', P + 'cleaning_diagnostics_S1_a4', [P + 'cleaning_diagnostics_S1_a4', P + 'cleaning_cycles_S1_a4']],
+      ['a2', 'at a2', P + 'cleaning_diagnostics_S1_a2_again', [P + 'cleaning_diagnostics_S1_a2_again', P + 'cleaning_cycles_S1_a2_again']]]);
   eq('…its values once: the stored figure\'s first, then what only the other has', cols[0].vals,
      { 'Final ECSA': { value: 56.3, unit: 'm²/g' }, 'Q_H_UPD': { value: 0.21, unit: 'mC/cm²' },
        'Scan rate': { value: 500, unit: 'mV/s' } });
   eq('another analysis: a column a figure, as before', f.rdCleaningCols({}, 'ecsa', figs), null);
   // Each file's own row, by the label its figures are named by: two cleanings at one step never read alike.
-  C.set('RO', { cleaning_diagnostics_a2_S1_x10: { 'Q ratio': { value: 1.01, unit: '' } } });
+  C.set('RO', { [P + 'cleaning_diagnostics_a2_S1_x10']: { 'Q ratio': { value: 1.01, unit: '' } } });
   const at = { summary: [
     { Label: 'a2_S1_x10', Analysis: 'cleaning', ECSA_m2_per_g: 57.4, cycles_unconverged: 10 },
     { Label: 'a2_S1_x30-rerun', Analysis: 'cleaning', ECSA_m2_per_g: 60.0, convergence_cycle: 10 },
     { Label: 'a2 S1 spaced/x', Analysis: 'cleaning', ECSA_m2_per_g: 55.0 },
     { Label: 'a2_S1_x10', Analysis: 'ecsa', ECSA_m2_per_g: 1.0 }] };
-  const by = names => f.rdCleaningCols(at, 'cleaning', names.map(n => fig('cleaning_diagnostics_' + n, 'a2', true)))
+  const by = names => f.rdCleaningCols(at, 'cleaning', names.map(n => fig(P + 'cleaning_diagnostics_' + n, 'a2', true)))
     .map(c => [(c.vals['Final ECSA'] || {}).value, (c.vals['Cycles to converge'] || {}).value || null,
                (c.vals['Q ratio'] || {}).value || null]);
   eq('two cleanings at one step: each column its own file\'s values, its readouts too',
@@ -175,23 +179,31 @@ function checks(page) {
                                            at.summary.reverse(); return g; })(),
      [[60, 10, null], [57.4, 'Not reached in 10 cycles', 1.01]]);
   eq('a figure no row is named by: what plotMetrics gives', f.rdCleaningCols(at, 'cleaning',
-     [fig('cleaning_diagnostics_S1_a4', 'a4', true)])[0].vals, { 'Final ECSA': { value: 52.0, unit: 'm²/g' } });
+     [fig(P + 'cleaning_diagnostics_S1_a4', 'a4', true)])[0].vals, { 'Final ECSA': { value: 52.0, unit: 'm²/g' } });
   ok('…which the grid falls back to; a file\'s figures head its column',
      page.includes('  const cols = rdCleaningCols(detail, bucket, plots) || plots.map(p => ({')
      && page.includes('    cells += cols.map(c => c.plots ? rdCleaningHead(detail, c.plots, jobId) : pgHead(detail, c.plot, jobId)).join(\'\');'));
   const kept = '<div class="pg-kept" title="Left out of the store: the figure is among the run’s own output files">';
   eq('the head: the stored figure drawn, the one left out of the store said in a line, not an empty box',
      f.rdCleaningHead({}, cols[0].plots, 'J'),
-     `<div class="pg-head pg-heads">[cleaning_diagnostics_S1_a2]${kept}All-cycles figure: plot data not stored</div></div>`);
-  eq('…both stored: both drawn, nothing said', f.rdCleaningHead({}, [fig('cleaning_diagnostics_x', 'a2', true),
-                                                                       fig('cleaning_cycles_x', 'a2', true)], 'J'),
-     '<div class="pg-head pg-heads">[cleaning_diagnostics_x][cleaning_cycles_x]</div>');
-  eq('…none stored: the one placeholder', f.rdCleaningHead({}, [fig('cleaning_diagnostics_x', 'a2', false),
-                                                                fig('cleaning_cycles_x', 'a2', false)], 'J'),
-     '[cleaning_diagnostics_x not stored]');
-  eq('…the figure left out named for what it is', f.rdCleaningHead({}, [fig('cleaning_cycles_x', 'a2', true),
-                                                                        fig('cleaning_diagnostics_x', 'a2', false)], 'J'),
-     `<div class="pg-head pg-heads">[cleaning_cycles_x]${kept}Diagnostics figure: plot data not stored</div></div>`);
+     `<div class="pg-head pg-heads">[${P}cleaning_diagnostics_S1_a2]${kept}All-cycles figure: plot data not stored</div></div>`);
+  eq('…both stored: both drawn, nothing said', f.rdCleaningHead({}, [fig(P + 'cleaning_diagnostics_x', 'a2', true),
+                                                                       fig(P + 'cleaning_cycles_x', 'a2', true)], 'J'),
+     `<div class="pg-head pg-heads">[${P}cleaning_diagnostics_x][${P}cleaning_cycles_x]</div>`);
+  eq('…none stored: the one placeholder', f.rdCleaningHead({}, [fig(P + 'cleaning_diagnostics_x', 'a2', false),
+                                                                fig(P + 'cleaning_cycles_x', 'a2', false)], 'J'),
+     `[${P}cleaning_diagnostics_x not stored]`);
+  eq('…the figure left out named for what it is', f.rdCleaningHead({}, [fig(P + 'cleaning_cycles_x', 'a2', true),
+                                                                        fig(P + 'cleaning_diagnostics_x', 'a2', false)], 'J'),
+     `<div class="pg-head pg-heads">[${P}cleaning_cycles_x]${kept}Diagnostics figure: plot data not stored</div></div>`);
+  eq('a figure named as the script names it, with no job prefix: read alike', f.rdCleaningCols({}, 'cleaning',
+     [fig('cleaning_cycles_S1_a2', 'a2', false), fig('cleaning_diagnostics_S1_a2', 'a2', true)])
+     .map(c => c.plots.map(p => p.plot)), [['cleaning_diagnostics_S1_a2', 'cleaning_cycles_S1_a2']]);
+  eq('cleanFig: the kind and the file, past the job\'s prefix; nothing of another figure',
+     ['261210_CT9-Q4-BOL-FCDurability-cleaning_diagnostics_a2_bol_S_EClean20x', 'cleaning_cycles_a2_S_x',
+      'S-FCAnalysis-cleaning_cycles_a2-cleaning_x', 'S-FCAnalysis-ecsa_b3_S_ECSA', ''].map(n => f.cleanFig({ plot: n })),
+     [{ kind: 'diagnostics', file: 'a2_bol_S_EClean20x' }, { kind: 'cycles', file: 'a2_S_x' },
+      { kind: 'cycles', file: 'a2-cleaning_x' }, null, null]);
 
   // ── Trends: each cleaning value its own chart, named for what it holds ──
   const K = (a, u) => a + f.TR_SEP + u;
@@ -340,8 +352,10 @@ const PAGE_MUTANTS = [
    "  Object.entries(unit.kv || {}).forEach(([k, v]) => {\n"],
   ['the legend\'s values by name', "  cleaning:  ['Final ECSA', 'Cycles to converge', 'DL reduction'],\n  fcdur_ocv:", '  fcdur_ocv:'],
   ['every analysis a column a file', "  if (anaOf(bucket) !== 'cleaning') return null;\n  const by = new Map();", '  const by = new Map();'],
-  ['a file\'s figures in two columns', "    const k = String(p.plot || '').replace(/^cleaning_(?:cycles|diagnostics)_/, '');", "    const k = String(p.plot || '');"],
-  ['files at one step in one column', "    const k = String(p.plot || '').replace(/^cleaning_(?:cycles|diagnostics)_/, '');", "    const k = String((p.conditions || {}).step || '');"],
+  ['a file\'s figures in two columns', "    const k = (cleanFig(p) || { file: String(p.plot || '') }).file;", "    const k = String(p.plot || '');"],
+  ['files at one step in one column', "    const k = (cleanFig(p) || { file: String(p.plot || '') }).file;", "    const k = String((p.conditions || {}).step || '');"],
+  ['a stored name read from its start', 'const CLEAN_FIG_RE = /^(?:.*?-)?cleaning_(cycles|diagnostics)_(.+)$/;', 'const CLEAN_FIG_RE = /^cleaning_(cycles|diagnostics)_(.+)$/;'],
+  ['the figure\'s own name not its file\'s', "  const file = (cleanFig(plot) || { file: String(plot.plot || '') }).file;", "  const file = String(plot.plot || '');"],
   ['the unstored figure first', '    ps.sort((x, y) => (y.renderable ? 1 : 0) - (x.renderable ? 1 : 0));\n', ''],
   ['the other figure\'s values dropped', '    ps.forEach(p => Object.entries(rdCleaningVals(detail, bucket, p))', '    ps.slice(0, 1).forEach(p => Object.entries(rdCleaningVals(detail, bucket, p))'],
   ['the other figure\'s value over the stored one\'s', '      if (!(n in vals)) vals[n] = v;', '      vals[n] = v;'],
@@ -360,7 +374,7 @@ const PAGE_MUTANTS = [
   ['no row named: nothing', '  if (!named.length) return plotMetrics(detail, bucket, plot, false);\n', ''],
   ['a test with only the cleaning\'s line drawn as nothing, unsaid', "  if (CMP_TYPE === 'fcdur_ecsa' && !cmpPickSeries(sr).length) return 'no ECSA CV';\n", ''],
   ['every whole chart says no ECSA CV', "  if (CMP_TYPE === 'fcdur_ecsa' && !cmpPickSeries(sr).length) return 'no ECSA CV';", "  if (!cmpPickSeries(sr).length) return 'no ECSA CV';"],
-  ['every unstored figure called the all-cycles one', "    : /^cleaning_diagnostics_/.test(p.plot || '') ? 'Diagnostics figure' : 'A figure';", "    : 'All-cycles figure';"],
+  ['every unstored figure called the all-cycles one', "diagnostics: 'Diagnostics figure' })", "diagnostics: 'All-cycles figure' })"],
   ['the cleaning\'s units unknown to Trends', "  'Final ECSA': 'm²/g', 'Cycles to converge': 'cycles', 'DL reduction': '%',\n", ''],
   ['Trends names its charts by unit alone', "const trQuantity = k => TR_QUANTITY_OF[k] || TR_QUANTITY[trParts(k).u] || '';", "const trQuantity = k => TR_QUANTITY[trParts(k).u] || '';"],
   ['the double layer\'s fall called a loss', ",\n                         ['cleaning' + TR_SEP + '%']: 'Double-layer reduction' };", ' };'],

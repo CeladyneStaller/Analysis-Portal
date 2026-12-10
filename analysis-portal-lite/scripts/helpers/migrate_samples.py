@@ -31,7 +31,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 from scripts.helpers import deaths, jsonbin                          # noqa: E402
 from scripts.helpers.record import (                                 # noqa: E402
-    decode_sidecars, keep_filed_units, merge_detail_record, merge_index_entry,
+    decode_sidecars, merge_detail_record, merge_index_entry, merged_entry_units,
 )
 
 OK, BAD, INFO = "  ok  ", " FAIL ", "      "
@@ -147,8 +147,9 @@ for name, group in dupes.items():
 
     merged_entry['bin_id'] = survivor.get('bin_id')
     # What the merged record files, and only that: a merge can displace more
-    # than the entries' own merge does (a durability re-run's measurements).
-    keep_filed_units(merged_entry, merged_detail)
+    # than the entries' own merge does (a durability re-run's measurements),
+    # and re-file what it keeps (record.normalise_steps), as a push gives them.
+    merged_entry_units(merged_entry, merged_detail, merged_entry['bin_id'])
     filed = {n for plots in (merged_detail.get('metrics') or {}).values() for n in plots}
     all_sidecars = {n: sc for n, sc in all_sidecars.items() if n in filed}
     # The sample's dismissals of false OCV deaths, judged against its newest

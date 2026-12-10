@@ -38,7 +38,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 from scripts.helpers import deaths, dupdetect, jsonbin            # noqa: E402
 from scripts.helpers.record import (                              # noqa: E402
-    keep_filed_units, merge_detail_record, merge_index_entry, parse_run_date,
+    merge_detail_record, merge_index_entry, merged_entry_units, parse_run_date,
 )
 
 OK, BAD, INFO = "  ok  ", " FAIL ", "      "
@@ -352,8 +352,9 @@ for g in groups:
     else:
         merged_entry.pop('run_date', None)
     merged_entry['bin_id'] = survivor_bin
-    # The entry describes the merged record: a unit the merge displaced goes.
-    keep_filed_units(merged_entry, merged_detail)
+    # The entry describes the merged record: a unit the merge displaced goes, and one it re-filed comes
+    # (record.normalise_steps), as a push gives them.
+    merged_entry_units(merged_entry, merged_detail, survivor_bin)
     # The sample's dismissals of false OCV deaths, judged against its newest
     # analysis, as the admin panel's merge judges them.
     deaths.judge_merged(merged_detail, merged_entry, survivor_bin)

@@ -812,8 +812,9 @@ def sidecar_excluded(sidecar: Dict[str, Any]) -> bool:
 
 
 def _plot_step_of(plot_name: str) -> str:
-    from scripts.helpers.record import parse_conditions
-    return str(parse_conditions(plot_name).get('step') or '')
+    """A stored plot's step, read from the name its script wrote (record.name_conditions: past the job's prefix)."""
+    from scripts.helpers.record import name_conditions
+    return str(name_conditions(plot_name).get('step') or '')
 
 
 def _prior_key(name: str, sidecar: Dict[str, Any],
@@ -824,7 +825,10 @@ def _prior_key(name: str, sidecar: Dict[str, Any],
     record.stored_plot_keys — declared step, current bucket — exactly as
     merge_detail_record keys them (record.stored_key), or a re-run would keep
     sidecars whose metrics the merge had already displaced. Other fuel-cell
-    plots keep the rule they have always had here.
+    plots by the step of the name their script wrote (_plot_step_of), as the
+    merge reads it: a record stored before December 2026 with every plot under
+    a step its sample's name gave is re-filed by that merge
+    (record.normalise_steps), and its plot data is kept alike.
     """
     return stored_key(name, (_plot_bucket_of(sidecar), _plot_step_of(name)), keys)
 

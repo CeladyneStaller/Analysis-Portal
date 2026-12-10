@@ -8,6 +8,9 @@ read New for 21 days), `quiet: yes` (listed, lighting nothing) and `admin: yes` 
 an Admin tag, lighting nothing), then a few sentences. A change to the words alone needs no note. The check
 (scripts/helpers/test_help.py) reads this file, and `--release` stamps it once a note is at the top.
 
+## 2026-12-09 · Sample names like 261210_CT9_Q4 keep each step
+Each plot is filed under its own file's step, not one read from the sample's name: a sample named 261210_CT9_Q4_BOL filed every plot under q4, and a run with no sample name every plot under its first file's step. A sample stored before is set right the next time anything is analysed for it.
+
 ## 2026-12-09 · Electrode cleaning in Full Analysis and FC Durability
 show: cmp.type.clean
 Full Analysis and FC Durability analyse each electrode cleaning CV: its final ECSA, the cycle it settled by, and how far its double layer fell, in Recall’s columns and in Trends. Comparisons’ Electrode cleaning overlays samples’ final cycles, or their H_UPD charge against cycle, and FC Durability’s ECSA plot adds the cleaning’s roughness factor.

@@ -29,7 +29,7 @@ from scripts.helpers.plot_compare import (
     find_sidecar, load_sidecar, render_overlay_comparison, is_band_edge
 )
 from scripts.helpers.record import plot_conditions as _index_conditions
-from scripts.helpers.record import _strip_extension
+from scripts.helpers.record import _strip_extension, reading_name
 
 
 # The conditions the index reads (record.parse_conditions, and what a sidecar
@@ -85,7 +85,8 @@ def _flows_of(filename):
     ('Air', 0.2, False)] from 0o2H2-0o2Air, or [('N2', 0.05, False),
     ('N2', 0.5, True)] from 0.05WN2-0.5DN2B3. A wet mark (W) counts as none:
     a humidified feed, its humidity the RH token's."""
-    name = _strip_extension(os.path.basename(filename or ''))
+    # Past the job's prefix, as the index reads the rest (record.reading_name): a sample's own name is no flow.
+    name = _strip_extension(reading_name(os.path.basename(filename or '')))
     flows = []
     for m in _FLOWS_RE.finditer(name):
         for i in (1, 4, 7):

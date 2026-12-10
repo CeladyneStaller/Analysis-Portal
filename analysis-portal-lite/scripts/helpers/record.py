@@ -559,8 +559,63 @@ def _strip_extension(basename: str) -> str:
     return _EXT_RE.sub('', basename)
 
 
+# Every output a job keeps is renamed {sample name}-{script's short label}-{its own name} by the server
+# (app.main._run_job; {short label}-{name} for a job with no sample name), so a stored plot's name starts with its
+# sample's. Its conditions are the script's own name's: read past the prefix (output_name), or a sample named with a
+# step-shaped token (261210_CT9_Q4_BOL) gives every plot of its runs that step, and a run with no sample name, named
+# for its first file, that file's step. The short labels as scripts.SCRIPT_SHORT has them (test_steps checks).
+OUTPUT_SHORTS = ('ECSA', 'EIS', 'H2Xover', 'PolCurve', 'PolCurveDown', 'PolCurveHFRcmp', 'OCV', 'Activation',
+                 'Cleaning', 'FCDurability', 'ElxPolCurve', 'ElxDurability', 'FCAnalysis', 'Comparison')
+_OUTPUT_SHORT = '(?:' + '|'.join(re.escape(s) for s in OUTPUT_SHORTS) + ')'
+# A short label between hyphens, or one that starts the name: where a job's prefix can end.
+_OUTPUT_CUT_RE = re.compile(rf'(?:^|-)({_OUTPUT_SHORT})(?=-)')
+# The electrolyzer scripts' labels: a plot whose prefix names one is an electrolyzer script's.
+_ELX_SHORTS = ('ElxPolCurve', 'ElxDurability')
+
+
+def _output_cuts(name: str) -> List[Tuple[str, int]]:
+    """Each short label of OUTPUT_SHORTS between hyphens in a stored plot's name, or starting it, with where the
+    name after it starts."""
+    return [(m.group(1), m.end() + 1) for m in _OUTPUT_CUT_RE.finditer(name)]
+
+
+def output_name(name: str) -> str:
+    """A stored plot's name as its script wrote it: the job's prefix, {sample}-{short label}-, taken off.
+
+    The prefix ends after the name's one short label between hyphens. Any other name is left whole, read as every
+    plot was before December 2026: with two or more, one is in a sample's name (CT9-EIS-Q4_BOL) or a file's
+    (..._Hold-OCV-...), and which ends the prefix can't be told; with none, the name has no prefix this list knows.
+    Read from the name alone, never with the record's sample name: a sample renamed, or merged with another, keeps
+    its plots' names, and their reading must not change with it."""
+    name = str(name or '')
+    cuts = _output_cuts(name)
+    return name[cuts[0][1]:] if len(cuts) == 1 else name
+
+
+def written_by_electrolyzer(name: str) -> bool:
+    """Whether a stored plot's job's prefix names an electrolyzer script (...-ElxPolCurve-...), whatever type it was
+    stored under: those of Jul 27 were typed as fuel-cell plots (PRE_ELX_TYPES)."""
+    return any(short in _ELX_SHORTS for short, _ in _output_cuts(str(name or '')))
+
+
+def reading_name(name: str) -> str:
+    """The part of a stored plot's name its conditions, and its row's label, are read from: past the job's prefix
+    (output_name). An electrolyzer script's plot is read whole, as it always was: its scripts declare their cells,
+    and the re-filing of legacy ones (normalise_electrolyzer, _legacy_steps) was written for that reading."""
+    name = str(name or '')
+    return name if written_by_electrolyzer(name) else output_name(name)
+
+
+def name_conditions(name: str) -> Dict[str, Any]:
+    """A stored plot's conditions as its name gives them (parse_conditions), read from reading_name."""
+    return parse_conditions(reading_name(os.path.basename(str(name or ''))))
+
+
 def parse_conditions(filename: str) -> Dict[str, Any]:
     """Extract experimental conditions encoded in a plot filename.
+
+    A name as a script wrote it, or a file label: a stored plot's name is read with name_conditions, which takes its
+    job's prefix off first.
 
     Key names are normalised for the data contract — unit-suffixed and
     self-documenting, rather than the bare forms used internally by
@@ -612,7 +667,8 @@ def parse_conditions(filename: str) -> Dict[str, Any]:
 
 def plot_conditions(plot_name: str,
                     sidecar: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
-    """Conditions for one stored plot: its filename, then what its script declared.
+    """Conditions for one stored plot: its filename (past its job's prefix, name_conditions), then what its script
+    declared.
 
     A script that knows its own conditions declares them in the sidecar's
     metadata. That is the only source when the output filename encodes none,
@@ -624,7 +680,10 @@ def plot_conditions(plot_name: str,
     The detail record files a new plot by this; stored plots are keyed by
     `stored_plot_keys`, which reads the same declarations.
     """
-    cond = parse_conditions(plot_name)
+    # An electrolyzer plot's name is read whole, as it always was (reading_name): by its type here, by its
+    # job's prefix there.
+    elx = registry.family(plot_bucket((sidecar or {}).get('plot_type', ''))) == 'elx'
+    cond = parse_conditions(plot_name) if elx else name_conditions(plot_name)
     declared = ((sidecar or {}).get('metadata') or {}).get('conditions')
     if isinstance(declared, dict) and declared:
         cond = {**cond, **declared}
@@ -791,9 +850,12 @@ def label_in_name(label: str, name: str) -> bool:
     after a character that is no letter or digit. Found anywhere, one step's
     label is inside a later step's plot name of the same file name otherwise
     (a1's in za1's, za1's in zza1's), and its row would lend that plot its
-    values."""
+    values. Looked for past the job's prefix (reading_name): a job with no
+    sample name is named for its first file, whose label would otherwise be in
+    every plot's name."""
     if not label:
         return False
+    name = reading_name(name)
     i = name.find(label)
     while i >= 0:
         if i == 0 or not (name[i - 1].isascii() and name[i - 1].isalnum()):
@@ -1481,7 +1543,7 @@ def _filed_step(name: str, entry: Dict[str, Any], bucket: str) -> str:
     step = _plot_step(entry)
     if char_block(step) or registry.family(plot_bucket(bucket)) == 'elx':
         return step
-    return str(parse_conditions(name).get('step') or '')
+    return str(name_conditions(name).get('step') or '')
 
 
 def sidecar_step(plot_name: str, sidecar: Optional[Dict[str, Any]]) -> str:
@@ -1811,6 +1873,22 @@ def keep_filed_units(entry: Dict[str, Any], record: Dict[str, Any]) -> Dict[str,
     return entry
 
 
+def merged_entry_units(entry: Dict[str, Any], record: Dict[str, Any], bin_id: str) -> Dict[str, Any]:
+    """A merged sample's index entry given the units its merged record files, in place, as a push gives them: built
+    from the record (build_index_entry), the entry's own where the record builds none of that (Analysis, step), then
+    kept to what the record files (keep_filed_units).
+
+    An entry merged from its members' entries alone lacks the units the merge re-filed: a record stored before
+    December 2026 with every plot under a step its sample's name gave, or a no-name run's under its first file's
+    (normalise_steps).
+    """
+    built = build_index_entry(record, bin_id).get('Data') or []
+    have = {(u.get('Analysis', ''), u.get('step', '')) for u in built}
+    entry['Data'] = [u for u in entry.get('Data') or []
+                     if (u.get('Analysis', ''), u.get('step', '')) not in have] + built
+    return keep_filed_units(entry, record)
+
+
 def stored_key(name: str, stored: Tuple[str, str],
                keys: Dict[str, Tuple[str, str]]) -> Tuple[str, str]:
     """The (analysis, step) a stored plot is displaced by: electrolyzer plots
@@ -1882,6 +1960,68 @@ def _annotate_summary_rows(record: Dict[str, Any]) -> List[Dict[str, Any]]:
     return out
 
 
+# The conditions a plot's name gives (parse_conditions' keys).
+_NAME_KEYS = ('step', 'T_C', 'RH_pct', 'P_value', 'P_unit', 'H2_slpm', 'Air_slpm', 'N2_slpm', 'O2_slpm',
+              'V_setpoint')
+
+
+def normalise_steps(record: Optional[Dict[str, Any]]) -> Optional[Dict[str, Any]]:
+    """A stored record with its fuel-cell plots' conditions read past their job's prefix (name_conditions).
+
+    Before December 2026 a plot was filed under what its whole stored name read, the job's prefix included: a
+    sample named with a step-shaped token (261210_CT9_Q4_BOL) had every plot under that step (q4), a run with no
+    sample name every plot under its first file's step, and a sample's name could give a temperature, RH or flow.
+    A condition stored as the whole name reads it, where the plot's own name reads otherwise, takes its own name's
+    reading; one the own name gives that neither the whole name nor the record does is added. Every plot of a file
+    alike, its plot data in hand or not (left out for size, or a characterization's, in its own bin): no fuel-cell
+    script declares a condition but FC Durability's measurements their step, which names its block and is no
+    name's reading. Kept exactly as stored: what a sidecar in hand declares; a condition stored under other rules;
+    electrolyzer plots (by bucket here, by name in name_conditions); a name read whole (output_name). The merge keys
+    rows and plot data by the same reading (_filed_step, its sidecars), so the three share a fate again, and the
+    index entry built from the record describes them. A record built since reads every plot so already, and is
+    left as it is.
+
+    Returns the record itself when nothing needed changing, otherwise a new one.
+    """
+    if not isinstance(record, dict) or not record.get('metrics'):
+        return record
+    sidecars: Optional[Dict[str, Any]] = None
+    new_metrics: Optional[Dict[str, Dict[str, Any]]] = None
+    for bucket, plots in (record.get('metrics') or {}).items():
+        if not isinstance(plots, dict) or registry.family(plot_bucket(bucket)) == 'elx':
+            continue
+        for name, entry in plots.items():
+            if not isinstance(entry, dict):
+                continue
+            whole, own = parse_conditions(name), name_conditions(name)
+            if whole == own:
+                continue
+            if sidecars is None:
+                sidecars = decode_sidecars(record)
+            sc = sidecars.get(name)
+            declared = ((sc.get('metadata') or {}).get('conditions') or {}) if isinstance(sc, dict) else {}
+            stored = dict(entry.get('conditions') or {})
+            cond = dict(stored)
+            for k in _NAME_KEYS:
+                if k in declared or own.get(k) == whole.get(k):
+                    continue
+                if k in whole and stored.get(k) != whole[k]:
+                    continue
+                if k not in whole and k in stored:
+                    continue
+                if k in own:
+                    cond[k] = own[k]
+                else:
+                    cond.pop(k, None)
+            if cond == stored:
+                continue
+            if new_metrics is None:
+                new_metrics = {b: dict(ps) if isinstance(ps, dict) else ps
+                               for b, ps in (record.get('metrics') or {}).items()}
+            new_metrics[bucket][name] = {**entry, 'conditions': cond}
+    return record if new_metrics is None else {**record, 'metrics': new_metrics}
+
+
 def merge_detail_record(existing: Optional[Dict[str, Any]],
                         incoming: Dict[str, Any]) -> Dict[str, Any]:
     """Merge a new run into a sample's accumulated detail record.
@@ -1900,7 +2040,7 @@ def merge_detail_record(existing: Optional[Dict[str, Any]],
     current; the incoming side matters to the callers that merge one stored
     record into another (duplicate merging, migrate_samples).
     """
-    incoming = normalise_electrolyzer(incoming)
+    incoming = normalise_steps(normalise_electrolyzer(incoming))
     if not existing:
         merged = json.loads(json.dumps(incoming))
         # A stored record merged into nothing (the first of a duplicate group)
@@ -1909,7 +2049,7 @@ def merge_detail_record(existing: Optional[Dict[str, Any]],
         _runs_moved_to_jobs(merged)
         return merged
 
-    existing = normalise_electrolyzer(existing)
+    existing = normalise_steps(normalise_electrolyzer(existing))
     gone = displaced_by(incoming)
     merged = json.loads(json.dumps(existing))
     old_sc = decode_sidecars(existing)
@@ -1949,7 +2089,7 @@ def merge_detail_record(existing: Optional[Dict[str, Any]],
     sc_kept: Dict[str, Any] = {}
     for name, sc in old_sc.items():
         stored = (plot_bucket(sc.get('plot_type', 'unknown')),
-                  str(parse_conditions(name).get('step') or ''))
+                  str(name_conditions(name).get('step') or ''))
         if not displaced(name, stored):
             sc_kept[name] = sc
     sc_kept.update(new_sc)

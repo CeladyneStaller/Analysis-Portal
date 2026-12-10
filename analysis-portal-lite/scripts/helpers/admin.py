@@ -37,8 +37,8 @@ from scripts.helpers import deaths, dupdetect, jsonbin, registry
 from scripts.helpers.record import (
     FORBIDDEN_NAME_CHARS, PRE_ELX_TYPES, STAND_OPTIONS, build_index_entry, clean_claims, person_email, record_analysts,
     DURABILITY_SCRIPT, char_block, decode_sidecars, guesses_stand, input_file_keys,
-    keep_filed_units, merge_detail_record, merge_index_entry,
-    normalise_electrolyzer, old_electrolyzer_cells, parse_run_date,
+    merge_detail_record, merge_index_entry, merged_entry_units,
+    normalise_electrolyzer, normalise_steps, old_electrolyzer_cells, parse_run_date,
     plot_bucket, stand_family, stand_number, touched_units, unplaced_rows,
 )
 
@@ -767,7 +767,9 @@ def _plan_group(g: Dict[str, Any], by_key: Dict[str, Dict[str, Any]],
         merged_entry['run_date'] = run_date
     else:
         merged_entry.pop('run_date', None)
-    keep_filed_units(merged_entry, merged_detail)
+    # The units the merged record files, as a push gives them: the members' entries lack those the merge re-filed
+    # (record.normalise_steps).
+    merged_entry_units(merged_entry, merged_detail, survivor)
     # One sample's dismissals of false OCV deaths, from every record merged,
     # judged against the newest analysis's table, and the entry's deaths read
     # off the merged record.
@@ -796,10 +798,12 @@ def _plan_group(g: Dict[str, Any], by_key: Dict[str, Dict[str, Any]],
     had_date = any(m.get('run_date') for m in members)
     # What the members' records file, under the current rules, against what
     # the merged record files: an electrolyzer unit stored under earlier rules
-    # is re-filed by the merge, not dropped (normalise_electrolyzer).
+    # is re-filed by the merge, not dropped (normalise_electrolyzer), and so is
+    # a fuel-cell plot filed under a step its sample's name gave
+    # (normalise_steps).
     before = set()
     for m in members:
-        before |= touched_units(normalise_electrolyzer(records[_key(m)]))
+        before |= touched_units(normalise_steps(normalise_electrolyzer(records[_key(m)])))
     after = touched_units(merged_detail)
     return {
         'n': g['n'], 'keys': list(g['keys']),

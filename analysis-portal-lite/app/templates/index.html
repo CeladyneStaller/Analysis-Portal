@@ -7257,7 +7257,7 @@ function plotMetrics(detail, bucket, plot, ownRowsOnly) {
   summaryRows(detail).forEach(row => {
     if (row.Analysis && row.Analysis !== bucket) return;
     const label = String(row.Label || row.label || '');
-    const belongs = label && (labelInName(label, plot.plot)
+    const belongs = label && (labelInName(label, ownPlotName(plot.plot))
       || (step && String(parseStepOf(label)) === step));
     if (!belongs) return;
     Object.entries(rdRowValues(bucket, row)).forEach(([name, val]) => rdLay(out, name, val));
@@ -7360,6 +7360,26 @@ const FCD_STEP_TOKEN_RE = new RegExp(String.raw`^(${FCD_STEP_LETTERS})\d+[A-Za-z
 function parseStepOf(text) {
   const m = String(text).match(STEP_IN_NAME_RE);
   return m ? m[1] : '';
+}
+
+// The short labels the server names a job's outputs with, {sample}-{short label}-{the script's own name}
+// (scripts/__init__.py SCRIPT_SHORT, as record.OUTPUT_SHORTS has them), and the electrolyzer scripts' among them.
+const OUTPUT_SHORTS = ['ECSA', 'EIS', 'H2Xover', 'PolCurve', 'PolCurveDown', 'PolCurveHFRcmp', 'OCV', 'Activation',
+                       'Cleaning', 'FCDurability', 'ElxPolCurve', 'ElxDurability', 'FCAnalysis', 'Comparison'];
+const OUTPUT_ELX_SHORTS = ['ElxPolCurve', 'ElxDurability'];
+
+// A stored plot's name as its row's label is looked for in it, as record.reading_name gives it: past the job's
+// prefix, which ends after the name's one short label between hyphens. A job with no sample name is named for its
+// first file, whose label would otherwise be in every plot's name. Any other name whole, as before, and an
+// electrolyzer script's: read from the name alone, as a sample renamed or merged keeps its plots' names
+// (December 2026).
+function ownPlotName(name) {
+  name = String(name || '');
+  const cut = new RegExp('(?:^|-)(' + OUTPUT_SHORTS.join('|') + ')(?=-)', 'g');
+  const cuts = [];
+  for (let m = cut.exec(name); m; m = cut.exec(name)) cuts.push([m[1], m.index + m[0].length + 1]);
+  if (cuts.some(([s]) => OUTPUT_ELX_SHORTS.includes(s))) return name;
+  return cuts.length === 1 ? name.slice(cuts[0][1]) : name;
 }
 
 // Whether a summary row's label is in a plot's name as the scripts put it
@@ -7484,6 +7504,15 @@ function rdAnalysisGrid(detail, bucket, plots, jobId) {
     style="grid-template-columns:${template}">${cells}</div></div>`;
 }
 
+// A cleaning figure's kind and its file's label, from its stored name: the server puts the job's prefix,
+// {sample}-{script's short label}-, before the script's own cleaning_cycles_<file> or cleaning_diagnostics_<file>
+// (app.main._run_job). null for any other name.
+const CLEAN_FIG_RE = /^(?:.*?-)?cleaning_(cycles|diagnostics)_(.+)$/;
+function cleanFig(p) {
+  const m = CLEAN_FIG_RE.exec(String((p && p.plot) || ''));
+  return m ? { kind: m[1], file: m[2] } : null;
+}
+
 // An electrode cleaning draws two figures of each file, its diagnostics (stored) and all its cycles (kept in the run's
 // own files): one column per file, its figures stacked, the one drawn first, and its values once (December 2026).
 // null for any other analysis.
@@ -7492,7 +7521,7 @@ function rdCleaningCols(detail, bucket, plots) {
   const by = new Map();
   plots.forEach(p => {
     // A file's two figures are named for it alike: cleaning_cycles_<file>, cleaning_diagnostics_<file>.
-    const k = String(p.plot || '').replace(/^cleaning_(?:cycles|diagnostics)_/, '');
+    const k = (cleanFig(p) || { file: String(p.plot || '') }).file;
     if (!by.has(k)) by.set(k, []);
     by.get(k).push(p);
   });
@@ -7511,7 +7540,7 @@ function rdCleaningCols(detail, bucket, plots) {
 // by (cleaning_diagnostics_<label>, spaces and slashes as the module spells them). plotMetrics takes every row at the
 // figure's step too, so two cleanings at one step would read alike; that is kept only for a figure no row names.
 function rdCleaningVals(detail, bucket, plot) {
-  const file = String(plot.plot || '').replace(/^cleaning_(?:cycles|diagnostics)_/, '');
+  const file = (cleanFig(plot) || { file: String(plot.plot || '') }).file;
   const named = summaryRows(detail).filter(row => {
     if (row.Analysis && row.Analysis !== bucket) return false;
     const label = String(row.Label || row.label || '');
@@ -7528,8 +7557,8 @@ function rdCleaningVals(detail, bucket, plot) {
 function rdCleaningHead(detail, plots, jobId) {
   const drawn = plots.filter(p => p.renderable);
   if (!drawn.length) return pgHead(detail, plots[0], jobId);
-  const what = p => /^cleaning_cycles_/.test(p.plot || '') ? 'All-cycles figure'
-    : /^cleaning_diagnostics_/.test(p.plot || '') ? 'Diagnostics figure' : 'A figure';
+  const what = p => ({ cycles: 'All-cycles figure', diagnostics: 'Diagnostics figure' })[(cleanFig(p) || {}).kind]
+    || 'A figure';
   return `<div class="pg-head pg-heads">${drawn.map(p => pgHead(detail, p, jobId)).join('')}${plots
     .filter(p => !p.renderable).map(p => `<div class="pg-kept" title="Left out of the store: the figure is among the `
       + `run’s own output files">${escapeHtml(what(p))}: plot data not stored</div>`).join('')}</div>`;

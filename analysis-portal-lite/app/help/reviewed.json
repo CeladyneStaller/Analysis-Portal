@@ -1,7 +1,7 @@
 {
  "stamped": "2026-12-09",
  "files": {
-  "app/templates/index.html": "533f4c034f31128f849141e138be8d266d88d8d711bf07579b54bc537fdf831e",
+  "app/templates/index.html": "ec0258bd0c8758f29fd1a824d63f06b36b8f03976bfd1f6f41d8990386465de9",
   "scripts/__init__.py": "39fe84b653dbc6c56716a8eccb5c8008743ab11d2809810fc7b05ee9588fba51",
   "scripts/electrolyzer_durability.py": "ca600e0c3c11e77a5140b153f17209d3216bdd76d36a117327c0de2b0137c399",
   "scripts/electrolyzer_polcurve.py": "3345ecc104c64dd39246302748adcef5d99fbb61136e0e6240ed10bff510dacf",
