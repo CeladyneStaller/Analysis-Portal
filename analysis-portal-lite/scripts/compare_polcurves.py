@@ -731,8 +731,211 @@ def _plot_type_to_subfolder(plot_type):
     return safe or 'other'
 
 
+# ═══════════════════════════════════════════════════════════════════════
+#  Activation (December 2026)
+# ═══════════════════════════════════════════════════════════════════════
+#
+# Comparisons' Activation chart, compared from the stored figures: each
+# break-in file's current density above and its cell voltage below (the twin
+# axis the generic overlay leaves out), on one time axis in hours whatever unit
+# each figure was stored in (activation_analysis._select_time_unit: hr, min or s
+# by the file's length). A step its chart joined to its sample's earlier ones
+# starts where the chart drew it (offset_h); every other starts at 0, and a
+# chart that joined them sends a start for each. Colour is the run (a sample,
+# in the chart's order), dash the step's as the chart dashes it (dash, the
+# step's place among the chart's), else its place among the run's.
+# Every stored point is drawn. Each legend entry carries its curve's j_max,
+# V @ j_max and Duration as its readout gives them. The workbook has a Curves sheet (a
+# row per curve) and a Data sheet (each curve's hours, current density and
+# voltage, every stored point).
+_ACT_HOURS = {'hr': 1.0, 'h': 1.0, 'min': 1 / 60, 's': 1 / 3600}
+_ACT_DASHES = ['-', (0, (6, 3)), (0, (2, 3)), (0, (9, 3, 2, 3)), (0, (1, 3)), (0, (12, 4)), (0, (4, 2, 1, 2))]   # CMP_DASH
+
+
+def _act_hours_per(xlabel):
+    """Hours per unit of a stored activation figure's time axis, from its label ('Time (min)'), or None."""
+    m = re.search(r'\((hr|h|min|s)\)\s*$', str(xlabel or '').strip())
+    return _ACT_HOURS[m.group(1)] if m else None
+
+
+def _act_read(sidecar):
+    """A stored activation figure as {'t': hours, 'j': A/cm², 'tv': hours, 'v': V, 'unit': stored time unit,
+    'values': its readout}, or None when it has no current density or no time unit to read."""
+    axes = (sidecar.get('data') or {}).get('axes') or []
+    main = next((a for a in axes if not a.get('is_twin')
+                 and str(a.get('ylabel') or '').lower().startswith('current density')), None)
+    if main is None:
+        return None
+    per = _act_hours_per(main.get('xlabel'))
+    jl = next((ln for ln in main.get('lines') or [] if ln.get('x')), None)
+    if per is None or jl is None:
+        return None
+    twin = next((a for a in axes if a.get('is_twin')
+                 and str(a.get('ylabel') or '').lower().startswith('voltage')), None)
+    vl = next((ln for ln in (twin or {}).get('lines') or [] if ln.get('x')), None)
+    n = min(len(jl['x']), len(jl.get('y') or []))
+    out = {'t': [float(x) * per for x in jl['x'][:n]], 'j': [float(y) for y in jl['y'][:n]],
+           'tv': [], 'v': [], 'unit': re.search(r'\((\w+)\)\s*$', str(main.get('xlabel')).strip()).group(1),
+           'values': {}}
+    if vl is not None:
+        m = min(len(vl['x']), len(vl.get('y') or []))
+        out['tv'] = [float(x) * per for x in vl['x'][:m]]
+        out['v'] = [float(y) for y in vl['y'][:m]]
+    for txt in main.get('texts') or []:
+        out['values'].update(_parse_metrics_from_text(txt.get('text', '')))
+    return out
+
+
+def _act_value(values, key):
+    """A readout's number, its unit left off ('479.0 min' is 479.0), or None."""
+    m = re.match(r'^\s*([-+]?\d+(?:\.\d*)?(?:[eE][-+]?\d+)?)', str(values.get(key, '')))
+    return float(m.group(1)) if m else None
+
+
+def _compare_activation(items, output_dir, params):
+    """Comparisons' Activation chart compared from the stored figures: a figure of two panels and its workbook."""
+    plot_type = 'activation'
+    fname_suffix = params.get('_filename_suffix', '')
+    image_format = params.get('image_format', 'png')
+    user_title = params.get('title', '').strip()
+    title = user_title if user_title and not user_title.startswith('Comparison (') else 'Activation Comparison'
+
+    curves, skipped = [], []
+    for it in items:
+        got = _act_read(it['sidecar'])
+        label = (it.get('label') or '').strip() or _build_clean_label(
+            it.get('sample_name', '') or '', it.get('filename', ''), 'plot_type', it['sidecar'])
+        if got is None:
+            print(f"    ✗ {label}: no current density, or no time unit, in its stored figure")
+            skipped.append(label)
+            continue
+        off = it.get('offset_h')
+        given = isinstance(off, (int, float)) and not isinstance(off, bool) and math.isfinite(off) and off >= 0
+        cond = _parse_full_conditions(it.get('filename', ''), it['sidecar'])
+        sample = it.get('sample_name', '') or label
+        curves.append(dict(got, label=label, sample=sample, offset=float(off) if given else 0.0, joined=given,
+                           run=it.get('run') or sample, dash_at=it.get('dash'),
+                           step=cond.pop('step', ''), cond=_format_conditions_subtitle(cond, _flows_of(it.get('filename', '')))))
+    if not curves:
+        raise RuntimeError('No activation figure here has a current density to draw.')
+
+    # Colour by run, in the order the chart lists them; dash as the chart dashes the step, else its place among its
+    # run's.
+    samples, places = [], {}
+    for c in curves:
+        if c['run'] not in samples:
+            samples.append(c['run'])
+        c['colour'] = f'C{samples.index(c["run"]) % 10}'
+        d = c['dash_at']
+        at = d if isinstance(d, int) and not isinstance(d, bool) and d >= 0 else places.get(c['run'], 0)
+        c['dash'] = _ACT_DASHES[at % len(_ACT_DASHES)]
+        places[c['run']] = places.get(c['run'], 0) + 1
+    joined = any(c['joined'] for c in curves)
+
+    sub_dir = os.path.join(output_dir, _plot_type_to_subfolder(plot_type))
+    os.makedirs(sub_dir, exist_ok=True)
+    out_files = []
+    print(f"    {len(curves)} curves (output → activation/):")
+    for c in curves:
+        print(f"      - {c['label']}" + (f" from {c['offset']:g} h" if c['offset'] else ''))
+
+    def legend_text(c):
+        # The curve's name, then its readout's values, as the chart's legend row gives them.
+        jm, vm, du = (_act_value(c['values'], k) for k in ('j_max', 'V @ j_max', 'Duration'))
+        bits = []
+        if jm is not None:
+            bits.append(f'j_max {jm:.4f} A/cm²' + (f' at {vm:.3f} V' if vm is not None else ''))
+        if du is not None:
+            bits.append(f'Duration {du:g} min')
+        return c['label'] + ('   ' + ' · '.join(bits) if bits else '')
+
+    if image_format and image_format != 'none':
+        plot_path = os.path.join(sub_dir, f'{plot_type}{fname_suffix}.{image_format}')
+        try:
+            n = len(curves)
+            fig = plt.figure(figsize=(10.5, 7.0 + 0.22 * n))
+            gs = fig.add_gridspec(4, 1, height_ratios=[2.1, 1.0, 0.1, 0.1 + 0.13 * n], hspace=0.12,
+                                  left=0.09, right=0.97, top=0.9, bottom=0.01)
+            axj = fig.add_subplot(gs[0])
+            axv = fig.add_subplot(gs[1], sharex=axj)
+            axt = fig.add_subplot(gs[3])
+            axt.axis('off')
+            for c in curves:
+                axj.plot([t + c['offset'] for t in c['t']], c['j'], color=c['colour'], ls=c['dash'], lw=1.1,
+                         label=legend_text(c))
+                if c['v']:
+                    axv.plot([t + c['offset'] for t in c['tv']], c['v'], color=c['colour'], ls=c['dash'], lw=1.0)
+            axj.set_ylabel('Current density (A/cm²)')
+            axv.set_ylabel('Cell voltage (V)')
+            axv.set_xlabel('Time from the first step’s start (h)' if joined else 'Time from the file’s start (h)')
+            for a in (axj, axv):
+                a.grid(True, alpha=0.3)
+            plt.setp(axj.get_xticklabels(), visible=False)
+            fig.suptitle(title, fontsize=15, fontweight='bold', y=0.975)
+            fig.text(0.5, 0.935, f"{len(samples)} sample{'' if len(samples) == 1 else 's'} · {n} curve{'' if n == 1 else 's'} · "
+                     + ('steps joined end to end' if joined else 'each from its file’s start') + ' · every point',
+                     ha='center', fontsize=10.5)
+            handles, labels = axj.get_legend_handles_labels()
+            axt.legend(handles, labels, loc='upper center', ncol=1, fontsize=9, bbox_to_anchor=(0.5, 1.0),
+                       handlelength=3.2)
+            fig.savefig(plot_path, dpi=150)
+            plt.close(fig)
+            out_files.append(os.path.relpath(plot_path, output_dir))
+        except Exception as e:
+            print(f"    ✗ Failed to render the activation comparison: {e}")
+            import traceback; traceback.print_exc()
+
+    try:
+        xlsx_path = os.path.join(sub_dir, f'{plot_type}{fname_suffix}.xlsx')
+        wb = Workbook()
+        ws = wb.active
+        ws.title = 'Curves'
+        hdr_font, hdr_fill = Font(bold=True, color='FFFFFF'), PatternFill('solid', fgColor='1F4E79')
+        heads = ['Curve', 'Sample', 'Step', 'Conditions', 'j_max (A/cm²)', 'V @ j_max (V)', 'Duration (min)',
+                 'Starts at (h)', 'Stored time unit', 'Points']
+        for ci, h in enumerate(heads, 1):
+            cell = ws.cell(row=1, column=ci, value=h)
+            cell.font, cell.fill = hdr_font, hdr_fill
+            ws.column_dimensions[get_column_letter(ci)].width = 30 if ci in (1, 4) else 16
+        for ri, c in enumerate(curves, 2):
+            for ci, v in enumerate([c['label'], c['sample'], c['step'], c['cond'],
+                                    _act_value(c['values'], 'j_max'), _act_value(c['values'], 'V @ j_max'),
+                                    _act_value(c['values'], 'Duration'), c['offset'], c['unit'], len(c['t'])], 1):
+                ws.cell(row=ri, column=ci, value=v)
+        if skipped:
+            ws.cell(row=len(curves) + 3, column=1, value='Not drawn (no current density or time unit stored): '
+                    + ', '.join(skipped))
+        wd = wb.create_sheet('Data')
+        for k, c in enumerate(curves):
+            col = 1 + 3 * k
+            wd.cell(row=1, column=col, value=c['label']).font = Font(bold=True)
+            for i, h in enumerate(['Time (h)', 'Current density (A/cm²)', 'Cell voltage (V)']):
+                cell = wd.cell(row=2, column=col + i, value=h)
+                cell.font, cell.fill = hdr_font, hdr_fill
+                wd.column_dimensions[get_column_letter(col + i)].width = 16
+            same = c['tv'] == c['t']
+            for i, (t, j) in enumerate(zip(c['t'], c['j'])):
+                wd.cell(row=3 + i, column=col, value=t + c['offset'])
+                wd.cell(row=3 + i, column=col + 1, value=j)
+                if same and i < len(c['v']):
+                    wd.cell(row=3 + i, column=col + 2, value=c['v'][i])
+            if not same:
+                # A voltage logged at other times than the current (never by the activation script) is its own
+                # column of times.
+                for i, (t, v) in enumerate(zip(c['tv'], c['v'])):
+                    wd.cell(row=3 + len(c['t']) + 1 + i, column=col, value=t + c['offset'])
+                    wd.cell(row=3 + len(c['t']) + 1 + i, column=col + 2, value=v)
+        wb.save(xlsx_path)
+        out_files.append(os.path.relpath(xlsx_path, output_dir))
+    except Exception as e:
+        print(f"    ✗ Failed to export the activation workbook: {e}")
+        import traceback; traceback.print_exc()
+    return out_files
+
+
 COMPARISON_GENERATORS = {
     # Override generic for specific plot types here if needed.
+    'activation': _compare_activation,
 }
 
 
@@ -811,6 +1014,12 @@ def run(input_dir, output_dir, params=None):
             # False leaves this sample's high–low bands out of the figure and
             # the workbook; anything else draws them as stored.
             'band': src.get('band') is not False,
+            # Where an activation step starts when its chart joined its
+            # sample's steps end to end, in hours; its dash on the chart; the
+            # run it is of (December 2026).
+            'offset_h': src.get('offset_h'),
+            'dash': src.get('dash'),
+            'run': src.get('output_dir', ''),
         })
 
     if not by_group and skipped and all(s.endswith('(no ECSA CV)') for s in skipped):

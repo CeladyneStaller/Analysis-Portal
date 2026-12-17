@@ -1,0 +1,1540 @@
+{
+ "_about": "Fuel-cell runs pushed by the portal code of each era (M main as of the December 8 release (Help), before December 9; S December 9 to 17: owners, electrode cleaning and sample-name steps; C December 17: activation in Comparisons) through its own main._run_job and _on_job_done, into an in-memory JSONBin, from invented files. \"now\" under each scenario is the units today's code stores for the same runs, pushed the same way from scratch. Sidecars are reduced to plot_type and metadata and stored decoded under \"plots\". Timestamps are from when the fixture was made, not the era's dates.",
+ "index": {
+  "schema": 2,
+  "runs": [
+   {
+    "job_id": "jM1",
+    "sample_name": "261204_Synth-Q_Q4_BOL",
+    "script": "Fuel Cell Full Analysis",
+    "timestamp": "2026-12-17T20:25:59Z",
+    "bin_id": "M01",
+    "Data": [
+     {
+      "Analysis": "activation",
+      "step": "q4"
+     },
+     {
+      "Analysis": "ecsa",
+      "step": "q4",
+      "Conditions": {
+       "T_C": 80.0,
+       "RH_pct": 100.0,
+       "H2_slpm": 0.05,
+       "N2_slpm": 0.05
+      },
+      "key_values": {
+       "Average ECSA": 51.2765
+      }
+     },
+     {
+      "Analysis": "ecsa",
+      "step": "q4",
+      "Conditions": {},
+      "key_values": {
+       "Average ECSA": 51.2765
+      }
+     }
+    ],
+    "run_date": "2026-12-04",
+    "stand": "FCTS",
+    "file_sigs": [
+     "d25fb17a59"
+    ],
+    "by": [
+     "ana.lyst@example.com"
+    ]
+   },
+   {
+    "job_id": "jM3",
+    "sample_name": "261203_Synth-R_Q4_EOL",
+    "script": "Fuel Cell Full Analysis",
+    "timestamp": "2026-12-17T20:26:01Z",
+    "bin_id": "M03",
+    "Data": [
+     {
+      "Analysis": "fc_durability",
+      "step": "q4",
+      "Conditions": {},
+      "key_values": {
+       "Hours tested": 4.0,
+       "OCV initial": 0.9,
+       "OCV decay rate": 7811.6,
+       "OCV loss": 2.222
+      }
+     },
+     {
+      "Analysis": "activation",
+      "step": "bol-b1"
+     },
+     {
+      "Analysis": "activation",
+      "step": "bol-b2"
+     },
+     {
+      "Analysis": "ecsa",
+      "step": "q4",
+      "Conditions": {
+       "T_C": 80.0,
+       "RH_pct": 100.0,
+       "H2_slpm": 0.05,
+       "N2_slpm": 0.05
+      },
+      "key_values": {
+       "Average ECSA": 51.2765
+      }
+     },
+     {
+      "Analysis": "ecsa",
+      "step": "q4",
+      "Conditions": {},
+      "key_values": {
+       "Average ECSA": 51.2765
+      }
+     }
+    ],
+    "run_date": "2026-12-03",
+    "file_sigs": [
+     "1b6e3e264e",
+     "077a704a94"
+    ],
+    "by": [
+     "ana.lyst@example.com"
+    ],
+    "ocv_deaths": {
+     "death_h": null,
+     "found": 0,
+     "dismissed": 0,
+     "dismissals": 0,
+     "review": 0,
+     "trigger": ""
+    },
+    "n_jobs": 2,
+    "stand": "FCTS"
+   },
+   {
+    "job_id": "jS1",
+    "sample_name": "261211_Synth-K",
+    "script": "Fuel Cell Full Analysis",
+    "timestamp": "2026-12-17T20:25:11Z",
+    "bin_id": "S01",
+    "Data": [
+     {
+      "Analysis": "activation",
+      "step": "b1"
+     },
+     {
+      "Analysis": "activation",
+      "step": "b2"
+     }
+    ],
+    "run_date": "2026-12-11",
+    "stand": "FCTS",
+    "file_sigs": [
+     "c633d7f7bf"
+    ],
+    "by": [
+     "ana.lyst@example.com"
+    ]
+   },
+   {
+    "job_id": "jS2",
+    "sample_name": "261212_Synth-D",
+    "script": "FC Durability",
+    "timestamp": "2026-12-17T20:25:12Z",
+    "bin_id": "S03",
+    "Data": [
+     {
+      "Analysis": "fc_durability",
+      "step": "",
+      "Conditions": {},
+      "key_values": {
+       "Hours tested": 4.0,
+       "OCV initial": 0.9,
+       "OCV decay rate": 7811.6,
+       "OCV loss": 2.222
+      }
+     },
+     {
+      "Analysis": "activation",
+      "step": "bol-b1"
+     },
+     {
+      "Analysis": "activation",
+      "step": "bol-b2"
+     }
+    ],
+    "run_date": "2026-12-12",
+    "file_sigs": [
+     "1b6e3e264e"
+    ],
+    "by": [
+     "ana.lyst@example.com"
+    ],
+    "ocv_deaths": {
+     "death_h": null,
+     "found": 0,
+     "dismissed": 0,
+     "dismissals": 0,
+     "review": 0,
+     "trigger": ""
+    }
+   },
+   {
+    "job_id": "jS3",
+    "sample_name": "261213_Synth-E",
+    "script": "Fuel Cell Full Analysis",
+    "timestamp": "2026-12-17T20:25:13Z",
+    "bin_id": "S04",
+    "Data": [
+     {
+      "Analysis": "ecsa",
+      "step": "b3",
+      "Conditions": {
+       "T_C": 80.0,
+       "RH_pct": 100.0,
+       "H2_slpm": 0.05,
+       "N2_slpm": 0.05
+      },
+      "key_values": {
+       "Average ECSA": 51.2765
+      }
+     },
+     {
+      "Analysis": "ecsa",
+      "step": "",
+      "Conditions": {},
+      "key_values": {
+       "Average ECSA": 51.2765
+      }
+     }
+    ],
+    "run_date": "2026-12-13",
+    "stand": "FCTS",
+    "file_sigs": [
+     "6017dc3a1c"
+    ],
+    "by": [
+     "ana.lyst@example.com"
+    ]
+   },
+   {
+    "job_id": "jC1",
+    "sample_name": "261216_Synth-C",
+    "script": "Fuel Cell Full Analysis",
+    "timestamp": "2026-12-17T20:25:15Z",
+    "bin_id": "C01",
+    "Data": [
+     {
+      "Analysis": "activation",
+      "step": "b1",
+      "Conditions": {
+       "T_C": 80.0,
+       "RH_pct": 100.0,
+       "H2_slpm": 1.5,
+       "Air_slpm": 2.0
+      },
+      "key_values": {
+       "j_max": 0.7466,
+       "V @ j_max": 0.6,
+       "Duration": 89.0
+      }
+     }
+    ],
+    "run_date": "2026-12-16",
+    "stand": "FCTS",
+    "file_sigs": [
+     "89941928a5"
+    ],
+    "by": [
+     "ana.lyst@example.com"
+    ]
+   }
+  ]
+ },
+ "records": {
+  "M01": {
+   "schema": 2,
+   "job_id": "jM1",
+   "sample_name": "261204_Synth-Q_Q4_BOL",
+   "script": "Fuel Cell Full Analysis",
+   "timestamp": "2026-12-17T20:25:59Z",
+   "input_files": [
+    "b1_Synth-Q_BreakIn_80Cell-100RH_1.5WH2-2.0WA.csv",
+    "b2_Synth-Q_BreakIn_80Cell-100RH_1.5WH2-2.0WA.csv",
+    "b3_Synth-Q_ECSA_80Cell-100RH_0.05WH2-0.05WN2.csv"
+   ],
+   "metrics": {
+    "activation": {
+     "261204_Synth-Q_Q4_BOL-FCAnalysis-activation_b1_Synth-Q_BreakIn_80Cell-100RH_1.5WH2-2.0WA": {
+      "conditions": {
+       "step": "q4",
+       "T_C": 80.0,
+       "RH_pct": 100.0,
+       "H2_slpm": 1.5,
+       "Air_slpm": 2.0
+      },
+      "values": {
+       "Duration": {
+        "value": 89.0,
+        "unit": "min"
+       },
+       "V_start": {
+        "value": 0.95,
+        "unit": "V"
+       },
+       "V_end": {
+        "value": 0.6,
+        "unit": "V"
+       },
+       "j_max": {
+        "value": 0.7465,
+        "unit": "A/cm²"
+       },
+       "V @ j_max": {
+        "value": 0.6,
+        "unit": "V"
+       }
+      }
+     },
+     "261204_Synth-Q_Q4_BOL-FCAnalysis-activation_b2_Synth-Q_BreakIn_80Cell-100RH_1.5WH2-2.0WA": {
+      "conditions": {
+       "step": "q4",
+       "T_C": 80.0,
+       "RH_pct": 100.0,
+       "H2_slpm": 1.5,
+       "Air_slpm": 2.0
+      },
+      "values": {
+       "Duration": {
+        "value": 239.0,
+        "unit": "min"
+       },
+       "V_start": {
+        "value": 0.95,
+        "unit": "V"
+       },
+       "V_end": {
+        "value": 0.5,
+        "unit": "V"
+       },
+       "j_max": {
+        "value": 1.2824,
+        "unit": "A/cm²"
+       },
+       "V @ j_max": {
+        "value": 0.5,
+        "unit": "V"
+       }
+      }
+     },
+     "261204_Synth-Q_Q4_BOL-FCAnalysis-activation_sequential": {
+      "conditions": {
+       "step": "q4"
+      },
+      "values": {
+       "Files": 2.0,
+       "Total duration": {
+        "value": 5.47,
+        "unit": "hr"
+       },
+       "V_start": {
+        "value": 0.95,
+        "unit": "V"
+       },
+       "V_end": {
+        "value": 0.5,
+        "unit": "V"
+       },
+       "j_max": {
+        "value": 1.2824,
+        "unit": "A/cm²"
+       }
+      }
+     }
+    },
+    "ecsa": {
+     "261204_Synth-Q_Q4_BOL-FCAnalysis-ecsa_b3_Synth-Q_ECSA_80Cell-100RH_0.05WH2-0.05WN2": {
+      "conditions": {
+       "step": "q4",
+       "T_C": 80.0,
+       "RH_pct": 100.0,
+       "H2_slpm": 0.05,
+       "N2_slpm": 0.05
+      },
+      "values": {
+       "Anodic RF": 102.3,
+       "Anodic ECSA": {
+        "value": 51.2,
+        "unit": "m²/g"
+       },
+       "Cathodic RF": 102.8,
+       "Cathodic ECSA": {
+        "value": 51.4,
+        "unit": "m²/g"
+       },
+       "Average RF": 102.6,
+       "Average ECSA": {
+        "value": 51.3,
+        "unit": "m²/g"
+       }
+      }
+     },
+     "261204_Synth-Q_Q4_BOL-FCAnalysis-ecsa_batch_overlay": {
+      "conditions": {
+       "step": "q4"
+      },
+      "values": {}
+     }
+    }
+   },
+   "conditions": null,
+   "summary": [
+    {
+     "Label": "b3_Synth-Q_ECSA_80Cell-100RH_0.05WH2-0.05WN2",
+     "Analysis": "ecsa",
+     "average_ECSA_m2_per_g": 51.276541854606776,
+     "average_ECSA_cm2": 512.7654185460678,
+     "average_RF": 102.55308370921357,
+     "anodic_ECSA_m2_per_g": 51.15241304361288,
+     "anodic_RF": 102.30482608722576,
+     "cathodic_ECSA_m2_per_g": 51.40067066560068,
+     "cathodic_RF": 102.80134133120137,
+     "ECSA_m2_per_g": 51.276541854606776,
+     "ECSA_cm2": 512.7654185460678,
+     "roughness_factor": 102.55308370921357,
+     "Q_hupd_mC_cm2": 21.536147578934848,
+     "loading_mg_cm2": 0.2,
+     "geo_area": 5.0
+    }
+   ],
+   "params": {
+    "geo_area": 5.0,
+    "loading": 0.2
+   },
+   "by": "ana.lyst@example.com",
+   "by_name": "Ana Lyst",
+   "sidecar_bytes_by_bucket": {
+    "ecsa": 203799,
+    "activation": 42494
+   },
+   "plots": {
+    "261204_Synth-Q_Q4_BOL-FCAnalysis-activation_b1_Synth-Q_BreakIn_80Cell-100RH_1.5WH2-2.0WA": {
+     "plot_type": "activation",
+     "metadata": {}
+    },
+    "261204_Synth-Q_Q4_BOL-FCAnalysis-activation_b2_Synth-Q_BreakIn_80Cell-100RH_1.5WH2-2.0WA": {
+     "plot_type": "activation",
+     "metadata": {}
+    },
+    "261204_Synth-Q_Q4_BOL-FCAnalysis-activation_sequential": {
+     "plot_type": "activation_sequential",
+     "metadata": {}
+    },
+    "261204_Synth-Q_Q4_BOL-FCAnalysis-ecsa_batch_overlay": {
+     "plot_type": "ecsa_overlay",
+     "metadata": {}
+    },
+    "261204_Synth-Q_Q4_BOL-FCAnalysis-ecsa_b3_Synth-Q_ECSA_80Cell-100RH_0.05WH2-0.05WN2": {
+     "plot_type": "ecsa_hupd",
+     "metadata": {}
+    }
+   }
+  },
+  "M02": {
+   "schema": 2,
+   "kind": "sidecar_block",
+   "sample_name": "261203_Synth-R_Q4_EOL",
+   "block": "bol",
+   "part": 1,
+   "hash": "c37a85be1708e6429eb01438e641cbe548f715540877c6de97275da5a8dacaac",
+   "plots": {
+    "261203_Synth-R_Q4_EOL-FCDurability-activation_b1_bol_S_BreakIn_80.3Cell-100RH_1.5WH2-2.0WA": {
+     "plot_type": "activation",
+     "metadata": {
+      "conditions": {
+       "step": "bol-b1"
+      }
+     }
+    },
+    "261203_Synth-R_Q4_EOL-FCDurability-activation_b2_bol_S_BreakIn_80.3Cell-100RH_1.5WH2-2.0WA": {
+     "plot_type": "activation",
+     "metadata": {
+      "conditions": {
+       "step": "bol-b2"
+      }
+     }
+    }
+   }
+  },
+  "M03": {
+   "schema": 2,
+   "job_id": "jM3",
+   "sample_name": "261203_Synth-R_Q4_EOL",
+   "script": "Fuel Cell Full Analysis",
+   "timestamp": "2026-12-17T20:26:01Z",
+   "input_files": [
+    "b1_S_BreakIn_80.3Cell-100RH_1.5WH2-2.0WA.csv",
+    "b2_S_BreakIn_80.3Cell-100RH_1.5WH2-2.0WA.csv",
+    "c10_S_OCV_95Cell-30RH_0.1WH2-0.2WA.csv",
+    "c20_S_OCV_95Cell-30RH_0.1WH2-0.2WA.csv",
+    "b3_Synth-R_ECSA_80Cell-100RH_0.05WH2-0.05WN2.csv"
+   ],
+   "metrics": {
+    "fc_durability": {
+     "261203_Synth-R_Q4_EOL-FCDurability-fcdur_ocv_vs_time": {
+      "conditions": {
+       "step": "q4"
+      },
+      "values": {
+       "OCV initial": {
+        "value": 0.9,
+        "unit": "V"
+       },
+       "OCV final": {
+        "value": 0.88,
+        "unit": "V"
+       },
+       "OCV loss": {
+        "value": 2.22,
+        "unit": "%"
+       },
+       "OCV decay rate": {
+        "value": 7812.0,
+        "unit": "μV/h"
+       },
+       "OCV min (10-min median)": {
+        "value": 0.88,
+        "unit": "V"
+       },
+       "OCV death": "none",
+       "Hours tested": {
+        "value": 4.0,
+        "unit": "h"
+       },
+       "OCV plot bin": {
+        "value": 1.0,
+        "unit": "min"
+       }
+      }
+     },
+     "261203_Synth-R_Q4_EOL-FCDurability-fcdur_timeline": {
+      "conditions": {
+       "step": "q4"
+      },
+      "values": {
+       "Hours tested": {
+        "value": 4.0,
+        "unit": "h"
+       },
+       "Hold files": 2.0,
+       "Hold segments": 1.0,
+       "Verdict": "alive"
+      }
+     }
+    },
+    "activation": {
+     "261203_Synth-R_Q4_EOL-FCDurability-activation_b1_bol_S_BreakIn_80.3Cell-100RH_1.5WH2-2.0WA": {
+      "conditions": {
+       "step": "bol-b1",
+       "T_C": 80.3,
+       "RH_pct": 100.0,
+       "H2_slpm": 1.5,
+       "Air_slpm": 2.0
+      },
+      "values": {
+       "Duration": {
+        "value": 89.0,
+        "unit": "min"
+       },
+       "V_start": {
+        "value": 0.95,
+        "unit": "V"
+       },
+       "V_end": {
+        "value": 0.6,
+        "unit": "V"
+       },
+       "j_max": {
+        "value": 0.746,
+        "unit": "A/cm²"
+       },
+       "V @ j_max": {
+        "value": 0.6,
+        "unit": "V"
+       }
+      }
+     },
+     "261203_Synth-R_Q4_EOL-FCDurability-activation_b2_bol_S_BreakIn_80.3Cell-100RH_1.5WH2-2.0WA": {
+      "conditions": {
+       "step": "bol-b2",
+       "T_C": 80.3,
+       "RH_pct": 100.0,
+       "H2_slpm": 1.5,
+       "Air_slpm": 2.0
+      },
+      "values": {
+       "Duration": {
+        "value": 239.0,
+        "unit": "min"
+       },
+       "V_start": {
+        "value": 0.95,
+        "unit": "V"
+       },
+       "V_end": {
+        "value": 0.5,
+        "unit": "V"
+       },
+       "j_max": {
+        "value": 1.282,
+        "unit": "A/cm²"
+       },
+       "V @ j_max": {
+        "value": 0.5,
+        "unit": "V"
+       }
+      }
+     }
+    },
+    "ecsa": {
+     "261203_Synth-R_Q4_EOL-FCAnalysis-ecsa_b3_Synth-R_ECSA_80Cell-100RH_0.05WH2-0.05WN2": {
+      "conditions": {
+       "step": "q4",
+       "T_C": 80.0,
+       "RH_pct": 100.0,
+       "H2_slpm": 0.05,
+       "N2_slpm": 0.05
+      },
+      "values": {
+       "Anodic RF": 102.3,
+       "Anodic ECSA": {
+        "value": 51.2,
+        "unit": "m²/g"
+       },
+       "Cathodic RF": 102.8,
+       "Cathodic ECSA": {
+        "value": 51.4,
+        "unit": "m²/g"
+       },
+       "Average RF": 102.6,
+       "Average ECSA": {
+        "value": 51.3,
+        "unit": "m²/g"
+       }
+      }
+     },
+     "261203_Synth-R_Q4_EOL-FCAnalysis-ecsa_batch_overlay": {
+      "conditions": {
+       "step": "q4"
+      },
+      "values": {}
+     }
+    }
+   },
+   "conditions": null,
+   "summary": [
+    {
+     "Analysis": "fc_durability",
+     "Label": "fcdur",
+     "Hours tested": 4.0,
+     "Hold files": 2,
+     "Hold segments": 1,
+     "Step files": 4,
+     "geo_area": 5.0,
+     "loading": 0.2,
+     "OCV initial": 0.9,
+     "OCV final": 0.88,
+     "OCV loss": 2.222,
+     "OCV decay rate": 7811.6,
+     "OCV min": 0.88,
+     "Verdict": "alive"
+    },
+    {
+     "Label": "b3_Synth-R_ECSA_80Cell-100RH_0.05WH2-0.05WN2",
+     "Analysis": "ecsa",
+     "average_ECSA_m2_per_g": 51.276541854606776,
+     "average_ECSA_cm2": 512.7654185460678,
+     "average_RF": 102.55308370921357,
+     "anodic_ECSA_m2_per_g": 51.15241304361288,
+     "anodic_RF": 102.30482608722576,
+     "cathodic_ECSA_m2_per_g": 51.40067066560068,
+     "cathodic_RF": 102.80134133120137,
+     "ECSA_m2_per_g": 51.276541854606776,
+     "ECSA_cm2": 512.7654185460678,
+     "roughness_factor": 102.55308370921357,
+     "Q_hupd_mC_cm2": 21.536147578934848,
+     "loading_mg_cm2": 0.2,
+     "geo_area": 5.0
+    }
+   ],
+   "fc_deaths": {
+    "v": 1,
+    "hours_tested": 4.0,
+    "cycles_tested": null,
+    "ocv_judged": true,
+    "xover_judged": false,
+    "threshold_v": 0.7,
+    "persist_min": 30.0,
+    "rate_uncut": {
+     "uV_h": 7811.598872919619,
+     "window": [
+      0.0,
+      4.0
+     ]
+    },
+    "xover": null,
+    "events": [],
+    "events_found": 0,
+    "events_max": 100
+   },
+   "jobs": [
+    {
+     "job_id": "jM2",
+     "timestamp": "2026-12-17T20:26:00Z",
+     "buckets": [
+      "activation",
+      "fc_durability"
+     ],
+     "script": "FC Durability",
+     "by": "ana.lyst@example.com",
+     "by_name": "Ana Lyst",
+     "params": {
+      "geo_area": 5.0,
+      "loading": 0.2
+     },
+     "files_sig": "1b6e3e264e"
+    },
+    {
+     "job_id": "jM3",
+     "timestamp": "2026-12-17T20:26:01Z",
+     "buckets": [
+      "ecsa"
+     ],
+     "script": "Fuel Cell Full Analysis",
+     "by": "ana.lyst@example.com",
+     "by_name": "Ana Lyst",
+     "params": {
+      "geo_area": 5.0,
+      "loading": 0.2
+     },
+     "files_sig": "077a704a94"
+    }
+   ],
+   "sidecar_bytes_by_bucket": {
+    "ecsa": 203799,
+    "fc_durability": 11050
+   },
+   "sidecar_blocks": [
+    {
+     "block": "bol",
+     "part": 1,
+     "bin": "M02",
+     "hash": "c37a85be1708e6429eb01438e641cbe548f715540877c6de97275da5a8dacaac",
+     "plots": [
+      "261203_Synth-R_Q4_EOL-FCDurability-activation_b1_bol_S_BreakIn_80.3Cell-100RH_1.5WH2-2.0WA",
+      "261203_Synth-R_Q4_EOL-FCDurability-activation_b2_bol_S_BreakIn_80.3Cell-100RH_1.5WH2-2.0WA"
+     ]
+    }
+   ],
+   "plots": {
+    "261203_Synth-R_Q4_EOL-FCAnalysis-ecsa_batch_overlay": {
+     "plot_type": "ecsa_overlay",
+     "metadata": {}
+    },
+    "261203_Synth-R_Q4_EOL-FCAnalysis-ecsa_b3_Synth-R_ECSA_80Cell-100RH_0.05WH2-0.05WN2": {
+     "plot_type": "ecsa_hupd",
+     "metadata": {}
+    },
+    "261203_Synth-R_Q4_EOL-FCDurability-fcdur_timeline": {
+     "plot_type": "fcdur_timeline",
+     "metadata": {}
+    },
+    "261203_Synth-R_Q4_EOL-FCDurability-fcdur_ocv_vs_time": {
+     "plot_type": "fcdur_ocv_vs_time",
+     "metadata": {}
+    }
+   }
+  },
+  "S01": {
+   "schema": 2,
+   "job_id": "jS1",
+   "sample_name": "261211_Synth-K",
+   "script": "Fuel Cell Full Analysis",
+   "timestamp": "2026-12-17T20:25:11Z",
+   "input_files": [
+    "b1_Synth-K_BreakIn_80Cell-100RH_1.5WH2-2.0WA.csv",
+    "b2_Synth-K_BreakIn_80Cell-100RH_1.5WH2-2.0WA.csv"
+   ],
+   "metrics": {
+    "activation": {
+     "261211_Synth-K-FCAnalysis-activation_b1_Synth-K_BreakIn_80Cell-100RH_1.5WH2-2.0WA": {
+      "conditions": {
+       "step": "b1",
+       "T_C": 80.0,
+       "RH_pct": 100.0,
+       "H2_slpm": 1.5,
+       "Air_slpm": 2.0
+      },
+      "values": {
+       "Duration": {
+        "value": 89.0,
+        "unit": "min"
+       },
+       "V_start": {
+        "value": 0.95,
+        "unit": "V"
+       },
+       "V_end": {
+        "value": 0.6,
+        "unit": "V"
+       },
+       "j_max": {
+        "value": 0.7465,
+        "unit": "A/cm²"
+       },
+       "V @ j_max": {
+        "value": 0.6,
+        "unit": "V"
+       }
+      }
+     },
+     "261211_Synth-K-FCAnalysis-activation_b2_Synth-K_BreakIn_80Cell-100RH_1.5WH2-2.0WA": {
+      "conditions": {
+       "step": "b2",
+       "T_C": 80.0,
+       "RH_pct": 100.0,
+       "H2_slpm": 1.5,
+       "Air_slpm": 2.0
+      },
+      "values": {
+       "Duration": {
+        "value": 239.0,
+        "unit": "min"
+       },
+       "V_start": {
+        "value": 0.95,
+        "unit": "V"
+       },
+       "V_end": {
+        "value": 0.5,
+        "unit": "V"
+       },
+       "j_max": {
+        "value": 1.2822,
+        "unit": "A/cm²"
+       },
+       "V @ j_max": {
+        "value": 0.5,
+        "unit": "V"
+       }
+      }
+     },
+     "261211_Synth-K-FCAnalysis-activation_sequential": {
+      "conditions": {},
+      "values": {
+       "Files": 2.0,
+       "Total duration": {
+        "value": 5.47,
+        "unit": "hr"
+       },
+       "V_start": {
+        "value": 0.95,
+        "unit": "V"
+       },
+       "V_end": {
+        "value": 0.5,
+        "unit": "V"
+       },
+       "j_max": {
+        "value": 1.2822,
+        "unit": "A/cm²"
+       }
+      }
+     }
+    }
+   },
+   "conditions": null,
+   "params": {
+    "geo_area": 5.0,
+    "loading": 0.2
+   },
+   "by": "ana.lyst@example.com",
+   "by_name": "Ana Lyst",
+   "sidecar_bytes_by_bucket": {
+    "activation": 42498
+   },
+   "plots": {
+    "261211_Synth-K-FCAnalysis-activation_b1_Synth-K_BreakIn_80Cell-100RH_1.5WH2-2.0WA": {
+     "plot_type": "activation",
+     "metadata": {}
+    },
+    "261211_Synth-K-FCAnalysis-activation_b2_Synth-K_BreakIn_80Cell-100RH_1.5WH2-2.0WA": {
+     "plot_type": "activation",
+     "metadata": {}
+    },
+    "261211_Synth-K-FCAnalysis-activation_sequential": {
+     "plot_type": "activation_sequential",
+     "metadata": {}
+    }
+   }
+  },
+  "S02": {
+   "schema": 2,
+   "kind": "sidecar_block",
+   "sample_name": "261212_Synth-D",
+   "block": "bol",
+   "part": 1,
+   "hash": "cac2dcdb43dc15c948c4a0541ec6ce50e6d0fc8557235676b8617909fcc455c6",
+   "plots": {
+    "261212_Synth-D-FCDurability-activation_b1_bol_S_BreakIn_80.3Cell-100RH_1.5WH2-2.0WA": {
+     "plot_type": "activation",
+     "metadata": {
+      "conditions": {
+       "step": "bol-b1"
+      }
+     }
+    },
+    "261212_Synth-D-FCDurability-activation_b2_bol_S_BreakIn_80.3Cell-100RH_1.5WH2-2.0WA": {
+     "plot_type": "activation",
+     "metadata": {
+      "conditions": {
+       "step": "bol-b2"
+      }
+     }
+    }
+   }
+  },
+  "S03": {
+   "schema": 2,
+   "job_id": "jS2",
+   "sample_name": "261212_Synth-D",
+   "script": "FC Durability",
+   "timestamp": "2026-12-17T20:25:12Z",
+   "input_files": [
+    "b1_S_BreakIn_80.3Cell-100RH_1.5WH2-2.0WA.csv",
+    "b2_S_BreakIn_80.3Cell-100RH_1.5WH2-2.0WA.csv",
+    "c10_S_OCV_95Cell-30RH_0.1WH2-0.2WA.csv",
+    "c20_S_OCV_95Cell-30RH_0.1WH2-0.2WA.csv"
+   ],
+   "metrics": {
+    "fc_durability": {
+     "261212_Synth-D-FCDurability-fcdur_ocv_vs_time": {
+      "conditions": {},
+      "values": {
+       "OCV initial": {
+        "value": 0.9,
+        "unit": "V"
+       },
+       "OCV final": {
+        "value": 0.88,
+        "unit": "V"
+       },
+       "OCV loss": {
+        "value": 2.22,
+        "unit": "%"
+       },
+       "OCV decay rate": {
+        "value": 7812.0,
+        "unit": "μV/h"
+       },
+       "OCV min (10-min median)": {
+        "value": 0.88,
+        "unit": "V"
+       },
+       "OCV death": "none",
+       "Hours tested": {
+        "value": 4.0,
+        "unit": "h"
+       },
+       "OCV plot bin": {
+        "value": 1.0,
+        "unit": "min"
+       }
+      }
+     },
+     "261212_Synth-D-FCDurability-fcdur_timeline": {
+      "conditions": {},
+      "values": {
+       "Hours tested": {
+        "value": 4.0,
+        "unit": "h"
+       },
+       "Hold files": 2.0,
+       "Hold segments": 1.0,
+       "Verdict": "alive"
+      }
+     }
+    },
+    "activation": {
+     "261212_Synth-D-FCDurability-activation_b1_bol_S_BreakIn_80.3Cell-100RH_1.5WH2-2.0WA": {
+      "conditions": {
+       "step": "bol-b1",
+       "T_C": 80.3,
+       "RH_pct": 100.0,
+       "H2_slpm": 1.5,
+       "Air_slpm": 2.0
+      },
+      "values": {
+       "Duration": {
+        "value": 89.0,
+        "unit": "min"
+       },
+       "V_start": {
+        "value": 0.95,
+        "unit": "V"
+       },
+       "V_end": {
+        "value": 0.6,
+        "unit": "V"
+       },
+       "j_max": {
+        "value": 0.7463,
+        "unit": "A/cm²"
+       },
+       "V @ j_max": {
+        "value": 0.6,
+        "unit": "V"
+       }
+      }
+     },
+     "261212_Synth-D-FCDurability-activation_b2_bol_S_BreakIn_80.3Cell-100RH_1.5WH2-2.0WA": {
+      "conditions": {
+       "step": "bol-b2",
+       "T_C": 80.3,
+       "RH_pct": 100.0,
+       "H2_slpm": 1.5,
+       "Air_slpm": 2.0
+      },
+      "values": {
+       "Duration": {
+        "value": 239.0,
+        "unit": "min"
+       },
+       "V_start": {
+        "value": 0.95,
+        "unit": "V"
+       },
+       "V_end": {
+        "value": 0.5,
+        "unit": "V"
+       },
+       "j_max": {
+        "value": 1.2819,
+        "unit": "A/cm²"
+       },
+       "V @ j_max": {
+        "value": 0.5,
+        "unit": "V"
+       }
+      }
+     }
+    }
+   },
+   "conditions": null,
+   "summary": [
+    {
+     "Analysis": "fc_durability",
+     "Label": "fcdur",
+     "Hours tested": 4.0,
+     "Hold files": 2,
+     "Hold segments": 1,
+     "Step files": 4,
+     "geo_area": 5.0,
+     "loading": 0.2,
+     "OCV initial": 0.9,
+     "OCV final": 0.88,
+     "OCV loss": 2.222,
+     "OCV decay rate": 7811.6,
+     "OCV min": 0.88,
+     "Verdict": "alive"
+    }
+   ],
+   "params": {
+    "geo_area": 5.0,
+    "loading": 0.2
+   },
+   "by": "ana.lyst@example.com",
+   "by_name": "Ana Lyst",
+   "fc_deaths": {
+    "v": 1,
+    "hours_tested": 4.0,
+    "cycles_tested": null,
+    "ocv_judged": true,
+    "xover_judged": false,
+    "threshold_v": 0.7,
+    "persist_min": 30.0,
+    "rate_uncut": {
+     "uV_h": 7811.598872919619,
+     "window": [
+      0.0,
+      4.0
+     ]
+    },
+    "xover": null,
+    "events": [],
+    "events_found": 0,
+    "events_max": 100
+   },
+   "sidecar_bytes_by_bucket": {
+    "activation": 20934,
+    "fc_durability": 11050
+   },
+   "sidecar_blocks": [
+    {
+     "block": "bol",
+     "part": 1,
+     "bin": "S02",
+     "hash": "cac2dcdb43dc15c948c4a0541ec6ce50e6d0fc8557235676b8617909fcc455c6",
+     "plots": [
+      "261212_Synth-D-FCDurability-activation_b1_bol_S_BreakIn_80.3Cell-100RH_1.5WH2-2.0WA",
+      "261212_Synth-D-FCDurability-activation_b2_bol_S_BreakIn_80.3Cell-100RH_1.5WH2-2.0WA"
+     ]
+    }
+   ],
+   "plots": {
+    "261212_Synth-D-FCDurability-fcdur_timeline": {
+     "plot_type": "fcdur_timeline",
+     "metadata": {}
+    },
+    "261212_Synth-D-FCDurability-fcdur_ocv_vs_time": {
+     "plot_type": "fcdur_ocv_vs_time",
+     "metadata": {}
+    }
+   }
+  },
+  "S04": {
+   "schema": 2,
+   "job_id": "jS3",
+   "sample_name": "261213_Synth-E",
+   "script": "Fuel Cell Full Analysis",
+   "timestamp": "2026-12-17T20:25:13Z",
+   "input_files": [
+    "b3_Synth-E_ECSA_80Cell-100RH_0.05WH2-0.05WN2.csv"
+   ],
+   "metrics": {
+    "ecsa": {
+     "261213_Synth-E-FCAnalysis-ecsa_b3_Synth-E_ECSA_80Cell-100RH_0.05WH2-0.05WN2": {
+      "conditions": {
+       "step": "b3",
+       "T_C": 80.0,
+       "RH_pct": 100.0,
+       "H2_slpm": 0.05,
+       "N2_slpm": 0.05
+      },
+      "values": {
+       "Anodic RF": 102.3,
+       "Anodic ECSA": {
+        "value": 51.2,
+        "unit": "m²/g"
+       },
+       "Cathodic RF": 102.8,
+       "Cathodic ECSA": {
+        "value": 51.4,
+        "unit": "m²/g"
+       },
+       "Average RF": 102.6,
+       "Average ECSA": {
+        "value": 51.3,
+        "unit": "m²/g"
+       }
+      }
+     },
+     "261213_Synth-E-FCAnalysis-ecsa_batch_overlay": {
+      "conditions": {},
+      "values": {}
+     }
+    }
+   },
+   "conditions": {
+    "H2_slpm": 0.05,
+    "N2_slpm": 0.05,
+    "RH_pct": 100.0,
+    "T_C": 80.0,
+    "step": "b3"
+   },
+   "summary": [
+    {
+     "Label": "b3_Synth-E_ECSA_80Cell-100RH_0.05WH2-0.05WN2",
+     "Analysis": "ecsa",
+     "average_ECSA_m2_per_g": 51.276541854606776,
+     "average_ECSA_cm2": 512.7654185460678,
+     "average_RF": 102.55308370921357,
+     "anodic_ECSA_m2_per_g": 51.15241304361288,
+     "anodic_RF": 102.30482608722576,
+     "cathodic_ECSA_m2_per_g": 51.40067066560068,
+     "cathodic_RF": 102.80134133120137,
+     "ECSA_m2_per_g": 51.276541854606776,
+     "ECSA_cm2": 512.7654185460678,
+     "roughness_factor": 102.55308370921357,
+     "Q_hupd_mC_cm2": 21.536147578934848,
+     "loading_mg_cm2": 0.2,
+     "geo_area": 5.0
+    }
+   ],
+   "params": {
+    "geo_area": 5.0,
+    "loading": 0.2
+   },
+   "by": "ana.lyst@example.com",
+   "by_name": "Ana Lyst",
+   "sidecar_bytes_by_bucket": {
+    "ecsa": 203799
+   },
+   "plots": {
+    "261213_Synth-E-FCAnalysis-ecsa_batch_overlay": {
+     "plot_type": "ecsa_overlay",
+     "metadata": {}
+    },
+    "261213_Synth-E-FCAnalysis-ecsa_b3_Synth-E_ECSA_80Cell-100RH_0.05WH2-0.05WN2": {
+     "plot_type": "ecsa_hupd",
+     "metadata": {}
+    }
+   }
+  },
+  "C01": {
+   "schema": 2,
+   "job_id": "jC1",
+   "sample_name": "261216_Synth-C",
+   "script": "Fuel Cell Full Analysis",
+   "timestamp": "2026-12-17T20:25:15Z",
+   "input_files": [
+    "b1_Synth-C_BreakIn_80Cell-100RH_1.5WH2-2.0WA.csv"
+   ],
+   "metrics": {
+    "activation": {
+     "261216_Synth-C-FCAnalysis-activation_b1_Synth-C_BreakIn_80Cell-100RH_1.5WH2-2.0WA": {
+      "conditions": {
+       "step": "b1",
+       "T_C": 80.0,
+       "RH_pct": 100.0,
+       "H2_slpm": 1.5,
+       "Air_slpm": 2.0
+      },
+      "values": {
+       "Duration": {
+        "value": 89.0,
+        "unit": "min"
+       },
+       "V_start": {
+        "value": 0.95,
+        "unit": "V"
+       },
+       "V_end": {
+        "value": 0.6,
+        "unit": "V"
+       },
+       "j_max": {
+        "value": 0.7466,
+        "unit": "A/cm²"
+       },
+       "V @ j_max": {
+        "value": 0.6,
+        "unit": "V"
+       }
+      }
+     }
+    }
+   },
+   "conditions": {
+    "Air_slpm": 2.0,
+    "H2_slpm": 1.5,
+    "RH_pct": 100.0,
+    "T_C": 80.0,
+    "step": "b1"
+   },
+   "params": {
+    "geo_area": 5.0,
+    "loading": 0.2
+   },
+   "by": "ana.lyst@example.com",
+   "by_name": "Ana Lyst",
+   "sidecar_bytes_by_bucket": {
+    "activation": 5578
+   },
+   "plots": {
+    "261216_Synth-C-FCAnalysis-activation_b1_Synth-C_BreakIn_80Cell-100RH_1.5WH2-2.0WA": {
+     "plot_type": "activation",
+     "metadata": {}
+    }
+   }
+  }
+ },
+ "scenarios": {
+  "261204_Synth-Q_Q4_BOL": {
+   "era": "M",
+   "bin_id": "M01",
+   "jobs": [
+    "Fuel Cell Full Analysis"
+   ],
+   "now": [
+    {
+     "Analysis": "activation",
+     "step": "b1",
+     "Conditions": {
+      "T_C": 80.0,
+      "RH_pct": 100.0,
+      "H2_slpm": 1.5,
+      "Air_slpm": 2.0
+     },
+     "key_values": {
+      "j_max": 0.7465,
+      "V @ j_max": 0.6,
+      "Duration": 89.0
+     }
+    },
+    {
+     "Analysis": "activation",
+     "step": "b2",
+     "Conditions": {
+      "T_C": 80.0,
+      "RH_pct": 100.0,
+      "H2_slpm": 1.5,
+      "Air_slpm": 2.0
+     },
+     "key_values": {
+      "j_max": 1.2824,
+      "V @ j_max": 0.5,
+      "Duration": 239.0
+     }
+    },
+    {
+     "Analysis": "ecsa",
+     "step": "b3",
+     "Conditions": {
+      "T_C": 80.0,
+      "RH_pct": 100.0,
+      "H2_slpm": 0.05,
+      "N2_slpm": 0.05
+     },
+     "key_values": {
+      "Average ECSA": 51.2765
+     }
+    },
+    {
+     "Analysis": "ecsa",
+     "step": "",
+     "Conditions": {},
+     "key_values": {
+      "Average ECSA": 51.2765
+     }
+    }
+   ]
+  },
+  "261203_Synth-R_Q4_EOL": {
+   "era": "M",
+   "bin_id": "M03",
+   "jobs": [
+    "FC Durability",
+    "Fuel Cell Full Analysis"
+   ],
+   "now": [
+    {
+     "Analysis": "fc_durability",
+     "step": "",
+     "Conditions": {},
+     "key_values": {
+      "Hours tested": 4.0,
+      "OCV initial": 0.9,
+      "OCV decay rate": 7811.6,
+      "OCV loss": 2.222
+     }
+    },
+    {
+     "Analysis": "activation",
+     "step": "bol-b1",
+     "Conditions": {
+      "T_C": 80.3,
+      "RH_pct": 100.0,
+      "H2_slpm": 1.5,
+      "Air_slpm": 2.0
+     },
+     "key_values": {
+      "j_max": 0.746,
+      "V @ j_max": 0.6,
+      "Duration": 89.0
+     }
+    },
+    {
+     "Analysis": "activation",
+     "step": "bol-b2",
+     "Conditions": {
+      "T_C": 80.3,
+      "RH_pct": 100.0,
+      "H2_slpm": 1.5,
+      "Air_slpm": 2.0
+     },
+     "key_values": {
+      "j_max": 1.282,
+      "V @ j_max": 0.5,
+      "Duration": 239.0
+     }
+    },
+    {
+     "Analysis": "ecsa",
+     "step": "b3",
+     "Conditions": {
+      "T_C": 80.0,
+      "RH_pct": 100.0,
+      "H2_slpm": 0.05,
+      "N2_slpm": 0.05
+     },
+     "key_values": {
+      "Average ECSA": 51.2765
+     }
+    },
+    {
+     "Analysis": "ecsa",
+     "step": "",
+     "Conditions": {},
+     "key_values": {
+      "Average ECSA": 51.2765
+     }
+    }
+   ]
+  },
+  "261211_Synth-K": {
+   "era": "S",
+   "bin_id": "S01",
+   "jobs": [
+    "Fuel Cell Full Analysis"
+   ],
+   "now": [
+    {
+     "Analysis": "activation",
+     "step": "b1",
+     "Conditions": {
+      "T_C": 80.0,
+      "RH_pct": 100.0,
+      "H2_slpm": 1.5,
+      "Air_slpm": 2.0
+     },
+     "key_values": {
+      "j_max": 0.7465,
+      "V @ j_max": 0.6,
+      "Duration": 89.0
+     }
+    },
+    {
+     "Analysis": "activation",
+     "step": "b2",
+     "Conditions": {
+      "T_C": 80.0,
+      "RH_pct": 100.0,
+      "H2_slpm": 1.5,
+      "Air_slpm": 2.0
+     },
+     "key_values": {
+      "j_max": 1.2822,
+      "V @ j_max": 0.5,
+      "Duration": 239.0
+     }
+    }
+   ]
+  },
+  "261212_Synth-D": {
+   "era": "S",
+   "bin_id": "S03",
+   "jobs": [
+    "FC Durability"
+   ],
+   "now": [
+    {
+     "Analysis": "fc_durability",
+     "step": "",
+     "Conditions": {},
+     "key_values": {
+      "Hours tested": 4.0,
+      "OCV initial": 0.9,
+      "OCV decay rate": 7811.6,
+      "OCV loss": 2.222
+     }
+    },
+    {
+     "Analysis": "activation",
+     "step": "bol-b1",
+     "Conditions": {
+      "T_C": 80.3,
+      "RH_pct": 100.0,
+      "H2_slpm": 1.5,
+      "Air_slpm": 2.0
+     },
+     "key_values": {
+      "j_max": 0.7463,
+      "V @ j_max": 0.6,
+      "Duration": 89.0
+     }
+    },
+    {
+     "Analysis": "activation",
+     "step": "bol-b2",
+     "Conditions": {
+      "T_C": 80.3,
+      "RH_pct": 100.0,
+      "H2_slpm": 1.5,
+      "Air_slpm": 2.0
+     },
+     "key_values": {
+      "j_max": 1.2819,
+      "V @ j_max": 0.5,
+      "Duration": 239.0
+     }
+    }
+   ]
+  },
+  "261213_Synth-E": {
+   "era": "S",
+   "bin_id": "S04",
+   "jobs": [
+    "Fuel Cell Full Analysis"
+   ],
+   "now": [
+    {
+     "Analysis": "ecsa",
+     "step": "b3",
+     "Conditions": {
+      "T_C": 80.0,
+      "RH_pct": 100.0,
+      "H2_slpm": 0.05,
+      "N2_slpm": 0.05
+     },
+     "key_values": {
+      "Average ECSA": 51.2765
+     }
+    },
+    {
+     "Analysis": "ecsa",
+     "step": "",
+     "Conditions": {},
+     "key_values": {
+      "Average ECSA": 51.2765
+     }
+    }
+   ]
+  },
+  "261216_Synth-C": {
+   "era": "C",
+   "bin_id": "C01",
+   "jobs": [
+    "Fuel Cell Full Analysis"
+   ],
+   "now": [
+    {
+     "Analysis": "activation",
+     "step": "b1",
+     "Conditions": {
+      "T_C": 80.0,
+      "RH_pct": 100.0,
+      "H2_slpm": 1.5,
+      "Air_slpm": 2.0
+     },
+     "key_values": {
+      "j_max": 0.7466,
+      "V @ j_max": 0.6,
+      "Duration": 89.0
+     }
+    }
+   ]
+  }
+ }
+}

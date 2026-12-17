@@ -255,7 +255,8 @@ function checks(page) {
   eq('its type: the cleaning\'s diagnostics figure, no statistical curve, its option',
      [T.cleaning.label, T.cleaning.analysis, T.cleaning.plotType, T.cleaning.stats, T.cleaning.whole, T.cleaning.opts],
      ['Electrode cleaning', 'cleaning', 'cleaning_diagnostics', false, undefined, [['clq', 'H_UPD charge against cycle instead']]]);
-  eq('after ECSA, before the durability charts', Object.keys(T).slice(3, 6), ['ecsa', 'cleaning', 'fcdur_ocv']);
+  eq('after ECSA, then Activation (December 17), before the durability charts', Object.keys(T).slice(3, 7),
+     ['ecsa', 'cleaning', 'activation', 'fcdur_ocv']);
   eq('its help', f.CMP_TYPE_HELP.cleaning, 'cmp.type.clean');
   eq('a step asks for the diagnostics figure', f.cmpAsks('cleaning', 'K1', 'a2'),
      [{ key: 'K1', analysis: 'cleaning', step: 'a2', plot_type: 'cleaning_diagnostics' }]);
@@ -283,10 +284,10 @@ function checks(page) {
   ok('ticked, the chart reads cycles, on whole numbers',
      page.includes("  if (clq) { xlab = 'Cycle'; ylab = 'Q_H_UPD, cathodic (mC/cm²)'; }")
      && page.includes('intX: !!t.intX || clq,'));
-  ok('the option\'s help', page.includes("j065: 'cmp.j065', efit: 'cmp.efit', clq: 'cmp.clq' }[k]"));
+  ok('the option\'s help', page.includes("j065: 'cmp.j065', efit: 'cmp.efit', clq: 'cmp.clq', ajoin: 'cmp.ajoin' }[k]"));
   ok('off by default, and in a view saved before it', (page.match(/ehold: '', efit: false, clq: false/g) || []).length === 2);
   ok('switching it drops the zoom, whose axes change',
-     page.includes(`onchange="CMP_OPT['\${k}']=this.checked;\${k === 'clq' ? 'cmpResetView()' : 'cmpRender()'}">`));
+     page.includes(`onchange="CMP_OPT['\${k}']=this.checked;\${k === 'clq' ? 'cmpResetView()' : k === 'ajoin' ? 'cmpActJoinView()' : 'cmpRender()'}">`));
   ok('a cleaning it cannot draw is named in the note, with why',
      page.includes("    if (!line && CMP_TYPE === 'cleaning') {\n      const why = CMP_OPT.clq ? 'no H_UPD charge stored (too few points to integrate)' : 'no final cycle stored';\n      if (!undrawn.has(why)) undrawn.set(why, []);\n      undrawn.get(why).push(`${cmpNameOf(u.key, sr.sample_name)} · ${u.step}`);\n      return;\n    }"));
 
@@ -326,10 +327,10 @@ const PAGE_MUTANTS = [
   ['the counts not joined', "ex.explains[1].replace('{}', vals.map(fmtNum).join(' or '))", "ex.explains[1].replace('{}', fmtNum(vals[0]))"],
   ['any metric explained', '    .find(m => m && Array.isArray(m.explains) && m.explains[0] === metric);',
    '    .find(m => m && Array.isArray(m.explains));'],
-  ['no plot type asked for', "  if (!t.whole) return [{ key, analysis: cmpAnalysisOf(type), step: code, ...(t.plotType ? { plot_type: t.plotType } : {}) }];",
-   "  if (!t.whole) return [{ key, analysis: cmpAnalysisOf(type), step: code }];"],
-  ['the type\'s id as its analysis', "  if (!t.whole) return [{ key, analysis: cmpAnalysisOf(type), step: code, ...(t.plotType ? { plot_type: t.plotType } : {}) }];",
-   "  if (!t.whole) return [{ key, analysis: type, step: code, ...(t.plotType ? { plot_type: t.plotType } : {}) }];"],
+  ['no plot type asked for', "  if (!t.whole) return [{ key, analysis: cmpAnalysisOf(type), step: code, ...(t.plotType ? { plot_type: t.plotType } : {}),",
+   "  if (!t.whole) return [{ key, analysis: cmpAnalysisOf(type), step: code,"],
+  ['the type\'s id as its analysis', "  if (!t.whole) return [{ key, analysis: cmpAnalysisOf(type), step: code, ...(t.plotType ? { plot_type: t.plotType } : {}),",
+   "  if (!t.whole) return [{ key, analysis: type, step: code, ...(t.plotType ? { plot_type: t.plotType } : {}),"],
   ['the first cycle drawn', "(q ? /^Q cathodic/ : /^Final/).test(l.label || '')", "(q ? /^Q cathodic/ : /^Cycle 1/).test(l.label || '')"],
   ['the anodic charge drawn', "(q ? /^Q cathodic/ : /^Final/).test(l.label || '')", "(q ? /^Q anodic/ : /^Final/).test(l.label || '')"],
   ['the option ignored', '    const q = !!CMP_OPT.clq;', '    const q = false;'],
@@ -339,7 +340,7 @@ const PAGE_MUTANTS = [
   ['cycles not whole', 'intX: !!t.intX || clq,', 'intX: !!t.intX,'],
   ['a statistical curve offered', "               x: 'Potential (V)', y: 'j/ν (mF/cm²)', stats: false,", "               x: 'Potential (V)', y: 'j/ν (mF/cm²)',"],
   ['no help for the type', "  cleaning: 'cmp.type.clean',", ''],
-  ['no help for the option', ", clq: 'cmp.clq' }[k]", ' }[k]'],
+  ['no help for the option', ", clq: 'cmp.clq', ajoin: 'cmp.ajoin' }[k]", ", ajoin: 'cmp.ajoin' }[k]"],
   ['the cleaning\'s line on the durability chart', '                 series: l => !!l && !CMP_CLEAN_LINE.test(l), opts: [] },', '                 series: l => !!l, opts: [] },'],
   ['…and on the custom plot', "lines: l => !!l && !CMP_CLEAN_LINE.test(l) } },", 'lines: l => !!l } },'],
   ['every line called the cleaning\'s', 'const CMP_CLEAN_LINE = /^Cleaning\\b/;', 'const CMP_CLEAN_LINE = /Cleaning|ECSA/;'],
@@ -350,7 +351,7 @@ const PAGE_MUTANTS = [
   ['the legend shows the cycles a file ran',
    "  Object.entries(unit.kv || {}).forEach(([k, v]) => {\n    if ((regMetric(cmpAnalysisOf(CMP_TYPE), canonMetric(k)) || {}).explains) return;   // no value (December 2026)\n",
    "  Object.entries(unit.kv || {}).forEach(([k, v]) => {\n"],
-  ['the legend\'s values by name', "  cleaning:  ['Final ECSA', 'Cycles to converge', 'DL reduction'],\n  fcdur_ocv:", '  fcdur_ocv:'],
+  ['the legend\'s values by name', "  cleaning:  ['Final ECSA', 'Cycles to converge', 'DL reduction'],\n  activation:", '  activation:'],
   ['every analysis a column a file', "  if (anaOf(bucket) !== 'cleaning') return null;\n  const by = new Map();", '  const by = new Map();'],
   ['a file\'s figures in two columns', "    const k = (cleanFig(p) || { file: String(p.plot || '') }).file;", "    const k = String(p.plot || '');"],
   ['files at one step in one column', "    const k = (cleanFig(p) || { file: String(p.plot || '') }).file;", "    const k = String((p.conditions || {}).step || '');"],
@@ -381,11 +382,13 @@ const PAGE_MUTANTS = [
   ['the axis named by unit', "escapeHtml(trQuantity(key) || u || 'value')", "escapeHtml(TR_QUANTITY[u] || u || 'value')"],
   ['the exported title named by unit', "title: `${trQuantity(TR_ACTIVE) || u || 'Trend'} over time", "title: `${TR_QUANTITY[u] || u || 'Trend'} over time"],
   ['more cycles to converge tinted better', "  'Final ECSA': 1, 'Cycles to converge': -1,", "  'Final ECSA': 1, 'Cycles to converge': 1,"],
-  ['the double layer\'s fall tinted', "'RH cycles tested', 'DL reduction']);", "'RH cycles tested']);"],
-  ['the zoom kept when the axes change', "${k === 'clq' ? 'cmpResetView()' : 'cmpRender()'}", 'cmpRender()'],
+  ['the double layer\'s fall tinted', "'RH cycles tested', 'DL reduction', 'V @ j_max', 'Duration']);", "'RH cycles tested', 'V @ j_max', 'Duration']);"],
+  ['the zoom kept when the axes change', "${k === 'clq' ? 'cmpResetView()' : k === 'ajoin' ? 'cmpActJoinView()' : 'cmpRender()'}",
+   "${k === 'ajoin' ? 'cmpActJoinView()' : 'cmpRender()'}"],
   ['an undrawn cleaning not named', "    if (!line && CMP_TYPE === 'cleaning') {\n", "    if (false) {\n"],
   ['Comparisons\' table shows them', "        if ((regMetric(cmpAnalysisOf(CMP_TYPE), canonMetric(k)) || {}).explains) return;   // no value (December 2026)\n", ''],
-  ['the option on by default', "ecyc: 'last', eir: false, ehold: '', efit: false, clq: false };", "ecyc: 'last', eir: false, ehold: '', efit: false, clq: true };"],
+  ['the option on by default', "ecyc: 'last', eir: false, ehold: '', efit: false, clq: false,\n                ajoin: true, ahold: '' };",
+   "ecyc: 'last', eir: false, ehold: '', efit: false, clq: true,\n                ajoin: true, ahold: '' };"],
 ];
 quiet = true;
 for (const [lbl, a, b] of PAGE_MUTANTS) {

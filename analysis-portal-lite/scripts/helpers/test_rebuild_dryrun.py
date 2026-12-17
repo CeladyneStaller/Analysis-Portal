@@ -1,9 +1,10 @@
-"""The offline rehearsal of the electrolyzer rebuild (rebuild_dryrun.py).
+"""The offline rehearsal of the electrolyzer rebuild, and of the fuel-cell one (rebuild_dryrun.py).
 
 Run against backup files made the way the admin modal's ⭳ Backup makes them,
 from the old-era store in fixtures/elx_eras_store.json: a whole one, one
-missing records, and files that are not backups. It must never make an HTTP
-call, whatever the environment holds.
+missing records, and files that are not backups; then, with --fuel-cell, from
+both eras' stores (fixtures/fc_eras_store.json beside it). It must never make
+an HTTP call, whatever the environment holds.
 
 Run:  python3 scripts/helpers/test_rebuild_dryrun.py
 """
@@ -54,6 +55,14 @@ def serve(url, method='GET', body=None, extra_headers=None):
 
 jsonbin._request = serve
 backup = admin.build_backup(None)            # what ⭳ Backup downloads
+FC = json.loads((Path(__file__).resolve().parent / 'fixtures'
+                 / 'fc_eras_store.json').read_text(encoding='utf-8'))
+bins = {'REAL-INDEX': {'schema': 2, 'runs': copy.deepcopy(FC['index']['runs']) + copy.deepcopy(FIX['index']['runs'])}}
+for bid, rec in list(FC['records'].items()) + list(FIX['records'].items()):
+    r = copy.deepcopy(rec)
+    attach_sidecars(r, r.pop('plots', {}))
+    bins[bid] = r
+fc_backup = admin.build_backup(None)         # both eras' stores, each record with its plot data
 tmp = Path(tempfile.mkdtemp())
 
 # Any HTTP call from here on is a failure, however it is made.
@@ -108,6 +117,37 @@ print('files that are not backups')
 check('not JSON', run('{nope')[0], 2)
 check('JSON but no index', run({'kind': 'analysis-portal-backup'})[0], 2)
 check('something else entirely', run({'kind': 'other', 'index': {'runs': []}})[0], 2)
+
+print('the fuel-cell rebuild, from a whole backup of both eras\' stores')
+code, out = run(fc_backup, '--fuel-cell', '--json', str(tmp / 'fc.json'))
+check('checks out', code, 0)
+check('reports what it would rebuild and what it leaves', (
+    '17 scanned — 4 to rebuild, 3 already current, 10 holding electrolyzer runs left as they are, 0 too large, '
+    '0 unreadable. The scan read 17 record(s)' in out), True)
+check('the characterizations\' plot data back in bins of their own, which the scan never reads: 17 records '
+      '(6 fuel-cell, 11 electrolyzer), no more', 'The scan read 17 record(s)' in out, True)
+fc = json.loads((tmp / 'fc.json').read_text())
+size = fc['preview']['index_bytes']
+check('the index before and after, against the limit', (f"The index: {size['now']:,} B now, {size['after']:,} B "
+                                                        f"after the rebuild" in out, size['after'] > size['now']),
+      (True, True))
+check('the backup Rebuild would take: the four entries, the two records it rewrites',
+      'Rebuild\'s backup: ' in out and '4 entr(ies) and 2 record(s) it rewrites, with their plot data.' in out, True)
+check('applied: four rebuilt, the two records rewritten, none failed; then nothing left',
+      ('Applied to the in-memory copy: 4 entr(ies) rebuilt, 2 record(s) rewritten, 0 failed.' in out,
+       'the rebuild is idempotent' in out), (True, True))
+check('a sample the electrolyzer rebuild leaves for good, told apart',
+      ('260714_E0ONE: left as it is — electrolyzer runs from before electrolyzer plots had buckets' in out,
+       '260728_E1E2: left as it is — electrolyzer runs stored under earlier rules; run Admin › Electrolyzer first'
+       in out), (True, True))
+limit = jsonbin.MAX_BODY_BYTES
+jsonbin.MAX_BODY_BYTES = size['after'] - 1
+try:
+    code, out = run(fc_backup, '--fuel-cell')
+finally:
+    jsonbin.MAX_BODY_BYTES = limit
+check('an index that would not fit: said so, nothing applied, and it fails',
+      (code, 'TOO CLOSE TO THE LIMIT' in out, 'Not applied: the index would not fit.' in out), (1, True, True))
 
 check('no HTTP call was made, from any of it', calls, [])
 

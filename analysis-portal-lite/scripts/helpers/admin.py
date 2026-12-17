@@ -1704,12 +1704,28 @@ def _plan_one(entry: Dict[str, Any], record: Dict[str, Any]) -> Dict[str, Any]:
             'new_entry': new_entry, 'report': report}
 
 
+def _record_hash(record: Dict[str, Any]) -> str:
+    return hashlib.sha256(json.dumps(record, sort_keys=True, ensure_ascii=False)
+                          .encode()).hexdigest()
+
+
 def _plan_all(index: Dict[str, Any],
-              entries: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
-    """_plan_one for each of `entries`, reading its record. One that cannot be
-    read or rebuilt — or whose bin another index entry also points at, which
-    the index patch could not tell apart — is reported rather than stopping
-    the rest."""
+              entries: List[Dict[str, Any]],
+              plan: Optional[Callable[[Dict[str, Any], Dict[str, Any]], Dict[str, Any]]] = None,
+              hydrate: bool = True, keep_records: bool = True) -> List[Dict[str, Any]]:
+    """`plan` (_plan_one, the electrolyzer rebuild's) for each of `entries`,
+    reading its record, with its characterizations' plot data (`hydrate`) or
+    without, as the fuel-cell rebuild reads one. One that cannot be read or
+    rebuilt — or whose bin another index entry also points at, which the index
+    patch could not tell apart — is reported rather than stopping the rest.
+
+    Each plan says whether it rewrites its record (`rewrite`) and carries a
+    fingerprint of the record as read (`record_hash`, for the token). Its
+    records are kept only where needed: a plan that writes nothing keeps
+    none, and with `keep_records` False (the fuel-cell rebuild, whose backup
+    reads the records it rewrites again) neither does one that only rebuilds
+    the entry — on the first run, nearly every sample with a break-in."""
+    plan = plan or _plan_one
     shared = {k for k, n in Counter(_key(e) for e in _entries(index)).items() if n > 1}
     plans = []
     for e in entries:
@@ -1721,32 +1737,63 @@ def _plan_all(index: Dict[str, Any],
             if _key(e) in shared:
                 raise ValueError('another index entry points at the same bin; '
                                  'merge them under Duplicates first')
-            rec = jsonbin.fetch_detail_bin(e['bin_id'])
+            rec = (jsonbin.fetch_detail_bin(e['bin_id']) if hydrate
+                   else jsonbin.fetch_detail_bin(e['bin_id'], hydrate=False))
         except Exception as exc:
             plans.append({'status': 'unreadable', 'entry': e, 'report': dict(
                 head, error=f'{exc}' if isinstance(exc, ValueError) else
                 f'could not read the record ({type(exc).__name__}: {exc})'[:240])})
             continue
         try:
-            plans.append(_plan_one(e, rec))
+            p = plan(e, rec)
         except Exception as exc:
             plans.append({'status': 'unreadable', 'entry': e, 'report': dict(
                 head, error=f'could not rebuild it ({type(exc).__name__}: {exc})'[:240])})
+            continue
+        p = dict(p, rewrite=p['status'] == 'rebuild' and p['fixed'] is not p['record'],
+                 record_hash=_record_hash(rec))
+        if p['status'] != 'rebuild' or not (p['rewrite'] or keep_records):
+            p.update(record=None, fixed=None)
+        plans.append(p)
     return plans
 
 
 def _plan_token(todo: List[Dict[str, Any]]) -> str:
     """A fingerprint of exactly what a rebuild would replace: each entry and
     record as read. Apply goes ahead only if it reads the same again."""
-    items = sorted([_key(p['entry']), p['entry'], p['record']] for p in todo)
+    items = sorted([_key(p['entry']), p['entry'], p['record_hash']] for p in todo)
     return hashlib.sha256(json.dumps(items, sort_keys=True, ensure_ascii=False)
                           .encode()).hexdigest()
 
 
-def _rebuild_report(plans: List[Dict[str, Any]]) -> Dict[str, Any]:
+def _index_size(index: Dict[str, Any], plans: List[Dict[str, Any]]) -> Dict[str, int]:
+    """The index's body now and once these plans' entries are rebuilt, beside
+    the most the store takes in one write: every push and admin change sends
+    the whole index, and a rebuild only adds to it."""
+    replace = {_key(p['entry']): p['new_entry'] for p in plans if p['status'] == 'rebuild'}
+    after = dict(index, runs=[replace.get(_key(e), e) for e in _entries(index)])
+    return {'now': jsonbin.index_bytes(index), 'after': jsonbin.index_bytes(after),
+            'limit': jsonbin.MAX_BODY_BYTES,
+            'room': jsonbin.MAX_BODY_BYTES - INDEX_HEADROOM,
+            'warn': int(jsonbin.INDEX_WARN_SHARE * jsonbin.MAX_BODY_BYTES)}
+
+
+# What the rebuild leaves of the limit for a push that lands while it writes
+# (each sends the whole index, one entry larger): a rebuild that filled the
+# index to the brim could see its own index write refused after its records.
+INDEX_HEADROOM = 8_000
+
+
+def _index_too_large(size: Dict[str, int]) -> str:
+    return (f'The index would grow to {size["after"]:,} B, within {INDEX_HEADROOM:,} B of the '
+            f'{size["limit"]:,} B the store takes in one write, which a push needs room in, so '
+            f'nothing was written.')
+
+
+def _rebuild_report(plans: List[Dict[str, Any]], kind: str = 'elx') -> Dict[str, Any]:
     by = lambda s: [p['report'] for p in plans if p['status'] == s]   # noqa: E731
     todo = by('rebuild')
-    return {
+    out = {
         'entries': todo[:MAX_PREVIEW_ROWS],
         'total': len(todo),
         'current': len(by('current')),
@@ -1758,6 +1805,11 @@ def _rebuild_report(plans: List[Dict[str, Any]]) -> Dict[str, Any]:
         'scanned': len(plans),
         'applied': False,
     }
+    if kind == 'fc':
+        out['left_for_electrolyzer'] = [
+            {'key': r['key'], 'sample_name': r['sample_name'], 'electrolyzer': r['electrolyzer']}
+            for r in by('electrolyzer')][:MAX_PREVIEW_ROWS]
+    return out
 
 
 def rebuild_electrolyzer(apply: bool = False, prepare: bool = False,
@@ -1788,29 +1840,60 @@ def rebuild_electrolyzer(apply: bool = False, prepare: bool = False,
     write leaves its entry as it was. Running it again changes nothing that is
     current, so a run cut short is finished by running it again.
     """
+    return _rebuild('elx', apply, prepare, keys, token)
+
+
+def _rebuild(kind: str, apply: bool, prepare: bool, keys: Optional[List[str]],
+             token: str) -> Dict[str, Any]:
+    """A rebuild's preview, prepare or apply (rebuild_electrolyzer,
+    rebuild_fuel_cell): which entries it scans, how it plans one and reads its
+    record, and what its backup says, by `kind`."""
     if apply:
-        return _rebuild_apply(list(keys or []), str(token or ''))
+        return _rebuild_apply(list(keys or []), str(token or ''), kind)
+    how = _REBUILDS[kind]
     index = jsonbin.fetch_index()
-    plans = _plan_all(index, [e for e in _entries(index) if _may_be_electrolyzer(e)])
-    out = _rebuild_report(plans)
+    plans = _plan_all(index, [e for e in _entries(index) if how['may'](e)], how['plan'],
+                      how['hydrate'], keep_records=how['hydrate'])
+    out = _rebuild_report(plans, kind)
+    if how['sized']:
+        out['index_bytes'] = size = _index_size(index, plans)
+        if prepare and size['after'] > size['room']:
+            raise ValueError(_index_too_large(size))
     if prepare:
         todo = [p for p in plans if p['status'] == 'rebuild']
         out['keys'] = [_key(p['entry']) for p in todo]
         out['token'] = _plan_token(todo)
+        if how['hydrate']:
+            purged = [{'bin_id': p['entry'].get('bin_id'), 'record': p['record']} for p in todo]
+        else:
+            # Read without its characterizations' plot data, a record the
+            # rebuild rewrites is saved with it, so a restore of it is whole —
+            # or not at all: one it leaves as it is is not needed to undo it.
+            purged = []
+            for p in (p for p in todo if p['rewrite']):
+                try:
+                    whole = jsonbin.fetch_detail_bin(p['entry']['bin_id'])
+                except Exception as exc:
+                    raise ValueError(
+                        f'{p["entry"].get("sample_name", "")}: its plot data could not all be '
+                        f'read for the backup ({type(exc).__name__}: {exc}'[:300]
+                        + '), so nothing was written. Try again.') from exc
+                purged.append({'bin_id': p['entry'].get('bin_id'), 'record': whole})
         out['backup'] = {
             'kind': 'analysis-portal-backup', 'version': 1, 'written': _now(),
-            'about': _BACKUP_ABOUT, 'index': index,
+            'about': how['about'], 'index': index,
             'removed': [p['entry'] for p in todo],
-            'purged': [{'bin_id': p['entry'].get('bin_id'), 'record': p['record']}
-                       for p in todo],
+            'purged': purged,
         }
     return out
 
 
-def _rebuild_apply(keys: List[str], token: str) -> Dict[str, Any]:
+def _rebuild_apply(keys: List[str], token: str, kind: str = 'elx') -> Dict[str, Any]:
     if not keys or not token:
         raise ValueError('prepare the rebuild first: its backup has to be taken '
                          'before anything is written')
+    how = _REBUILDS[kind]
+    plan, hydrate = how['plan'], how['hydrate']
     with _samples_locked(_names_for(jsonbin.fetch_index(), keys)):
         # Read again under the locks. A sample changed since the backup — a
         # push, a rename, another admin change — changes the token, and then
@@ -1818,19 +1901,36 @@ def _rebuild_apply(keys: List[str], token: str) -> Dict[str, Any]:
         # replaced. Only the prepared entries are read and written.
         index = jsonbin.fetch_index()
         want = set(keys)
-        plans = _plan_all(index, [e for e in _entries(index) if _key(e) in want])
+        plans = _plan_all(index, [e for e in _entries(index) if _key(e) in want], plan, hydrate,
+                          keep_records=hydrate)
+        unread = [p['report'] for p in plans if p['status'] == 'unreadable']
+        if unread:
+            raise ValueError(f'{unread[0]["sample_name"]}: {unread[0]["error"]} — so nothing '
+                             f'was written. Scan again.')
         todo = [p for p in plans if p['status'] == 'rebuild']
         if (sorted(_key(p['entry']) for p in todo) != sorted(want)
                 or _plan_token(todo) != token):
             raise ValueError('The store changed after the backup was taken, so '
                              'nothing was written. Scan again.')
-
-        out = _rebuild_report(plans)
+        out = _rebuild_report(plans, kind)
+        if how['sized']:
+            # Checked before any record is written: a record re-filed under an
+            # index that cannot be written would describe plots its entry
+            # files under other steps until the index could be.
+            out['index_bytes'] = size = _index_size(index, plans)
+            if size['after'] > size['room']:
+                raise ValueError(_index_too_large(size))
         done, failed = [], []
         for p in todo:
-            if p['fixed'] is not p['record']:
+            if p['rewrite']:
                 try:
-                    jsonbin.update_detail_bin(p['entry']['bin_id'], p['fixed'])
+                    if hydrate:
+                        jsonbin.update_detail_bin(p['entry']['bin_id'], p['fixed'])
+                    else:
+                        # Read without its characterizations' plot data: their
+                        # bins, as just read under the lock, are kept as listed.
+                        jsonbin.update_detail_bin(p['entry']['bin_id'], p['fixed'],
+                                                  current_blocks=_blocks_of(p['record']))
                 except Exception as exc:
                     failed.append({'key': _key(p['entry']),
                                    'sample_name': p['entry'].get('sample_name', ''),
@@ -1847,12 +1947,184 @@ def _rebuild_apply(keys: List[str], token: str) -> Dict[str, Any]:
                 # The records are rewritten and the entries are not. Nothing
                 # is lost — a rewritten record is the old one re-filed — and
                 # the next run rebuilds the entries from it.
-                out['error'] = (f'{len(done)} record(s) were rewritten but the '
+                rewritten = sum(1 for p in done if p['rewrite'])
+                out['error'] = (f'{rewritten} record(s) were rewritten but the '
                                 f'index could not be ({type(exc).__name__}: {exc}). '
-                                f'Scan and rebuild again to finish.')
+                                f'Scan and rebuild again to finish.' if rewritten else
+                                f'The index could not be written ({type(exc).__name__}: '
+                                f'{exc}), so nothing was rebuilt. Scan and rebuild again.')
                 return out
         out['applied'] = bool(done)
     return out
+
+
+# ─────────────────────────────────────────────────────────────────────
+#  Fuel-cell rebuild (December 2026)
+# ─────────────────────────────────────────────────────────────────────
+#
+# A fuel-cell sample's index entry is built from its record by the rules in
+# force when it was last pushed. Values the rules have learned to read since
+# stay out of the index until the sample is analysed again: a break-in's
+# j_max, V @ j_max and Duration, registered December 17, 2026. So does a
+# record stored before December 9 under a name with a step-shaped token
+# (261210_CT9_Q4_BOL), which still files its plots under that step
+# (record.normalise_steps). This rebuilds each fuel-cell entry as a push
+# would, without analysing anything: the record brought to the current rules
+# (rewritten only where that changes it) and the entry's fuel-cell units
+# built from it. The rest of the entry stays: who ran it and when, its stand,
+# claims and deaths, and its electrolyzer units, which are the electrolyzer
+# rebuild's.
+
+_FC_BACKUP_ABOUT = (
+    'Taken before a fuel-cell rebuild: the index, every entry the rebuild '
+    'replaced, and every record it rewrote, with its plot data, as they were. '
+    'A record it left as it was is not in it: for a copy of the whole store, '
+    'use Backup. Restore puts back samples that are missing; it does not undo '
+    'a rebuild, which rewrites samples in place. To undo one, write these '
+    'records and entries back.')
+
+
+def _may_be_fuel_cell(entry: Dict[str, Any]) -> bool:
+    """Whether an entry may hold fuel-cell runs, from the index alone: any
+    script not an electrolyzer one, or any fuel-cell unit."""
+    return (entry.get('script') not in ELECTROLYZER_SCRIPTS
+            or any(not _elx_unit(u.get('Analysis')) for u in entry.get('Data') or []))
+
+
+def _holds_electrolyzer(entry: Dict[str, Any], record: Dict[str, Any]) -> bool:
+    """Whether a sample holds electrolyzer runs: by a script that stored it, a
+    bucket or unit of theirs, or a plot type they had before they had buckets
+    of their own (filed, then, in fuel-cell ones)."""
+    scripts = {entry.get('script'), record.get('script')} | {
+        j.get('script') for j in record.get('jobs') or [] if isinstance(j, dict)}
+    return bool(scripts & set(ELECTROLYZER_SCRIPTS)
+                or any(registry.family(plot_bucket(b)) == 'elx'
+                       for b in record.get('metrics') or {})
+                or any(_elx_unit(u.get('Analysis')) for u in entry.get('Data') or [])
+                or any(isinstance(sc, dict) and sc.get('plot_type') in PRE_ELX_TYPES
+                       for sc in decode_sidecars(record).values()))
+
+
+def _plan_fc_one(entry: Dict[str, Any], record: Dict[str, Any]) -> Dict[str, Any]:
+    """What rebuilding one fuel-cell entry does, from its entry and its record
+    as read without its characterizations' plot data. Writes nothing.
+
+    The record's fuel-cell plots are read as a push reads a stored one
+    (normalise_steps). The entry's units are then as a push leaves them
+    (record.merged_entry_units): the entry's own where the record builds none
+    of that (Analysis, step), then those built from the record, and none whose
+    plots it no longer files. Everything else the entry holds is kept.
+
+    A sample holding electrolyzer runs is left as it is, and listed, until
+    the electrolyzer rebuild finds nothing to change in it: the old rules
+    filed electrolyzer plots in fuel-cell buckets ('CLR', and before their own
+    existed, 'polcurve' and 'eis'), which only that rebuild tells apart. A
+    record re-filed past the transport limit is left as it is, entry and all,
+    and reported.
+    """
+    bin_id = entry.get('bin_id')
+    elx = _plan_one(entry, record)['status'] if _holds_electrolyzer(entry, record) else 'current'
+    if elx != 'current':
+        return {'status': 'electrolyzer', 'entry': entry, 'record': record, 'fixed': record,
+                'new_entry': entry, 'report': {'key': _key(entry),
+                                               'sample_name': entry.get('sample_name', ''),
+                                               'bin_id': bin_id, 'electrolyzer': elx}}
+    fixed = normalise_steps(record)
+    built = build_index_entry(fixed, bin_id).get('Data') or []
+    have = {(u.get('Analysis', ''), u.get('step', '')) for u in built}
+    filed = touched_units(fixed)
+    old_data = list(entry.get('Data') or [])
+    # In a push's order (record.merged_entry_units): the units it does not
+    # build, then those it builds, each kept only while the record files its
+    # plots. The electrolyzer units it builds are the stored ones — else the
+    # sample was left above — and are kept wherever they are filed, as the
+    # electrolyzer rebuild keeps them.
+    data = [u for u in [u for u in old_data
+                        if (u.get('Analysis', ''), u.get('step', '')) not in have] + built
+            if _elx_unit(u.get('Analysis'))
+            or (u.get('Analysis', ''), u.get('step', '')) in filed]
+    new_entry = dict(entry)
+    # Unchanged but for their order is unchanged: an entry pushed under the
+    # current rules is not rewritten to reorder it, nor given an empty list.
+    if _canon(data) != _canon(old_data):
+        new_entry['Data'] = data
+
+    record_changed = fixed is not record
+    body_bytes = (len(json.dumps(fixed, ensure_ascii=False).encode())
+                  if record_changed else None)
+
+    # What the operator should see: the fuel-cell units that change, the
+    # values that reach the index and the ones that leave it, and how many
+    # plots are filed under another step or conditions.
+    fc = lambda units: [u for u in units if not _elx_unit(u.get('Analysis'))]   # noqa: E731
+    was, now = fc(old_data), fc(new_entry.get('Data') or [])
+    was_c, now_c = set(_canon(was)), set(_canon(now))
+    before = [u for u in was if json.dumps(u, sort_keys=True) not in now_c]
+    after = [u for u in now if json.dumps(u, sort_keys=True) not in was_c]
+
+    def names(units):
+        return {(plot_bucket(u.get('Analysis', '')), n)
+                for u in units for n in (u.get('key_values') or {})}
+
+    def order(an):
+        # As the registry lists an analysis's values: j_max, V @ j_max, Duration.
+        listed = [m['name'] for m in registry.METRICS.get(an[0]) or []]
+        return (an[0], listed.index(an[1]) if an[1] in listed else len(listed), an[1])
+    gained = sorted(names(now) - names(was), key=order)
+    lost = sorted(names(was) - names(now), key=order)
+    refiled = 0 if not record_changed else sum(
+        1 for b, plots in (fixed.get('metrics') or {}).items() if isinstance(plots, dict)
+        for n, m in plots.items()
+        if isinstance(m, dict) and m.get('conditions') != (
+            ((record.get('metrics') or {}).get(b) or {}).get(n) or {}).get('conditions'))
+
+    too_large = bool(body_bytes and body_bytes > jsonbin.MAX_BODY_BYTES)
+    status = ('too_large' if too_large
+              else 'rebuild' if record_changed or new_entry != entry
+              else 'current')
+    report = {
+        'key': _key(entry), 'sample_name': entry.get('sample_name', ''),
+        'bin_id': bin_id,
+        'units_before': [_unit_view(u) for u in before],
+        'units_after': [_unit_view(u) for u in after],
+        'gained': [{'analysis': a, 'name': n} for a, n in gained],
+        'removed': [{'analysis': a, 'name': n,
+                     'detail_only': not ((registry.metric(a, n) or {}).get('index', True))}
+                    for a, n in lost],
+        'plots_refiled': refiled,
+        'record_changed': record_changed, 'entry_changed': new_entry != entry,
+        'body_bytes': body_bytes,
+    }
+    return {'status': status, 'entry': entry, 'record': record, 'fixed': fixed,
+            'new_entry': new_entry, 'report': report}
+
+
+# Each rebuild: the entries it scans, how it plans one, whether it reads a
+# record's characterizations' plot data, what its backup says, and whether it
+# measures the index it would write first (the fuel-cell rebuild touches most
+# of the store; the electrolyzer rebuild is as it was).
+_REBUILDS = {
+    'elx': {'may': _may_be_electrolyzer, 'plan': _plan_one, 'hydrate': True,
+            'about': _BACKUP_ABOUT, 'sized': False},
+    'fc': {'may': _may_be_fuel_cell, 'plan': _plan_fc_one, 'hydrate': False,
+           'about': _FC_BACKUP_ABOUT, 'sized': True},
+}
+
+
+def rebuild_fuel_cell(apply: bool = False, prepare: bool = False,
+                      keys: Optional[List[str]] = None,
+                      token: str = '') -> Dict[str, Any]:
+    """Rebuild every fuel-cell entry from its record, as a push would.
+
+    The same three calls as rebuild_electrolyzer: a preview of each entry that
+    would change (its fuel-cell units before and after, the values gained and
+    lost, the plots filed again), writing nothing; prepare, adding the backup,
+    the keys and a token for exactly that state; apply, with them, under the
+    samples' locks, writing only if they are still as the backup holds them.
+    Apply writes each record the rules re-read, then the index once. Running
+    it again changes nothing that is current.
+    """
+    return _rebuild('fc', apply, prepare, keys, token)
 
 
 # ─────────────────────────────────────────────────────────────────────

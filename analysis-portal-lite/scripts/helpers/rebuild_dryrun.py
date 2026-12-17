@@ -1,9 +1,14 @@
 #!/usr/bin/env python3
 """
-Rehearse the electrolyzer rebuild offline, on a backup of the store.
+Rehearse the electrolyzer rebuild, or the fuel-cell one, offline, on a backup of the store.
 
     python3 scripts/helpers/rebuild_dryrun.py portal-backup-manual-....json
     python3 scripts/helpers/rebuild_dryrun.py backup.json --json report.json
+    python3 scripts/helpers/rebuild_dryrun.py backup.json --fuel-cell
+
+With --fuel-cell it runs Admin › Fuel cell instead, and also says how many
+records a scan reads, how large the index grows against the most the store
+takes in one write, and how large Rebuild's backup would be.
 
 The backup is the file the admin modal's ⭳ Backup button saves: the index and
 every detail record. This runs the admin "Rebuild electrolyzer entries"
@@ -15,11 +20,12 @@ Nothing here can reach JSONBin. The one function that makes HTTP calls is
 replaced before anything runs, and the JSONBin settings are overwritten in
 this process, so a shell that has the real key exported changes nothing.
 
-Exit status: 0 when every electrolyzer record was checked and the second
-preview finds nothing left to rebuild; 1 when it does find something (the
-rebuild would not be idempotent) or a record could not be rebuilt at all; 2
-when the file is unusable; 3 when the rebuild is idempotent but some records
-were missing from the backup, so the check is incomplete. Entries that are
+Exit status: 0 when every electrolyzer (or fuel-cell) record was checked and
+the second preview finds nothing left to rebuild; 1 when it does find
+something (the rebuild would not be idempotent), a record could not be
+rebuilt at all, or the index would grow past the limit; 2 when the file is
+unusable; 3 when the rebuild is idempotent but some records were missing from
+the backup, so the check is incomplete. Entries that are
 skipped for what they are — no bin, a bin shared with another entry — are
 reported and leave the status alone.
 """
@@ -39,7 +45,7 @@ os.environ.update(JSONBIN_API_KEY='offline', JSONBIN_COLLECTION_ID='offline',
 
 from scripts.helpers import admin, jsonbin                     # noqa: E402
 from scripts.helpers.record import (                         # noqa: E402
-    PRE_ELX_TYPES, decode_sidecars, plot_bucket,
+    PRE_ELX_TYPES, attach_sidecars, decode_sidecars, encode_sidecars, plot_bucket,
 )
 from scripts.helpers import registry                           # noqa: E402
 
@@ -47,14 +53,33 @@ INDEX_ID = 'OFFLINE-INDEX'
 
 
 class OfflineStore:
-    """JSONBin in memory, seeded from a backup. Writes stay in memory."""
+    """JSONBin in memory, seeded from a backup. Writes stay in memory.
+
+    A backup holds each record with its characterizations' plot data in it;
+    the store keeps that data in bins of their own, which the record lists.
+    Each is put back where the store keeps it, so a read without them (as the
+    fuel-cell rebuild reads) gets what it would get from the store.
+    """
 
     def __init__(self, backup):
         self.bins = {INDEX_ID: copy.deepcopy(backup['index'])}
         for p in backup.get('purged') or []:
             if isinstance(p, dict) and p.get('bin_id') and isinstance(p.get('record'), dict):
-                self.bins[str(p['bin_id'])] = copy.deepcopy(p['record'])
-        self.writes = []
+                rec = copy.deepcopy(p['record'])
+                refs = [r for r in rec.get(jsonbin.BLOCKS_KEY) or []
+                        if isinstance(r, dict) and r.get('bin')]
+                if refs:
+                    sidecars = decode_sidecars(rec)
+                    held = set()
+                    for r in refs:
+                        part = {n: sidecars[n] for n in r.get('plots') or [] if n in sidecars}
+                        held |= set(part)
+                        self.bins[str(r['bin'])] = {'schema': 2, 'kind': 'sidecar_block',
+                                                    'block': r.get('block'),
+                                                    'sidecars': encode_sidecars(part)}
+                    attach_sidecars(rec, {n: sc for n, sc in sidecars.items() if n not in held})
+                self.bins[str(p['bin_id'])] = rec
+        self.writes, self.reads = [], []
 
     def __call__(self, url, method='GET', body=None, extra_headers=None):
         base = jsonbin._JSONBIN_BASE
@@ -62,6 +87,7 @@ class OfflineStore:
             raise RuntimeError(f'offline: refusing a request outside JSONBin: {url}')
         path = url[len(base):].strip('/').split('/')
         if method == 'GET' and len(path) == 2 and path[1] == 'latest':
+            self.reads.append(path[0])
             if path[0] not in self.bins:
                 raise RuntimeError(f'offline: bin {path[0]} is not in the backup')
             return {'record': copy.deepcopy(self.bins[path[0]])}
@@ -73,7 +99,7 @@ class OfflineStore:
         raise RuntimeError(f'offline: {method} {url} is not something a rebuild does')
 
 
-def _fmt_units(units, indent):
+def _fmt_units(units, indent, none='no cell'):
     pad = ' ' * indent
     if not units:
         return pad + 'none'
@@ -84,7 +110,7 @@ def _fmt_units(units, indent):
             continue
         vals = ', '.join(f'{k} {v:.4g}' if isinstance(v, (int, float)) else f'{k} {v}'
                          for k, v in u['values'].items())
-        lines.append(f"{pad}{u['analysis']} · {u['step'] or 'no cell'}   {vals}")
+        lines.append(f"{pad}{u['analysis']} · {u['step'] or none}   {vals}")
     if bare:
         lines.append(f"{pad}{len(bare)} without values: {', '.join(bare)}")
     return '\n'.join(lines)
@@ -145,10 +171,108 @@ def _missed(backup, candidates):
     return out
 
 
+def _fc_notes(r):
+    out = []
+    names = list(dict.fromkeys(g['name'] for g in r['gained']))
+    if names:
+        out.append('gains ' + ', '.join(names))
+    detail = [x['name'] for x in r['removed'] if x['detail_only']]
+    lost = [f"{x['analysis']} {x['name']}" for x in r['removed'] if not x['detail_only']]
+    if detail:
+        out.append('now in run detail only: ' + ', '.join(detail))
+    if lost:
+        out.append('NO LONGER IN THE INDEX: ' + ', '.join(lost))
+    if r['plots_refiled']:
+        out.append(f"{r['plots_refiled']} plot(s) filed again by their own file names; "
+                   f"the record is rewritten")
+    return out
+
+
+def _fuel_cell(store, args, absent):
+    """The fuel-cell rebuild, rehearsed: what it would change, the store it
+    would read and write, and whether a second run finds anything."""
+    n = len(store.reads)
+    preview = admin.rebuild_fuel_cell(apply=False)
+    read = sum(1 for b in store.reads[n:] if b != INDEX_ID)
+    size = preview['index_bytes']
+    left = preview['left_for_electrolyzer']
+    print(f"\nFuel-cell samples: {preview['scanned']} scanned — {preview['total']} to rebuild, "
+          f"{preview['current']} already current, {len(left)} holding electrolyzer runs left "
+          f"as they are, {len(preview['too_large'])} too large, "
+          f"{len(preview['unreadable'])} unreadable. The scan read {read} record(s); Rebuild "
+          f"reads them again, and those it rebuilds a third time.")
+    over = size['after'] > size['room']
+    print(f"The index: {size['now']:,} B now, {size['after']:,} B after the rebuild — "
+          f"{size['after'] / size['limit']:.0%} of the {size['limit']:,} B the store takes in "
+          f"one write" + (f". TOO CLOSE TO THE LIMIT (the rebuild leaves "
+                          f"{size['limit'] - size['room']:,} B of it for a push): it would write "
+                          f"nothing." if over else
+                          '. WARNING: past 80% of it.' if size['after'] > size['warn'] else '.'))
+    for r in preview['entries']:
+        print(f"\n{r['sample_name']}   (bin {r['bin_id']})")
+        print('  now:')
+        print(_fmt_units(r['units_before'], 4, 'no step'))
+        print('  after:')
+        print(_fmt_units(r['units_after'], 4, 'no step'))
+        for note in _fc_notes(r):
+            print('  - ' + note)
+    why = {'rebuild': 'electrolyzer runs stored under earlier rules; run Admin › Electrolyzer first',
+           'old': 'electrolyzer runs from before electrolyzer plots had buckets of their own; '
+                  'analyse it again to bring it up to date',
+           'too_large': 'electrolyzer runs whose record would be too large once filed again; '
+                        'analyse it again to bring it up to date'}
+    for x in left:
+        print(f"\n{x['sample_name']}: left as it is — "
+              + why.get(x['electrolyzer'], f"electrolyzer runs ({x['electrolyzer']})"))
+    for x in preview['too_large']:
+        print(f"\n{x['sample_name']}: left as stored — re-filed it would be "
+              f"{x['body_bytes']:,} B, over the size limit")
+    for x in preview['unreadable']:
+        print(f"\n{x['sample_name']}: not checked — {x['error']}")
+
+    if over:
+        prepared, applied, again = None, {'rebuilt': 0, 'failed': []}, preview
+        print('\nNot applied: the index would not fit.')
+    else:
+        prepared = admin.rebuild_fuel_cell(prepare=True)
+        bk = prepared['backup']
+        print(f"\nRebuild's backup: {len(json.dumps(bk, ensure_ascii=False).encode()):,} B — the "
+              f"index, {len(bk['removed'])} entr(ies) and {len(bk['purged'])} record(s) it "
+              f"rewrites, with their plot data.")
+        n = len(store.writes)
+        applied = (admin.rebuild_fuel_cell(apply=True, keys=prepared['keys'],
+                                           token=prepared['token'])
+                   if prepared['keys'] else {'rebuilt': 0, 'failed': []})
+        wrote = [b for b in store.writes[n:] if b != INDEX_ID]
+        again = admin.rebuild_fuel_cell()
+        print(f"Applied to the in-memory copy: {applied.get('rebuilt', 0)} entr(ies) rebuilt, "
+              f"{len(wrote)} record(s) rewritten, {len(applied.get('failed') or [])} failed"
+              + (f" ({applied['error']})" if applied.get('error') else '') + '.')
+        print(f"Second scan: {again['total']} left to rebuild"
+              + (' — the rebuild is idempotent.' if not again['total'] else
+                 ' — NOT idempotent: ' + ', '.join(r['sample_name'] for r in again['entries'])))
+    if args.json:
+        Path(args.json).write_text(json.dumps(
+            {'preview': preview, 'applied': applied, 'second_preview': again,
+             'backup_bytes': (len(json.dumps(prepared['backup'], ensure_ascii=False).encode())
+                              if prepared else None),
+             'not_in_backup': absent}, indent=1, ensure_ascii=False), encoding='utf-8')
+        print(f'Full reports written to {args.json}')
+    broken = [x for x in preview['unreadable'] if x['error'].startswith('could not rebuild')]
+    if over or again['total'] or broken or applied.get('failed') or applied.get('error'):
+        return 1
+    if any(x['error'].startswith('could not read') for x in preview['unreadable']):
+        print('INCOMPLETE: the records above that were not checked need a fuller backup.')
+        return 3
+    return 0
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split('\n\n')[0])
     ap.add_argument('backup', help='a backup file saved from the admin modal')
     ap.add_argument('--json', metavar='PATH', help='also write the full reports here')
+    ap.add_argument('--fuel-cell', action='store_true',
+                    help='rehearse Admin › Fuel cell rather than Admin › Electrolyzer')
     args = ap.parse_args(argv)
 
     try:
@@ -172,6 +296,8 @@ def main(argv=None):
     if absent:
         print(f"  {len(absent)} entr(ies) have no record in the backup and cannot be "
               f"checked: {', '.join(absent[:20])}{' …' if len(absent) > 20 else ''}")
+    if args.fuel_cell:
+        return _fuel_cell(store, args, absent)
 
     preview = admin.rebuild_electrolyzer(apply=False)
     candidates = {admin._key(e) for e in runs if admin._may_be_electrolyzer(e)}

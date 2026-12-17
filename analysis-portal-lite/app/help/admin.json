@@ -2,7 +2,7 @@
  "tab": {
   "id": "admin",
   "name": "Admin window",
-  "intro": "Changes to the stored samples that everyone sees: merging duplicates, renaming, setting test stands, rebuilding electrolyzer records, unlisting or deleting, dismissing false deaths and removing claims. Each pane shows what will be written before anything is. It needs the admin code.",
+  "intro": "Changes to the stored samples that everyone sees: merging duplicates, renaming, setting test stands, rebuilding electrolyzer and fuel-cell records, unlisting or deleting, dismissing false deaths and removing claims. Each pane shows what will be written before anything is. It needs the admin code.",
   "groups": [
    "Getting in",
    "Panes",
@@ -12,6 +12,7 @@
    "Test stand",
    "Add / Delete",
    "Electrolyzer",
+   "Fuel cell",
    "Deaths"
   ],
   "guides": [
@@ -54,6 +55,13 @@
    "group": "Panes",
    "where": "In the Admin window.",
    "find": "rebuild electrolyzer"
+  },
+  "adm.pane.fc": {
+   "label": "Fuel cell",
+   "does": "Rebuilds fuel-cell index entries from their stored records, as analysing the samples again would, so earlier break-ins show j_max, V @ j_max and Duration.",
+   "group": "Panes",
+   "where": "In the Admin window.",
+   "find": "rebuild fuel cell activation break-in index"
   },
   "adm.pane.del": {
    "label": "Add / Delete",
@@ -163,6 +171,13 @@
    "group": "Every pane",
    "off": "Scan electrolyzer runs first; it’s off while nothing needs rebuilding.",
    "where": "In Electrolyzer."
+  },
+  "adm.apply.fcrebuild": {
+   "label": "Rebuild",
+   "does": "Rewrites the fuel-cell entries the scan found, and any record it re-files, then the index once. A backup downloads first, and you confirm it saved before anything is written.",
+   "group": "Every pane",
+   "off": "Scan fuel-cell runs first; it’s off while nothing needs rebuilding, or while the index would grow too large to write.",
+   "where": "In Fuel cell."
   },
   "adm.apply.deaths": {
    "label": "Dismiss death",
@@ -301,6 +316,12 @@
    "group": "Electrolyzer",
    "where": "In Electrolyzer."
   },
+  "adm.fc.scan": {
+   "label": "Scan fuel-cell runs",
+   "does": "Reads one record per fuel-cell sample and lists those whose entries would change, with the values they gain.",
+   "group": "Fuel cell",
+   "where": "In Fuel cell."
+  },
   "adm.dd.test": {
    "label": "A test",
    "does": "Shows this test’s deaths, its Hold OCV plot and any dismissal waiting.",
@@ -425,6 +446,12 @@
    "admin": true,
    "since": "2026-10-16",
    "key": "adm.pane.elx"
+  },
+  {
+   "text": "Rebuild fuel-cell entries from their records, so stored break-ins show their values",
+   "admin": true,
+   "since": "2026-12-17",
+   "key": "adm.pane.fc"
   },
   {
    "text": "Unlist or delete samples, and restore them from a backup",

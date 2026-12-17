@@ -32,7 +32,8 @@ from typing import Any, Dict, List, Optional, Tuple
 
 def _metric(name: str, sources: List[str], unit: str, *,
             better: int = 0, show: Optional[str] = None, scale: float = 1,
-            index: bool = True, explains: Optional[Tuple[str, str]] = None) -> Dict[str, Any]:
+            index: bool = True, explains: Optional[Tuple[str, str]] = None,
+            follows: Optional[str] = None, total: bool = False) -> Dict[str, Any]:
     """One metric.
 
     name     canonical name, as the index and the views carry it
@@ -44,12 +45,22 @@ def _metric(name: str, sources: List[str], unit: str, *,
     explains (metric, text): not a value of its own, never a column or a
              trend: in the index only to say why `metric` is blank for a
              unit, `text` saying it with '{}' for this value
+    follows  another metric of the analysis: where a sample has several
+             units, its one value (Recall's cell) is the unit's whose
+             `follows` value the sample shows, not a pick of its own
+             (December 2026: V @ j_max is the voltage of the j_max shown)
+    total    a sample's one value is its units' sum, not a pick of one
+             (December 2026: an activation's Duration, its steps' together)
     """
     m = {'name': name, 'sources': list(sources), 'unit': unit,
          'show': show or unit, 'scale': scale, 'better': better,
          'index': index}
     if explains:
         m['explains'] = list(explains)
+    if follows:
+        m['follows'] = follows
+    if total:
+        m['total'] = True
     return m
 
 
@@ -81,13 +92,19 @@ FAMILIES: Dict[str, Dict[str, Any]] = {
 #             summary fields that are run conditions, by the condition key
 #             they are: run detail shows them with the conditions, filling in
 #             what the plots do not declare (older runs' plots did not).
+# batch_plot  the name of a plot of the whole batch at once (stored with or
+#             without a job's prefix, '<sample>-<script>-'), which promotes
+#             no value to the index and shares no unit with a file's: its
+#             readout's figures are all its files' together, no one step's
+#             (the activation's stitched timeline, whose j_max is its files'
+#             largest). Its values stay in the detail record for run detail.
 ANALYSES: Dict[str, Dict[str, Any]] = {
     'polcurve':   {'label': 'Polarization curve', 'family': 'fc', 'letter': 'P'},
     'eis':        {'label': 'EIS', 'family': 'fc', 'letter': 'E'},
     'crossover':  {'label': 'H₂ crossover', 'family': 'fc', 'letter': 'X'},
     'ecsa':       {'label': 'ECSA', 'family': 'fc', 'letter': 'A'},
     'ocv':        {'label': 'OCV', 'family': 'fc', 'letter': 'O'},
-    'activation': {'label': 'Activation', 'family': 'fc', 'letter': 'B'},
+    'activation': {'label': 'Activation', 'family': 'fc', 'letter': 'B', 'batch_plot': 'activation_sequential'},
     # Its diagnostics figure is the one stored (jsonbin.SIDECAR_EXCLUDE_BUCKETS
     # leaves the all-cycles figure out). No main plots: run detail lays it out
     # as the other fuel-cell analyses, not a tab per step. Its bookkeeping:
@@ -269,6 +286,15 @@ METRICS: Dict[str, List[Dict[str, Any]]] = {
         _metric('Relative rate', ['rate_Vpct_khr'], '%/kh', index=False),
         _metric('Fit R²', ['fit_R2'], '', index=False),
     ],
+    # Activation (December 2026): what each break-in file's readout gives, or the FC Activation script's summary
+    # row, for Comparisons' legend, Recall's columns and Trends. The current at its highest (higher is better), the
+    # voltage it was at, and how long the file ran, in the readout's minutes. A sample's two steps (the hold, the
+    # cycling) are one Recall cell each: the larger j_max, the voltage of that one, and the two durations' sum.
+    'activation': [
+        _metric('j_max', ['j_max_A_cm2', 'j_max'], 'A/cm²', better=1),
+        _metric('V @ j_max', ['V_at_j_max', 'V @ j_max'], 'V', follows='j_max'),
+        _metric('Duration', ['duration_min', 'Duration'], 'min', total=True),
+    ],
 }
 
 
@@ -315,23 +341,28 @@ def key_value_sources() -> Dict[str, List[Tuple[str, List[str]]]]:
 
 
 def key_value_units() -> Dict[str, str]:
-    """Canonical name -> stored unit, for every indexed metric.
+    """Canonical name -> stored unit, for every indexed metric whose name
+    means one stored unit wherever it is indexed.
 
-    Keyed by name alone, which is only sound while a name means one stored
-    unit wherever it appears. That is checked here rather than assumed: a
-    name reused under a different unit raises at import.
+    Keyed by name alone, which is only sound while a name means one unit. A
+    name may mean another under a different analysis (December 2026:
+    Duration is an activation file's minutes and an electrolyzer durability
+    test's hours), each analysis's own entry saying which (metric()); such a
+    name is left out here rather than given either. One analysis naming a
+    metric twice in two units raises at import.
     """
-    out: Dict[str, str] = {}
+    units: Dict[str, set] = {}
     for a, ms in METRICS.items():
+        mine: Dict[str, str] = {}
         for m in ms:
             if not m['index']:
                 continue
-            seen = out.setdefault(m['name'], m['unit'])
-            if seen != m['unit']:
+            if mine.setdefault(m['name'], m['unit']) != m['unit']:
                 raise ValueError(
-                    f"registry: {m['name']!r} is stored in {seen} elsewhere but "
+                    f"registry: {m['name']!r} is stored in {mine[m['name']]} and "
                     f"in {m['unit']} under {a!r}")
-    return out
+            units.setdefault(m['name'], set()).add(m['unit'])
+    return {n: next(iter(u)) for n, u in units.items() if len(u) == 1}
 
 
 def as_json() -> Dict[str, Any]:

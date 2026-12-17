@@ -1083,6 +1083,26 @@ def admin_rebuild_electrolyzer(payload: dict):
                        token=str(payload.get("token") or ""))
 
 
+@app.post("/api/admin/rebuild-fuel-cell")
+def admin_rebuild_fuel_cell(payload: dict):
+    """Rebuild fuel-cell entries from their records, as a push would.
+
+    As the electrolyzer rebuild: a preview by default, reading one record per
+    fuel-cell sample and writing nothing; `prepare` adds the backup and the
+    `keys` and `token` that `apply` must be given back (admin.rebuild_fuel_cell).
+    """
+    _require_admin(payload)
+    from scripts.helpers import admin
+    keys = payload.get("keys") or []
+    if not isinstance(keys, list):
+        raise HTTPException(400, "keys must be a list")
+    return _admin_call(admin.rebuild_fuel_cell,
+                       apply=bool(payload.get("apply")),
+                       prepare=bool(payload.get("prepare")),
+                       keys=[str(k) for k in keys],
+                       token=str(payload.get("token") or ""))
+
+
 @app.post("/api/admin/backup")
 def admin_backup(payload: dict):
     _require_admin(payload)

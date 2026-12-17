@@ -8,6 +8,15 @@ read New for 21 days), `quiet: yes` (listed, lighting nothing) and `admin: yes` 
 an Admin tag, lighting nothing), then a few sentences. A change to the words alone needs no note. The check
 (scripts/helpers/test_help.py) reads this file, and `--release` stamps it once a note is at the top.
 
+## 2026-12-17 · Fuel-cell rebuild in Admin
+show: adm.pane.fc
+admin: yes
+Admin › Fuel cell rebuilds fuel-cell entries from what their records already hold, as analysing them again would: break-ins stored before today gain their j_max, V @ j_max and Duration in Recall, Comparisons and Trends, and a sample stored before December 9 under a name like 261210_CT9_Q4_BOL gets each plot back under its own step. A backup downloads before anything is written.
+
+## 2026-12-17 · Activation in Comparisons
+show: cmp.type.act, cmp.ajoin, cmp.ahold
+Comparisons’ Activation overlays break-ins: each step’s current density above its cell voltage, against hours, a sample’s steps joined end to end, and Held at draws the current at one held voltage. Each step’s j_max, V @ j_max and Duration are in its legend row, in Recall’s columns and in Trends, where a sample shows its larger j_max, the voltage of that one, and its steps’ durations together. Export draws both panels in hours.
+
 ## 2026-12-09 · Sample names like 261210_CT9_Q4 keep each step
 Each plot is filed under its own file's step, not one read from the sample's name: a sample named 261210_CT9_Q4_BOL filed every plot under q4, and a run with no sample name every plot under its first file's step. A sample stored before is set right the next time anything is analysed for it.
 

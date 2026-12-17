@@ -47,6 +47,12 @@
    "group": "The chart",
    "find": "chart type electrode cleaning h_upd final cycle"
   },
+  "cmp.type.act": {
+   "label": "Activation",
+   "does": "Overlays the samples’ break-ins, a curve a step: current density above and cell voltage below, against hours, with each step’s j_max, V @ j_max and Duration.",
+   "group": "The chart",
+   "find": "chart type activation break-in breakin conditioning"
+  },
   "cmp.type.docv": {
    "label": "Durability — OCV",
    "does": "Overlays FC durability tests’ OCV against hold hours or RH cycles, with each curve’s OCV loss and decay rate.",
@@ -156,6 +162,19 @@
    "does": "Plots each cleaning’s cathodic H_UPD charge against cycle, in place of its final cycle: how fast it settled, and where.",
    "group": "The chart",
    "where": "Over the chart, for Electrode cleaning."
+  },
+  "cmp.ajoin": {
+   "label": "Join each sample’s steps end to end",
+   "does": "Draws a sample’s break-in steps one after another, each from where the one before it ended, as the analysis’s stitched figure does. Unticked, every step starts at 0 h.",
+   "group": "The chart",
+   "where": "Over the chart, for Activation."
+  },
+  "cmp.ahold": {
+   "label": "Held at",
+   "does": "Draws the current density only at the voltage chosen, one line through the minutes held there; the voltage keeps every point. Lists each voltage a curve on the chart (hidden too) or a shown mean's member holds for 10 minutes or more, holds within 10 mV as one. A mean of break-ins waits for one.",
+   "group": "The chart",
+   "where": "Over the chart, for Activation, when its curves hold a voltage.",
+   "find": "hold voltage cycling"
   },
   "cmp.efit": {
    "label": "Fitted line",
@@ -487,6 +506,11 @@
    "text": "Overlay electrode cleanings: their final cycles, or their H_UPD charge against cycle",
    "since": "2026-12-09",
    "key": "cmp.type.clean"
+  },
+  {
+   "text": "Overlay break-ins: current density and voltage against hours, a sample’s steps joined, at one held voltage if you like",
+   "since": "2026-12-17",
+   "key": "cmp.type.act"
   },
   {
    "text": "OCV loss and decay rate for each durability curve",

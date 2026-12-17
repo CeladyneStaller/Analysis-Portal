@@ -1161,14 +1161,20 @@ def _analysis_units(metrics: Dict[str, Dict[str, Any]],
     order: List[Tuple[str, str, str]] = []
 
     for bucket, plots in metrics.items():
+        # A plot of the whole batch at once (registry batch_plot, December
+        # 2026: the activation's stitched timeline) is a unit of its own,
+        # promoting nothing (below), whatever a file's plot beside it lacks.
+        batch = (registry.ANALYSES.get(bucket) or {}).get('batch_plot')
         for plot_name, entry in plots.items():
             conditions = dict(entry.get('conditions') or {})
             step = conditions.pop('step', '')
-            key = (bucket, step, json.dumps(conditions, sort_keys=True))
+            is_batch = bool(batch) and re.search(r'(?:^|-)' + re.escape(batch) + r'$', str(plot_name)) is not None
+            key = ((bucket, '', '#batch') if is_batch
+                   else (bucket, step, json.dumps(conditions, sort_keys=True)))
             if key not in grouped:
-                grouped[key] = {'Analysis': bucket, 'step': step,
-                                'Conditions': conditions, '_values': {},
-                                '_plots': []}
+                grouped[key] = {'Analysis': bucket, 'step': '' if is_batch else step,
+                                'Conditions': {} if is_batch else conditions, '_values': {},
+                                '_plots': [], '_batch': is_batch}
                 order.append(key)
             grouped[key]['_values'].update(entry.get('values') or {})
             grouped[key]['_plots'].append(plot_name)
@@ -1192,8 +1198,11 @@ def _analysis_units(metrics: Dict[str, Dict[str, Any]],
                               sole)
         if used is not None:
             used.update(id(r) for r in rows)
-        kv = build_key_values(g['Analysis'], g['_values'],
-                              _summary_lookup(rows))
+        # A plot of the whole batch promotes nothing: the activation's stitched
+        # timeline reads the largest j_max of all its files, which is no
+        # step's. Without values it is index noise, dropped below.
+        kv = {} if g['_batch'] else build_key_values(g['Analysis'], g['_values'],
+                                                       _summary_lookup(rows))
         if kv:
             unit['key_values'] = kv
         built.append(unit)

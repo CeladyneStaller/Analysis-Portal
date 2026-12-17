@@ -9,7 +9,7 @@ other writer at the exact moment the first one is mid-way.
   * an admin write keeps a push that landed while it was working;
   * two admin writes keep each other's changes;
   * an admin write waits for a push holding its sample, a preview does not;
-  * the rebuild holds every sample it rewrites;
+  * each rebuild holds every sample it rewrites;
   * a push re-reads the index and finds its own entry, not a namesake;
   * main.py: the admin handlers are plain functions — FastAPI runs those in
     worker threads instead of on the event loop — an applied change empties
@@ -224,6 +224,24 @@ check('its preview and its prepare do not wait',
        blocked(lambda: admin.rebuild_electrolyzer(prepare=True))),
       ((True, True), (True, True)))
 
+print('so does the fuel-cell rebuild')
+store = install()
+# B's entry as a push makes it today; A's as an earlier push left it, its OCV
+# not yet in the index: A needs a rebuild.
+built = admin.build_index_entry(store.bins['B2'], 'B2')['Data']
+store.bins['INDEX']['runs'][1]['Data'] = built
+prep = admin.rebuild_fuel_cell(prepare=True)
+check('A is to be rebuilt, B is current', (prep['keys'], prep['current']), (['B1'], 1))
+check('its apply waits for a push on it',
+      blocked(lambda: admin.rebuild_fuel_cell(apply=True, keys=prep['keys'],
+                                              token=prep['token'])), (False, True))
+check('and then rebuilds it', store.entry('SAMPLE-A')['Data'],
+      [{'Analysis': 'polcurve', 'step': 'b4', 'Conditions': {}, 'key_values': {'OCV': 0.9}}])
+check('its preview and its prepare do not wait',
+      (blocked(lambda: admin.rebuild_fuel_cell()),
+       blocked(lambda: admin.rebuild_fuel_cell(prepare=True))),
+      ((True, True), (True, True)))
+
 print('a push re-reads the index and finds its own entry, not a namesake')
 # Only something outside this process — a CLI tool run over railway ssh —
 # can add an entry under a pushing sample's name; the push must neither
@@ -287,7 +305,8 @@ routes = {r.path: r.endpoint for r in main.app.routes
           if getattr(r, 'path', '').startswith('/api/admin/')}
 check('every admin handler is a plain function',
       sorted(p for p, fn in routes.items() if inspect.iscoroutinefunction(fn)), [])
-check('the rebuild is one of them', '/api/admin/rebuild-electrolyzer' in routes, True)
+check('the rebuilds are among them', ('/api/admin/rebuild-electrolyzer' in routes,
+                                     '/api/admin/rebuild-fuel-cell' in routes), (True, True))
 
 store = install()
 viewstore.fetch_index()
@@ -305,6 +324,22 @@ try:
     check('a wrong code is refused', 'not refused', 403)
 except HTTPException as e:
     check('a wrong code is refused', e.status_code, 403)
+store = install()
+viewstore.fetch_index()
+prev = main.admin_rebuild_fuel_cell({'code': 'letmein'})
+check('the fuel-cell rebuild: a preview answers, scanning both samples, and leaves the cache',
+      (prev['applied'], prev['scanned'], viewstore.cache_stats()['index_age_s'] is not None),
+      (False, 2, True))
+prep = main.admin_rebuild_fuel_cell({'code': 'letmein', 'prepare': True})
+main.admin_rebuild_fuel_cell({'code': 'letmein', 'apply': True, 'keys': prep['keys'],
+                              'token': prep['token']})
+check('... an applied one empties it', viewstore.cache_stats()['index_age_s'], None)
+for bad, want in (({'code': 'wrong', 'apply': True}, 403), ({'code': 'letmein', 'keys': 'B1'}, 400)):
+    try:
+        main.admin_rebuild_fuel_cell(bad)
+        check(f'... {bad} refused', 'not refused', want)
+    except HTTPException as e:
+        check(f'... {bad} refused', e.status_code, want)
 
 print('main.py: pushes run on their own thread, one at a time, in order')
 order, gate = [], threading.Event()

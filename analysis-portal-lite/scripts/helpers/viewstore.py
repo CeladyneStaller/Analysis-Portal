@@ -395,9 +395,13 @@ MAX_SERIES_POINTS = 400
 # reads hours off a test's map to cycles (RH_CYCLES_PLOT_TYPE), whose kinks a
 # thinned copy can cut. Only for the plot types named here, and still bounded,
 # far above the most points an FC Durability OCV line holds (about 3,000 bins
-# per test) or its cycle map (a point every 25 cycles).
+# per test) or its cycle map (a point every 25 cycles). An activation figure
+# (December 2026) is asked for whole too: Comparisons pairs its current with
+# its voltage point by point to find the holds, and thinning each line to its
+# own buckets' extremes would part them (a point a minute: a day's break-in is
+# 1,440).
 MAX_FULL_SERIES_POINTS = 20_000
-FULL_SERIES_PLOT_TYPES = {'fcdur_ocv_vs_time', 'fcdur_rh_cycles'}
+FULL_SERIES_PLOT_TYPES = {'fcdur_ocv_vs_time', 'fcdur_rh_cycles', 'activation'}
 # FC Durability stores, with a test that cycles RH, a plot of RH cycles
 # completed against hold hours: this line, a point at every 25th cycle and at
 # each hold's start and end (fc_durability_analysis.rh_cycle_map). Comparisons
@@ -839,6 +843,18 @@ def materialize_for_compare(selections: List[Dict[str, str]],
         # without one the comparison draws the band as stored.
         if isinstance(sel.get('band'), bool):
             source['band'] = sel['band']
+        # Where an activation step starts on the chart, in hours, when its
+        # sample's steps are joined end to end (December 2026): a number of
+        # hours at or over 0, else nothing, and the step starts at 0.
+        off = sel.get('offset_h')
+        if (isinstance(off, (int, float)) and not isinstance(off, bool)
+                and math.isfinite(off) and off >= 0):
+            source['offset_h'] = float(off)
+        # The step's dash on that chart, as the place of its step among the
+        # chart's (cmpStepVocab): a whole number at or over 0, else nothing.
+        dash = sel.get('dash')
+        if isinstance(dash, int) and not isinstance(dash, bool) and dash >= 0:
+            source['dash'] = dash
         sources.append(source)
     return sources
 

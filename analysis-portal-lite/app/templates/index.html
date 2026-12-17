@@ -662,6 +662,7 @@
   .adm-note { font-size: 12px; color: var(--text-dim); line-height: 1.5; }
   .adm-note.warn { color: var(--amber); }
   .adm-note.bad { color: var(--red); }
+  .adm-gains { color: var(--green); }
   .adm-err { color: var(--red); font-size: 12px; margin-top: 9px; display: none; }
   .adm-err.show { display: block; }
   .adm-code {
@@ -1145,7 +1146,7 @@
   .cmp-strow.off { opacity: .34; }
   .cmp-scol1 { display: flex; align-items: center; gap: 7px; min-width: 0; }
   .cmp-strow .st { font-family: var(--mono); font-size: 11px; color: var(--accent);
-    min-width: 38px; }
+    min-width: 38px; white-space: nowrap; }
   .cmp-strow .cond { color: var(--text-dim); font-size: 10px;
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   /* An electrolyzer row's conditions and cycle, on a line under its values;
@@ -5103,6 +5104,9 @@ const anaOf = a => REG_ALIASES[a] || a;
 const regAnalysis = a => (REG.analyses || {})[anaOf(a)] || null;
 const anaLabel = a => (regAnalysis(a) || {}).label || a || '—';
 const regMetric = (a, m) => (_regByName[anaOf(a)] || {})[m] || null;
+// An analysis whose registry reads a value with another or sums it (Activation, December 2026: A-8 b): a sample's
+// trend point is its one value, as its Recall cell shows it (sampleMetrics), not each step's.
+const regReduces = a => Object.values(_regByName[anaOf(a)] || {}).some(e => e && (e.follows || e.total));
 // The registry's analyses in its own order, which is the display order.
 const regOrder = () => Object.keys(REG.analyses || {});
 
@@ -6167,13 +6171,17 @@ const COLUMN_ORDER = ['OCV', 'V @ 1 A/cm²', 'j @ 0.65 V', 'HFR', '|j_xover|',
                       'Hours to death', 'Hours tested', 'OCV initial', 'OCV decay rate',
                       'OCV loss', 'j_xover initial', 'j_xover final', 'R_short final',
                       'RH cycles to death', 'RH cycles tested',
-                      'Final ECSA', 'Cycles to converge', 'DL reduction'];
+                      'Final ECSA', 'Cycles to converge', 'DL reduction',
+                      'j_max', 'V @ j_max'];   // an activation's Duration follows, unlisted: listed, it would
+                                               // reorder the electrolyzer durability's (December 2026)
 const MAX_METRIC_COLUMNS = 5;
 // How long a test has run is neither good nor bad, so its column is sortable
 // but never tinted: a long test that died is not the best sample. The registry
 // says so for FC Durability (better 0); this is the fallback by bare name,
 // read by metricDir and by the Trends tab.
-const UNTINTED_METRICS = new Set(['Hours tested', 'RH cycles tested', 'DL reduction']);
+// An activation's V @ j_max and Duration (December 2026) are no better high or low; nor is an electrolyzer test's
+// Duration, which the registry ranks neither way either.
+const UNTINTED_METRICS = new Set(['Hours tested', 'RH cycles tested', 'DL reduction', 'V @ j_max', 'Duration']);
 
 let _sortKey = null, _sortDir = -1;
 
@@ -6197,6 +6205,8 @@ function blankWhy(r, analysis, metric, scope) {
 
 function sampleMetrics(run, analysis, scope) {
   const out = {};
+  // Each unit's values as shown, for a metric that is read with another or summed (below).
+  const units = [];
   // Scoped when an analysis is named, because a metric name is not unique:
   // HFR is reported by both fuel-cell and electrolyzer EIS, and V @ 1 A/cm²
   // by both polarization curves with opposite directions, so under each
@@ -6211,8 +6221,11 @@ function sampleMetrics(run, analysis, scope) {
     .filter(d => !analysis || d.Analysis === analysis)
     .filter(d => !scope || scope(d))
     .forEach(d => {
+    const mine = {};
+    units.push({ a: d.Analysis, step: d.step || '', vals: mine });
     unitValues(d).forEach(([name, v, censored]) => {
       const shown = shownValue(d.Analysis, name, v);
+      mine[name] = shown.value;
       // An unranked metric still needs one value per sample; it keeps the
       // largest, as every metric did before directions were known.
       const dir = metricDir(d.Analysis, name) || 1;
@@ -6232,6 +6245,23 @@ function sampleMetrics(run, analysis, scope) {
         }
       }
     });
+  });
+  // A metric the registry says follows another is the value of the unit whose other one the sample shows (an
+  // activation's V @ j_max is the voltage of the j_max shown); one it says totals is its units' sum (its Duration,
+  // the steps' together). December 2026, for the steps of one sample's break-in (the hold, the cycling).
+  Object.keys(out).forEach(name => {
+    const have = units.filter(u => name in u.vals);
+    const e = have.length ? regMetric(have[0].a, name) || {} : {};
+    const cur = out[name];
+    if (e.follows && out[e.follows]) {
+      const lead = out[e.follows];
+      const u = have.find(x => x.step === lead.step && x.vals[e.follows] === lead.value);
+      // Where that unit has none, another unit's would read as its: blank.
+      if (u) Object.assign(cur, { value: u.vals[name], step: u.step, follows: e.follows });
+      else delete out[name];
+    } else if (e.total && have.length > 1) {
+      Object.assign(cur, { value: have.reduce((s, u) => s + u.vals[name], 0), total: have.map(u => [u.step, u.vals[name]]) });
+    }
   });
   return out;
 }
@@ -6406,7 +6436,13 @@ function renderViewRuns(rows) {
       const many = e.count > 1
         ? `<span class="ofn">${e.count}</span>` : '';
       const word = stepWord(analysis).toLowerCase();
-      const title = e.count > 1
+      // Read with another value (December 2026), the step it is from; summed, the steps it adds.
+      const title = e.total
+        ? `${e.total.map(([s]) => s || 'unnamed ' + word).join(' + ')}: ${
+            e.total.map(([, v]) => fmtNum(v)).join(' + ')}${e.unit ? ' ' + e.unit : ''}`
+        : e.follows && e.count > 1
+        ? `from ${e.step || 'unnamed ' + word}, with its ${e.follows}`
+        : e.count > 1
         ? `best of ${e.count} ${word}s — from ${e.step || 'unnamed ' + word}`
         : (e.step ? `${word} ${e.step}` : '');
       return `<td class="num${tone}${sep}" title="${escapeAttr(title)}">`
@@ -8008,6 +8044,12 @@ function trendPoints(rows, colId) {
     const iso = r.run_date || r.timestamp || '';
     const t = Date.parse(iso);
     if (isNaN(t)) return;
+    if (regReduces(analysis)) {
+      const e = sampleMetrics(r, analysis, vfCondScope(analysis))[metric];
+      if (e) pts.push({ t, v: e.value, censored: !!e.censored, sample: r.sample_name || '—',
+                        step: e.total ? e.total.map(([s]) => s).join(' + ') : e.step, analysis, dated: !!r.run_date });
+      return;
+    }
     (r.Data || []).forEach(d => {
       if (String(d.Analysis || '') !== analysis) return;
       unitValues(d).forEach(([m, v, censored]) => {
@@ -8316,6 +8358,13 @@ const CMP_TYPES = {
   cleaning:  { label: 'Electrode cleaning', analysis: 'cleaning', plotType: 'cleaning_diagnostics',
                x: 'Potential (V)', y: 'j/ν (mF/cm²)', stats: false,
                opts: [['clq', 'H_UPD charge against cycle instead']] },
+  // Activation (December 2026): each break-in file's stored figure, its current density above and its cell voltage
+  // below, stacked on one time axis in hours (y2: a second panel). A sample's steps are joined end to end by default
+  // (CMP_OPT.ajoin); Held at narrows the current density to the minutes at one voltage (CMP_OPT.ahold). Its figure
+  // is read whole (full), the two lines paired point for point (cmpActRead).
+  activation: { label: 'Activation', analysis: 'activation', plotType: 'activation', full: true,
+                x: 'Time from the file’s start (h)', y: 'Current density (A/cm²)', y2: 'Cell voltage (V)',
+                opts: [['ajoin', 'Join each sample’s steps end to end']] },
   // FC Durability keeps one whole-test unit per sample (no steps), holding a
   // plot per quantity against hold hours. A type names its analysis and plot
   // type, and which of the plot's lines are series: every condition, RH or
@@ -8424,7 +8473,8 @@ let CMP_SEL = new Map();            // sample key -> Set of step codes
 let CMP_HIDDEN = new Set();         // "key::step"
 let CMP_BAND = new Set();           // curve ids whose high–low band is shaded
 let CMP_OPT = { irfree: false, power: false, j065: false, x_cyc: false, bin_h: 0,
-                ecyc: 'last', eir: false, ehold: '', efit: false, clq: false };
+                ecyc: 'last', eir: false, ehold: '', efit: false, clq: false,
+                ajoin: true, ahold: '' };
 let CF = { stand: '', step: '', cond: '', has: '', by: new Set(), sort: '' };   // by, sort: Analysed by (December 2026)
 let CMP_SERIES = new Map();         // "key::analysis::step" -> series payload
 let CMP_LOADING = false;
@@ -8477,6 +8527,7 @@ const CMP_METRICS = {
   crossover: ['|j_xover|', 'H₂ flux'],
   ecsa:      ['Average ECSA', 'Average RF'],
   cleaning:  ['Final ECSA', 'Cycles to converge', 'DL reduction'],
+  activation: ['j_max', 'V @ j_max', 'Duration'],
   fcdur_ocv:   ['Hours to death', 'OCV loss', 'OCV decay rate'],
   fcdur_xover: ['Hours to death', 'j_xover final', 'R_short final'],
   fcdur_hfr:   ['Hours to death', 'Hours tested'],
@@ -8663,7 +8714,7 @@ function cmpInterp(pts, q, qi, vi) {
 //                        are counted, not measured, so the mean is of the
 //                        value at each ('along')
 const CMP_AVG_MODE = { polcurve: 'axis', crossover: 'axis',
-                       eis: 'param', ecsa: 'branch',
+                       eis: 'param', ecsa: 'branch', activation: 'along',
                        elx_pc: 'axis', elx_cyc: 'along', elx_dur: 'along' };
 // The direction a new statistical curve averages in: the one chosen, where
 // there is a choice.
@@ -8849,6 +8900,9 @@ function cmpAverageKV(units) {
   return out;
 }
 
+const CMP_ACT_NO_MEAN = 'Choose a voltage in Held at: across the cycling, a mean of every point jumps between the voltages.';
+const CMP_ACT_NO_HOLD = 'No curve here is held at one voltage for 10 minutes or more: a mean of break-ins averages the current at one.';
+const cmpActNoMean = () => (cmpActHoldList().length ? CMP_ACT_NO_MEAN : CMP_ACT_NO_HOLD);
 // Everything a statistical curve needs, resolved from its ids. Recomputed
 // rather than stored, so changing the spread or the averaging direction on a
 // live curve needs neither the modal nor the original selection.
@@ -8859,8 +8913,9 @@ function cmpStatData(stat) {
     const run = cmpRunFor(key);
     const sr = CMP_SERIES.get(cmpKey(key, CMP_TYPE + '::' + step));
     if (!run || !sr) return null;
-    // ECSA averages the last CV cycle rather than whatever the chart draws.
-    const line = CMP_TYPE === 'ecsa' ? cmpEcsaLastCycle(sr) : cmpPickLine(sr);
+    // ECSA averages the last CV cycle rather than whatever the chart draws; Activation the current density as drawn.
+    const line = CMP_TYPE === 'ecsa' ? cmpEcsaLastCycle(sr)
+      : CMP_TYPE === 'activation' ? cmpActLine(key, step, sr, 'j') : cmpPickLine(sr);
     const unit = (run.Data || []).find(d =>
       cmpUnitAna(d) === cmpAnalysisOf(CMP_TYPE)
       && String(d.step || '') === cmpStoredStep(CMP_TYPE, step));
@@ -8873,11 +8928,14 @@ function cmpStatData(stat) {
     return { id, key, step, name: run.sample_name || key,
              pts: (line && line.pts) || [], kv,
              xlabel: line && line.xlabel, ylabel: line && line.ylabel,
-             ...(elx ? { why: cmpUndrawn(key, sr) } : {}) };
+             ...(elx ? { why: cmpUndrawn(key, sr) }
+               : CMP_TYPE === 'activation' ? { why: cmpActNote(key, step, sr) } : {}) };
   }).filter(Boolean);
   // An electrolyzer curve the chart's options leave undrawn (no iR
   // correction, no such cycle, the other kind of cycling) is no part of the
-  // mean: not its curve, its values or its members. `left` names them.
+  // mean: not its curve, its values or its members. `left` names them. So is
+  // an activation step with no minute at the Held at voltage (a b1 hold at
+  // another).
   const left = rows.filter(r => r.why);
   if (left.length) rows = rows.filter(r => !r.why);
   if (rows.length < 2) {
@@ -8885,6 +8943,11 @@ function cmpStatData(stat) {
     return { rows, left, error: 'Fewer than two of these curves are drawn with the chart\'s '
       + 'options, and a mean needs two. Not drawn: ' + left.map(r =>
         `${cmpNameOf(r.key, r.name)} · ${r.step} — ${r.why}`).join('; ') + '.' };
+  }
+  // Across the cycling, the curves' points at any one of the mean's times can be at different voltages, so a mean of
+  // every point would jump between them: an activation mean waits for a Held at voltage (December 2026).
+  if (CMP_TYPE === 'activation' && !cmpActHold()) {
+    return { rows, error: cmpActNoMean() };
   }
   const mode = CMP_AVG_MODE[CMP_TYPE] || 'axis';
   let avg;
@@ -8990,8 +9053,10 @@ function cmpAsks(type, key, code) {
     return [].concat(t.plotType).map(pt => ({ ...base, plot_type: pt }))
       .concat(type === 'elx_pc' ? [{ ...base, plot_type: CMP_IR_PLOT, every: true, title: true }] : []);
   }
-  // A step of its analysis's plot; of the type's plot where it names one (the cleaning's diagnostics figure).
-  if (!t.whole) return [{ key, analysis: cmpAnalysisOf(type), step: code, ...(t.plotType ? { plot_type: t.plotType } : {}) }];
+  // A step of its analysis's plot; of the type's plot where it names one (the cleaning's diagnostics figure); whole
+  // where the chart computes from its points (the activation's, December 2026).
+  if (!t.whole) return [{ key, analysis: cmpAnalysisOf(type), step: code, ...(t.plotType ? { plot_type: t.plotType } : {}),
+                          ...(t.full ? { full: true } : {}) }];
   const s = { key, analysis: t.analysis, step: '', plot_type: t.plotType };
   // A type that smooths its trace (bins) computes from the stored points, so
   // it asks for them whole: the store otherwise thins a line past 400 points
@@ -9026,6 +9091,7 @@ async function cmpReadUnits(type, units) {
 // An electrolyzer unit is its plot, carrying its iR corrections (`ir`), or
 // null when the plot itself is not stored.
 function cmpFileUnits(type, d) {
+  CMP_ACT_LIST = null;   // Held at's groups read the series as they now are
   const at = st => cmpCodeOf(type, String(st || ''));
   if (!cmpElxType(type)) {
     (d.series || []).forEach(sr => CMP_SERIES.set(cmpKey(sr.key, type + '::' + at(sr.step)), sr));
@@ -9093,6 +9159,204 @@ function cmpPickLine(sr) {
 }
 const zip = ln => (ln.x || []).map((v, i) => [v, (ln.y || [])[i]])
                               .filter(p => typeof p[1] === 'number');
+
+// ── activation (December 2026) ─────────────────────────────────
+// A break-in file's stored figure holds its current density on the first axis and its cell voltage on the twin,
+// against time in hours, minutes or seconds by the file's length (activation_analysis._select_time_unit). The chart
+// reads both in hours, the voltage at each of the current's times: the figure draws the two on one x, point for
+// point, and is sent whole (viewstore.FULL_SERIES_PLOT_TYPES). null where it has no current density, or no unit of
+// time to read.
+const CMP_ACT_HOURS = { hr: 1, h: 1, min: 1 / 60, s: 1 / 3600 };
+const cmpActHoursPer = xlabel => {
+  const m = /\((hr|h|min|s)\)$/.exec(String(xlabel || '').trim());
+  return m ? CMP_ACT_HOURS[m[1]] : null;
+};
+const CMP_ACT_MEMO = new WeakMap();   // series payload -> its reading
+function cmpActRead(sr) {
+  if (!sr || !sr.axes) return null;
+  if (CMP_ACT_MEMO.has(sr)) return CMP_ACT_MEMO.get(sr);
+  const main = sr.axes.find(a => !a.is_twin && /^current density/i.test(a.ylabel || ''));
+  const twin = sr.axes.find(a => a.is_twin && /^voltage/i.test(a.ylabel || ''));
+  const per = main ? cmpActHoursPer(main.xlabel) : null;
+  const jl = main && (main.lines || []).find(l => (l.x || []).length);
+  let out = null;
+  if (per != null && jl) {
+    const vl = twin && (twin.lines || []).find(l => (l.x || []).length);
+    const t = jl.x.map(x => x * per), j = t.map((_, i) => (jl.y || [])[i]);
+    // Paired only where the two lie on one x, as the figure draws them; otherwise the voltage is drawn on its own
+    // times and no point is said to be held.
+    const paired = !!vl && vl.x.length === jl.x.length && vl.x.every((x, i) => x === jl.x[i]);
+    out = { t, j, v: paired ? t.map((_, i) => vl.y[i]) : null,
+            tv: vl ? vl.x.map(x => x * per) : [], vv: vl ? vl.x.map((_, i) => vl.y[i]) : [],
+            end: t.length ? t[t.length - 1] : 0 };
+    out.at = out.v ? cmpActRuns(out) : null;
+  }
+  CMP_ACT_MEMO.set(sr, out);
+  return out;
+}
+// Where a step starts on the chart (CMP_OPT.ajoin): after its sample's steps in the comparison that come before it in
+// step order (b1 before b2 before b10, bol-b1 before bol-b2), each as long as its figure (its last time), as the
+// analysis's stitched figure joins them; a step whose figure is not read yet, or has none, adds nothing. In the
+// comparison is on the chart, hidden or not, or in a mean shown: a mean stays where it was drawn when its curves are
+// taken off, and a member not on the chart starts where its curve would. Unjoined, every step is at 0.
+function cmpActSteps(key) {
+  const out = new Set(CMP_SEL.get(key) || []);
+  CMP_STATS.forEach(st => {
+    if (st.type === 'activation' && st.visible) (st.ids || []).forEach(id => { const [k, s] = id.split('::'); if (k === key) out.add(s); });
+  });
+  return out;
+}
+function cmpActOffset(key, step) {
+  if (!CMP_OPT.ajoin) return 0;
+  const before = s => s.localeCompare(step, undefined, { numeric: true }) < 0;
+  return [...cmpActSteps(key)].filter(before).reduce((off, s) => {
+    const r = cmpActRead(CMP_SERIES.get(cmpKey(key, 'activation::' + s)));
+    return off + (r ? r.end : 0);
+  }, 0);
+}
+// Held at (CMP_OPT.ahold). A run is 2 or more points in a row that stay within 10 mV of its first while current flows
+// (over 0.01 A/cm²): OCV, with next to no current, is none, nor a stored minute that straddles two holds, its 60 s mean
+// between them (a run of one). Each point keeps its run's mean voltage (cmpActRead's `at`; null in none). The runs of
+// the curves on the chart and of the members of its means are grouped where their voltages lie within 10 mV of the
+// next (a hold at 0.605 V reads 0.604 V here and 0.606 V there; one stand reads a few mV off another), each group
+// named by its time-weighted mean to the hundredth of a volt. The list is every group a curve spends 10 minutes or more
+// in, lowest first.
+const CMP_ACT_NEAR = 0.010, CMP_ACT_FLOW = 0.01, CMP_ACT_RUN = 2, CMP_ACT_HELD_H = 10 / 60;
+function cmpActRuns(r) {
+  const n = r.t.length, at = new Array(n).fill(null);
+  const flows = i => typeof r.v[i] === 'number' && isFinite(r.v[i]) && typeof r.j[i] === 'number'
+    && Math.abs(r.j[i]) > CMP_ACT_FLOW;
+  for (let i = 0; i < n;) {
+    if (!flows(i)) { i++; continue; }
+    let k = i + 1;
+    while (k < n && flows(k) && Math.abs(r.v[k] - r.v[i]) <= CMP_ACT_NEAR + 1e-9) k++;
+    if (k - i >= CMP_ACT_RUN) {
+      let s = 0;
+      for (let m = i; m < k; m++) s += r.v[m];
+      for (let m = i; m < k; m++) at[m] = s / (k - i);
+    }
+    i = k;
+  }
+  return at;
+}
+// A curve's hours at each of its runs' voltages, a point the curve's median step: [{ v, h }].
+function cmpActRunTimes(r) {
+  if (!r || !r.at || r.t.length < 2) return [];
+  const gaps = r.t.slice(1).map((t, i) => t - r.t[i]).filter(d => d > 0).sort((a, b) => a - b);
+  const dt = gaps.length ? gaps[Math.floor(gaps.length / 2)] : 0;
+  const time = new Map();
+  r.at.forEach(v => { if (v != null) time.set(v, (time.get(v) || 0) + dt); });
+  return [...time].map(([v, h]) => ({ v, h }));
+}
+// The groups the curves read are held in, listed ones only: [{ label, lo, hi }], lo and hi its runs' lowest and
+// highest voltage.
+function cmpActHolds(reads) {
+  const runs = [];
+  reads.forEach((r, c) => cmpActRunTimes(r).forEach(x => runs.push({ ...x, c })));
+  runs.sort((a, b) => a.v - b.v);
+  const groups = [];
+  runs.forEach(x => {
+    const g = groups[groups.length - 1];
+    if (g && x.v - g.hi <= CMP_ACT_NEAR + 1e-9) { g.runs.push(x); g.hi = x.v; }
+    else groups.push({ lo: x.v, hi: x.v, runs: [x] });
+  });
+  return groups.filter(g => {
+    const per = new Map();
+    g.runs.forEach(x => per.set(x.c, (per.get(x.c) || 0) + x.h));
+    return [...per.values()].some(h => h >= CMP_ACT_HELD_H - 1e-9);
+  }).map(g => {
+    const h = g.runs.reduce((s, x) => s + x.h, 0);
+    return { label: (Math.round(g.runs.reduce((s, x) => s + x.v * x.h, 0) / h * 100) / 100).toFixed(2),
+             lo: g.lo, hi: g.hi };
+  });
+}
+// The groups of the curves on the chart, hidden ones too, of the members of its means shown and of the curves being
+// picked for a mean, worked out once a drawing (cmpRenderNow clears it) and again when series arrive (cmpFileUnits):
+// a mean whose curves are hidden or taken off still has its voltage, and a curve picked from off the chart is read at
+// it.
+let CMP_ACT_LIST = null;
+function cmpActHoldGroups() {
+  if (!CMP_ACT_LIST) {
+    const srs = new Set();
+    const add = id => { const [key, step] = id.split('::'); srs.add(CMP_SERIES.get(cmpKey(key, 'activation::' + step))); };
+    cmpSelected().forEach(u => srs.add(CMP_SERIES.get(cmpKey(u.key, 'activation::' + u.step))));
+    CMP_STATS.filter(st => st.type === 'activation' && st.visible).forEach(st => (st.ids || []).forEach(add));
+    if (CMP_PICKING && CMP_TYPE === 'activation') CMP_PICKED.forEach(add);
+    CMP_ACT_LIST = cmpActHolds([...srs].filter(Boolean).map(cmpActRead));
+  }
+  return CMP_ACT_LIST;
+}
+const cmpActHoldList = () => cmpActHoldGroups().map(g => g.label);
+// The group chosen in Held at: the one named as chosen, else the nearest whose runs reach within 10 mV of the voltage
+// chosen (a curve added since can carry a group's name across a hundredth of a volt); null for every point.
+function cmpActHoldGroup() {
+  const want = CMP_OPT.ahold;
+  if (!want) return null;
+  const gs = cmpActHoldGroups(), named = gs.find(g => g.label === want), v = +want;
+  if (named || !isFinite(v)) return named || null;
+  const near = gs.map(g => ({ g, d: v < g.lo ? g.lo - v : v > g.hi ? v - g.hi : 0 }))
+    .filter(x => x.d <= CMP_ACT_NEAR + 1e-9).sort((a, b) => a.d - b.d);
+  return near.length ? near[0].g : null;
+}
+// The voltage chosen, as its group is named now, while a curve or a mean's member is held at it; else every point ('').
+const cmpActHold = () => { const g = cmpActHoldGroup(); return g ? g.label : ''; };
+// A step's curve as the chart draws it: its current density ('j') or its voltage ('v') against hours, from where its
+// sample's join puts it, labelled as the chart is. At a Held at voltage the current density is only its minutes in
+// that group, one line through them that bridges the time at the others; the voltage is every point, so the protocol
+// stays in view. null where the figure cannot be read.
+function cmpActLine(key, step, sr, q) {
+  const r = cmpActRead(sr);
+  if (!r) return null;
+  const off = cmpActOffset(key, step), t = CMP_TYPES.activation;
+  if (q === 'v') {
+    return { pts: r.tv.map((x, i) => [x + off, r.vv[i]]).filter(p => typeof p[1] === 'number'),
+             xlabel: 'Time (h)', ylabel: t.y2 };
+  }
+  const g = cmpActHoldGroup();
+  const keep = g ? (r.at ? i => r.at[i] != null && r.at[i] >= g.lo - 1e-9 && r.at[i] <= g.hi + 1e-9 : () => false)
+    : () => true;
+  return { pts: r.t.map((x, i) => [x + off, r.j[i]]).filter((p, i) => typeof p[1] === 'number' && keep(i)),
+           xlabel: 'Time (h)', ylabel: t.y };
+}
+function cmpActOpts() {
+  const list = cmpActHoldList(), cur = cmpActHold();
+  if (!list.length) return '';
+  return `<label data-help="cmp.ahold">Held at
+      <select id="cmpAHold" onchange="cmpSetAHold(this.value)">
+        <option value="" ${cur ? '' : 'selected'}>All points</option>${list.map(v =>
+          `<option value="${v}" ${v === cur ? 'selected' : ''}>${v} V</option>`).join('')}
+      </select></label>`;
+}
+function cmpSetAHold(v) {
+  CMP_OPT.ahold = v;
+  cmpRender();
+  const el = document.getElementById('cmpAHold');
+  if (el) el.focus();
+}
+// Joining or parting a sample's steps moves them along time: the time window goes; the ranges typed for current
+// density and voltage, and every tick spacing, stay.
+function cmpActJoinView() {
+  if (CMP_VIEW) CMP_VIEW = { ...CMP_VIEW, x0: null, x1: null };
+  if (!cmpHasView()) CMP_VIEW = null;
+  cmpRender();
+}
+// Joined end to end, a mean's members of one step that start at 0 h beside others that start after their samples'
+// earlier steps on the chart are compared at the same hour, not the same point of their break-ins: said.
+function cmpActStartsNote(rows) {
+  const by = new Map();
+  rows.forEach(r => {
+    if (!by.has(r.step)) by.set(r.step, []);
+    by.get(r.step).push([r, cmpActOffset(r.key, r.step)]);
+  });
+  const alone = [];
+  by.forEach(xs => { if (xs.some(([, o]) => o > 0)) xs.forEach(([r, o]) => { if (!(o > 0)) alone.push(r); }); });
+  if (!alone.length) return '';
+  const one = alone.length === 1;
+  return `<div class="cmp-box amber">Joined end to end, ${escapeHtml(alone.map(r => `${cmpNameOf(r.key, r.name)} · ${r.step}`)
+    .join(', '))} start${one ? 's' : ''} at 0 h, with no earlier step of ${one ? 'its' : 'their'} sample on the chart,
+    while the others start after theirs: the mean compares them at the same hour, not at the same point of their
+    break-ins.</div>`;
+}
 
 // ── electrolyzer curves ─────────────────────────────────────────
 // What each electrolyzer type draws of a unit's plot, worked out once per
@@ -9963,7 +10227,13 @@ function cmpChart(series, cfg) {
   const L = 66, R = 18, T = 14, B = 46;
   const W = CMP_SIZE.w, iw = W - L - R;
   let H = CMP_SIZE.h, ih = H - T - B;
-  const xs = series.flatMap(s => s.pts.map(p => p[0]));
+  // A second panel (cfg.lower, December 2026: Activation's voltage) under the first, sharing its x, a gap between:
+  // the first takes about two thirds of the height.
+  const low = cfg.lower || null, G = low ? 22 : 0;
+  if (low) ih = Math.round((H - T - B - G) * 0.64);
+  const ih2 = low ? H - T - B - G - ih : 0, T2 = T + ih + G;
+  const lows = low ? low.series : [];
+  const xs = series.flatMap(s => s.pts.map(p => p[0])).concat(lows.flatMap(s => s.pts.map(p => p[0])));
   const ys = series.flatMap(s => s.pts.map(p => p[1]));
   // A shaded high–low band reaches past its trace.
   series.forEach(s => (s.band || []).forEach(p => ys.push(p[1], p[2])));
@@ -9987,7 +10257,8 @@ function cmpChart(series, cfg) {
   // an axis to fill a fixed box invents or hides it, so its x is fitted to
   // the data, its y from 0, and the box is sized to them below.
   const xExt = [cfg.equal ? least(xs) : Math.min(0, least(xs)), most(xs)];
-  const yExt = [cfg.equal ? Math.min(0, least(ys)) : cfg.zeroY ? 0 : least(ys), most(ys)];
+  // A panel with nothing drawn on it (every point left out at a Held at voltage) follows no data.
+  const yExt = ys.length ? [cfg.equal ? Math.min(0, least(ys)) : cfg.zeroY ? 0 : least(ys), most(ys)] : null;
   // An explicit window — set by the wheel, by dragging, or by typing a range —
   // replaces the fitted one. Each bound is separate, so a single typed maximum
   // holds while the other three still follow the data. A typed tick spacing
@@ -10020,6 +10291,10 @@ function cmpChart(series, cfg) {
   cmpPlace(ysc, T + ih, T);
   const x0 = xsc.lo, x1 = xsc.hi, y0 = ysc.lo, y1 = ysc.hi;
   const sx = xsc.px, sy = ysc.px;
+  // The lower panel's own y: its range and tick step typed in the V boxes (v0, v1, step v), else its data's.
+  const vs = lows.flatMap(s => s.pts.map(p => p[1]));
+  const vExt = vs.length ? [least(vs), most(vs)] : null;
+  const vsc = low ? cmpPlace(cmpScale(vExt, V.v0, V.v1, cmpStep().v, false, 4), T2 + ih2, T2) : null;
   // Kept so the wheel and drag handlers can invert the transform — they need
   // to know what data coordinate the pointer is over — and so the step boxes
   // can show the spacing drawn.
@@ -10027,19 +10302,36 @@ function cmpChart(series, cfg) {
   // stops a billionth short of.)
   const reach = e => (e[1] - e[0]) || Math.abs(e[1]) || 1;
   CMP_SCALE = { L, T, iw, ih, W, H, x0, x1, y0, y1, xs: xsc, ys: ysc,
-                xreach: reach(xExt), yreach: reach(yExt),
+                xreach: reach(xExt), yreach: yExt ? reach(yExt) : 1,
                 xunit: cmpUnitOf(cfg.x), yunit: cmpUnitOf(cfg.y) };
+  if (low) {
+    CMP_SCALE.lower = { T: T2, ih: ih2, y0: vsc.lo, y1: vsc.hi, ys: vsc, yreach: vExt ? reach(vExt) : 1,
+                        yunit: cmpUnitOf(low.y) };
+    // As the V boxes read them (drawOpts): v0, v1, its scale and unit.
+    Object.assign(CMP_SCALE, { v0: vsc.lo, v1: vsc.hi, vs: vsc, vunit: cmpUnitOf(low.y) });
+  }
   let g = '';
   ysc.ticks.forEach(v => { g +=
     `<line class="grid" x1="${L}" y1="${sy(v).toFixed(1)}" x2="${L + iw}" y2="${sy(v).toFixed(1)}"/>` +
     `<text class="tick" x="${L - 8}" y="${(sy(v) + 3.5).toFixed(1)}" text-anchor="end">${
       cmpFmtTick(v, ysc.step)}</text>`; });
+  // With a lower panel, x's tick labels are under it, its grid in both.
+  const xb = low ? T2 + ih2 : T + ih;
   xsc.ticks.forEach(v => { g +=
     `<line class="grid" x1="${sx(v).toFixed(1)}" y1="${T}" x2="${sx(v).toFixed(1)}" y2="${T + ih}"/>` +
-    `<text class="tick" x="${sx(v).toFixed(1)}" y="${T + ih + 16}" text-anchor="middle">${
+    (low ? `<line class="grid" x1="${sx(v).toFixed(1)}" y1="${T2}" x2="${sx(v).toFixed(1)}" y2="${T2 + ih2}"/>` : '') +
+    `<text class="tick" x="${sx(v).toFixed(1)}" y="${xb + 16}" text-anchor="middle">${
       cmpFmtTick(v, xsc.step)}</text>`; });
   g += `<line class="axis" x1="${L}" y1="${T + ih}" x2="${L + iw}" y2="${T + ih}"/>` +
        `<line class="axis" x1="${L}" y1="${T}" x2="${L}" y2="${T + ih}"/>`;
+  if (low) {
+    vsc.ticks.forEach(v => { g +=
+      `<line class="grid" x1="${L}" y1="${vsc.px(v).toFixed(1)}" x2="${L + iw}" y2="${vsc.px(v).toFixed(1)}"/>` +
+      `<text class="tick" x="${L - 8}" y="${(vsc.px(v) + 3.5).toFixed(1)}" text-anchor="end">${
+        cmpFmtTick(v, vsc.step)}</text>`; });
+    g += `<line class="axis" x1="${L}" y1="${T2 + ih2}" x2="${L + iw}" y2="${T2 + ih2}"/>` +
+         `<line class="axis" x1="${L}" y1="${T2}" x2="${L}" y2="${T2 + ih2}"/>`;
+  }
   // Zooming in puts most of every curve outside the axes, so the drawing is
   // clipped to the plot box — without this the lines run across the labels.
   g += `<defs><clipPath id="cmpClip"><rect x="${L}" y="${T}" width="${iw}"
@@ -10162,6 +10454,17 @@ function cmpChart(series, cfg) {
     g += `<defs><clipPath id="cmpClipDots"><rect x="${L - 4}" y="${T - 4}" width="${iw + 8}"
           height="${ih + 8}"/></clipPath></defs><g clip-path="url(#cmpClipDots)">${dots}</g>`;
   }
+  // The lower panel's curves, clipped to it.
+  if (low) {
+    g += `<defs><clipPath id="cmpClip2"><rect x="${L}" y="${T2}" width="${iw}" height="${ih2}"/></clipPath></defs>`
+       + `<g clip-path="url(#cmpClip2)">` + lows.map(s => {
+      const d = s.pts.map((p, i) => `${i ? 'L' : 'M'}${sx(p[0]).toFixed(1)},${vsc.px(p[1]).toFixed(1)}`).join(' ');
+      return `<path class="ln${s.faint ? ' faint' : ''}" d="${d}" stroke="${s.color}"` +
+             `${s.dash ? ` stroke-dasharray="${s.dash}"` : ''}><title>${escapeHtml(s.title)}</title></path>`;
+    }).join('') + '</g>';
+    g += `<text class="alab" transform="translate(15,${T2 + ih2 / 2}) rotate(-90)" text-anchor="middle">${
+      escapeHtml(low.y)}</text>`;
+  }
   g += `<text class="alab" x="${L + iw / 2}" y="${H - 8}" text-anchor="middle">${escapeHtml(cfg.x)}</text>` +
        `<text class="alab" transform="translate(15,${T + ih / 2}) rotate(-90)" text-anchor="middle">${escapeHtml(cfg.y)}</text>`;
   return `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">${g}</svg>`;
@@ -10193,7 +10496,9 @@ function cmpShowReadout(ev) {
   // The custom plot places it over its own plot; here it sits where the
   // sheet does.
   el.style.top = ''; el.style.right = '';
-  const { x0, x1, y0, y1, xunit, yunit } = CMP_SCALE;
+  // Over a lower panel, its own y and unit (December 2026).
+  const pn = at.panel === 'v' && CMP_SCALE.lower ? CMP_SCALE.lower : CMP_SCALE;
+  const { x0, x1, xunit } = CMP_SCALE, { y0, y1, yunit } = pn;
   el.innerHTML =
     `<span class="v">${cmpFmtAt(at.x, x1 - x0)}</span>`
     + (xunit ? `<span class="u">${escapeHtml(xunit)}</span>` : '')
@@ -10252,7 +10557,7 @@ const cmpElxHint = () => (CMP_TYPES[CMP_TYPE] || {}).stepless
 
 // Each chart type's help key, written out for the help check (app/help/comparisons.json).
 const CMP_TYPE_HELP = { polcurve: 'cmp.type.pol', eis: 'cmp.type.eis', crossover: 'cmp.type.xover', ecsa: 'cmp.type.ecsa',
-  cleaning: 'cmp.type.clean',
+  cleaning: 'cmp.type.clean', activation: 'cmp.type.act',
   fcdur_ocv: 'cmp.type.docv', fcdur_xover: 'cmp.type.dxover', fcdur_hfr: 'cmp.type.dhfr', fcdur_ecsa: 'cmp.type.decsa',
   fcdur_perf: 'cmp.type.dperf', elx_pc: 'cmp.type.epol', elx_cyc: 'cmp.type.ecyc', elx_nyq: 'cmp.type.eeis',
   elx_dur: 'cmp.type.edur' };
@@ -10429,7 +10734,10 @@ function cmpRenderNow() {
 
   // A bound or spacing left blank shows, greyed, what the chart drew; so the
   // boxes are filled in once it has been (drawOpts).
-  const AXW = { x0: 'x minimum', x1: 'x maximum', y0: 'y minimum', y1: 'y maximum' };
+  const AXW = { x0: 'x minimum', x1: 'x maximum', y0: 'y minimum', y1: 'y maximum',
+                v0: 'V minimum', v1: 'V maximum' };
+  // A chart of two panels (Activation, December 2026) names its y boxes by quantity: j above, V below.
+  const two = !!t.y2;
   const box = (k, ph) => {
     const v = CMP_VIEW && CMP_VIEW[k] != null ? String(+(CMP_VIEW[k].toPrecision(4))) : '';
     const drawn = CMP_SCALE && isFinite(CMP_SCALE[k]) ? String(+(CMP_SCALE[k].toPrecision(4))) : '';
@@ -10448,6 +10756,8 @@ function cmpRenderNow() {
         : `Tick spacing${unit ? ', in ' + escapeAttr(unit) : ''}. Blank picks one.`}"
       onchange="cmpSetStep('${k}', this.value, true)">`;
   };
+  // Held at's groups are of the curves, means and picks as they now are (December 2026).
+  CMP_ACT_LIST = null;
   const sm = CMP_SMOOTHED = cmpSmoothing();
   const bin = sm.w;
   const cyc = cmpCycAxis();
@@ -10466,9 +10776,10 @@ function cmpRenderNow() {
     + (elx ? cmpElxOpts() : '')
     + (t.opts.length
       ? t.opts.map(([k, l]) =>
-          `<label data-help="${{ irfree: 'cmp.irfree', power: 'cmp.power', eir: 'cmp.eirfree', j065: 'cmp.j065', efit: 'cmp.efit', clq: 'cmp.clq' }[k] || ''}"><input type="checkbox" ${CMP_OPT[k] ? 'checked' : ''}
-            onchange="CMP_OPT['${k}']=this.checked;${k === 'clq' ? 'cmpResetView()' : 'cmpRender()'}"> ${escapeHtml(l)}</label>`).join('')
+          `<label data-help="${{ irfree: 'cmp.irfree', power: 'cmp.power', eir: 'cmp.eirfree', j065: 'cmp.j065', efit: 'cmp.efit', clq: 'cmp.clq', ajoin: 'cmp.ajoin' }[k] || ''}"><input type="checkbox" ${CMP_OPT[k] ? 'checked' : ''}
+            onchange="CMP_OPT['${k}']=this.checked;${k === 'clq' ? 'cmpResetView()' : k === 'ajoin' ? 'cmpActJoinView()' : 'cmpRender()'}"> ${escapeHtml(l)}</label>`).join('')
       : '')
+    + (CMP_TYPE === 'activation' ? cmpActOpts() : '')
     + (t.bins
       ? `<label title="Draw each trace from wider bins of hold time, each bin at the median of the stored points in it. Never finer than stored.">Smoothing
            <select id="cmpBin" onchange="cmpSetBin(this.value)">
@@ -10481,14 +10792,16 @@ function cmpRenderNow() {
     + `<span class="cmp-ranges">
          <span class="cmp-rlab">x</span>${box('x0', 'min')}${box('x1', 'max')}
          <span class="cmp-rlab dim">step</span>${stepBox('x')}
-         <span class="cmp-rlab">y</span>${box('y0', 'min')}${box('y1', 'max')}
-         <span class="cmp-rlab dim">step</span>${stepBox('y')}
+         <span class="cmp-rlab">${two ? 'j' : 'y'}</span>${box('y0', 'min')}${box('y1', 'max')}
+         <span class="cmp-rlab dim">step</span>${stepBox('y')}${two ? `
+         <span class="cmp-rlab">V</span>${box('v0', 'min')}${box('v1', 'max')}
+         <span class="cmp-rlab dim">step</span>${stepBox('v')}` : ''}
          <button class="btn btn-sm" data-help="cmp.reset" onclick="cmpResetView()"
                  ${cmpHasView() || cmpHasStep() ? '' : 'disabled'}>Reset</button>
        </span>`
     + (cmpHasView()
-        ? '<span class="cmp-hint">Zoomed — scroll to zoom, drag to pan.</span>'
-        : '<span class="cmp-hint">Scroll over the plot to zoom, drag to pan.</span>'); };
+        ? `<span class="cmp-hint">Zoomed — scroll ${two ? 'over a panel ' : ''}to zoom, drag to pan.</span>`
+        : `<span class="cmp-hint">Scroll over ${two ? 'a panel' : 'the plot'} to zoom, drag to pan.</span>`); };
 
   const sel = cmpSelected();
   document.getElementById('cmpCount').textContent =
@@ -10632,7 +10945,7 @@ function cmpRenderNow() {
                + `${escapeHtml(s.name)}</span>`).join('')}</span>`
           : `${cmpDashSvg(color, cmpDashOf(u.step))}
              <span class="st">${escapeHtml(u.step)}</span>${elx ? '' : `
-             <span class="cond">${escapeHtml(nodata ? 'no plot data' : (u.cond || '—'))}</span>`}`;
+             <span class="cond">${escapeHtml(nodata ? 'no plot data' : (cmpActNote(k, u.step, sr) || u.cond || '—'))}</span>`}`;
         // An electrolyzer row says its conditions and the cycle drawn on a
         // line of its own, under its values: beside them they would not fit.
         const sline = !elx ? '' : `
@@ -10674,7 +10987,10 @@ function cmpRenderNow() {
   const clq = CMP_TYPE === 'cleaning' && !!CMP_OPT.clq;
   if (clq) { xlab = 'Cycle'; ylab = 'Q_H_UPD, cathodic (mC/cm²)'; }
   if (elx) ({ x: xlab, y: ylab } = cmpElxLabels());
+  const act = CMP_TYPE === 'activation';
+  if (act && CMP_OPT.ajoin) xlab = 'Time from the first step’s start (h)';
   const series = [];
+  const lower = [];                   // a second panel's curves (Activation's voltage)
   const undrawn = new Map();          // why -> the samples it leaves off
   sel.forEach(u => {
     if (CMP_HIDDEN.has(cmpKey(u.key, u.step))) return;
@@ -10713,6 +11029,22 @@ function cmpRenderNow() {
         title: `${cmpNameOf(u.key, sr.sample_name)} · ${s.name}` })));
       return;
     }
+    if (act) {
+      const j = cmpActLine(u.key, u.step, sr, 'j');
+      if (!j) {
+        const why = 'no current density stored, or no unit of time';
+        if (!undrawn.has(why)) undrawn.set(why, []);
+        undrawn.get(why).push(`${cmpNameOf(u.key, sr.sample_name)} · ${u.step}`);
+        return;
+      }
+      const title = `${cmpNameOf(u.key, sr.sample_name)} · ${u.step}`;
+      if (j.pts.length) series.push({ pts: j.pts, color: cmpColorOf(u.key), dash: cmpDashOf(u.step),
+                                      id: cmpCurveId(u.key, u.step), title });
+      const v = cmpActLine(u.key, u.step, sr, 'v');
+      if (v.pts.length) lower.push({ pts: v.pts, color: cmpColorOf(u.key), dash: cmpDashOf(u.step),
+                                     id: cmpCurveId(u.key, u.step) + '::v', title });
+      return;
+    }
     const line = cmpPickLine(sr);
     if (!line && CMP_TYPE === 'cleaning') {
       const why = CMP_OPT.clq ? 'no H_UPD charge stored (too few points to integrate)' : 'no final cycle stored';
@@ -10745,7 +11077,7 @@ function cmpRenderNow() {
     if (series.some(sx => sx.id === id)) return;
     const [key, step] = id.split('::');
     const sr = CMP_SERIES.get(cmpKey(key, CMP_TYPE + '::' + step));
-    const line = sr && cmpPickLine(sr);
+    const line = sr && (act ? cmpActLine(key, step, sr, 'j') : cmpPickLine(sr));
     if (!line || !line.pts.length) return;
     xlab = xlab || line.xlabel; ylab = ylab || line.ylabel;   // only if the type declares none
     series.push({ pts: line.pts, color: '#8a97a8', dash: '', faint: true,
@@ -10757,6 +11089,7 @@ function cmpRenderNow() {
     { x: xlab || 'x', y: ylab || 'y', equal: !!t.equal, intX: !!t.intX || clq,
       empty: undrawn.size ? 'None of the samples chosen can be drawn here — the note below says why.' : '',
       zeroY: CMP_TYPE === 'polcurve' && CMP_OPT.power,
+      ...(act ? { lower: { series: lower, y: t.y2 } } : {}),
       stats: stats.map(x => ({ ...x.st, data: x.data,
                               color: cmpStatColor(x.i) })) });
   drawOpts();
@@ -10785,6 +11118,9 @@ function cmpRenderNow() {
         : (sm.smoothed
         ? `Smoothed here to ${escapeHtml(cmpSmoothedText(sm))}, and so is the chart image Export
            saves; its server-side comparison and workbook use the stored points.`
+        : act && cmpActHold()
+        ? `Export saves this chart as drawn, at ${escapeHtml(cmpActHold())} V; its server-side comparison
+           and workbook draw every stored point, joined as the box says.`
         : 'Export renders the same comparison server-side, with its readouts and workbook.')
           + (CMP_TYPE === 'fcdur_ocv' && sm.w ? ` OCV loss and decay rate beside each test are taken
            from its curve as drawn, at the first hold's conditions; the stored ones stand
@@ -10793,13 +11129,22 @@ function cmpRenderNow() {
   // Off with nothing drawn, and while an export is still saving, this type's
   // or the custom plot's. One curve is enough: it is exported alone.
   document.getElementById('cmpExport').disabled =
-    (!series.length && !stats.length) || CP_EXPORTING || CMP_EXPORTING;
+    (!series.length && !lower.length && !stats.length) || CP_EXPORTING || CMP_EXPORTING;
   cmpFocusRename();
   cmpWireChart();
   cmpObserveSize();
   cmpRenderPick();
   cmpRenderViews();
   cmpLoadSeries();
+}
+
+// An activation step's legend note: at a Held at voltage it was never held at (December 2026).
+function cmpActNote(key, step, sr) {
+  if (CMP_TYPE !== 'activation' || !cmpActHold()) return '';
+  const r = cmpActRead(sr);
+  if (!r) return '';
+  const l = cmpActLine(key, step, sr, 'j');
+  return l && !l.pts.length ? `not held at ${cmpActHold()} V` : '';
 }
 
 // ── picker ──────────────────────────────────────────────────────
@@ -11065,6 +11410,8 @@ function cmpRenderPick() {
        <button class="btn btn-sm btn-go" data-help="cmp.stat.run" onclick="cmpRunStats()"
          ${CMP_PICKED.size < 2 ? 'disabled' : ''}>Run statistics${
          CMP_PICKED.size ? ` (${CMP_PICKED.size})` : ''}</button>`
+    : CMP_TYPE === 'activation' && !cmpActHold()
+    ? `<button class="btn btn-sm" data-help="cmp.stat" data-off="${escapeAttr(cmpActNoMean())}" disabled>∑ Statistical curve</button>`
     : `<button class="btn btn-sm" data-help="cmp.stat" onclick="cmpStartPick()">∑ Statistical curve</button>`;
   const ph = document.querySelector('.cmp-pickhead');
   if (ph) ph.classList.toggle('picking', CMP_PICKING);
@@ -11359,7 +11706,7 @@ let CMP_SCALE = null;    // the last chart's transform, for inverting
 let CMP_PAN = null;
 
 const cmpHasView = () => !!(CMP_VIEW &&
-  ['x0', 'x1', 'y0', 'y1'].some(k => CMP_VIEW[k] != null));
+  ['x0', 'x1', 'y0', 'y1', 'v0', 'v1'].some(k => CMP_VIEW[k] != null));
 
 // Pointer position in data coordinates. The SVG is drawn in viewBox units and
 // laid out at whatever width the panel gives it, so the two have to be related
@@ -11374,10 +11721,19 @@ function chartPointToData(ev, scale, sel) {
   const vx = (ev.clientX - r.left) * (scale.W / r.width);
   const vy = (ev.clientY - r.top) * (scale.H / r.height);
   const { L, T, iw, ih, x0, x1, y0, y1 } = scale;
+  // A chart of two panels (December 2026): below the gap between them, the pointer is on the lower one, in its y.
+  const lo = scale.lower;
+  if (lo && vy > (T + ih + lo.T) / 2) {
+    return {
+      x: x0 + ((vx - L) / iw) * (x1 - x0),
+      y: lo.y0 + ((lo.T + lo.ih - vy) / lo.ih) * (lo.y1 - lo.y0),
+      inside: vx >= L && vx <= L + iw && vy >= lo.T && vy <= lo.T + lo.ih, panel: 'v',
+    };
+  }
   return {
     x: x0 + ((vx - L) / iw) * (x1 - x0),
     y: y0 + ((T + ih - vy) / ih) * (y1 - y0),
-    inside: vx >= L && vx <= L + iw && vy >= T && vy <= T + ih,
+    inside: vx >= L && vx <= L + iw && vy >= T && vy <= T + ih, panel: 'y',
   };
 }
 const cmpPointToData = ev => chartPointToData(ev, CMP_SCALE, '#cmpChart svg');
@@ -11399,17 +11755,22 @@ function cmpWheel(ev) {
   if (CMP_AFTER) cmpRender();
   if (CMP_SCALE !== was) return;
   const f = ev.deltaY > 0 ? 1.15 : 1 / 1.15;
-  const { x0, x1, y0, y1 } = CMP_SCALE;
+  const { x0, x1 } = CMP_SCALE;
+  // Of two panels, the one under the pointer zooms in y (and both in x); the other keeps its window.
+  const pn = at.panel === 'v' && CMP_SCALE.lower ? CMP_SCALE.lower : CMP_SCALE;
+  const { y0, y1 } = pn;
   // Zooming in stops short of float resolution (a window under a billionth
   // of its values, or of the data's reach about 0), where it could no longer
   // be labelled or zoomed out of.
   const fine = (a, b, r) => (b - a) * f <= 1e-9 * Math.max(Math.abs(a), Math.abs(b), r);
-  if (f < 1 && (fine(x0, x1, CMP_SCALE.xreach) || fine(y0, y1, CMP_SCALE.yreach))) return;
+  if (f < 1 && (fine(x0, x1, CMP_SCALE.xreach) || fine(y0, y1, pn.yreach))) return;
   // Zoom about the pointer rather than the centre: the point under the cursor
   // stays put, which is what makes zooming feel like it is aimed.
+  const [k0, k1] = pn === CMP_SCALE ? ['y0', 'y1'] : ['v0', 'v1'];
   CMP_VIEW = {
+    ...(CMP_SCALE.lower ? CMP_VIEW || {} : {}),
     x0: at.x - (at.x - x0) * f, x1: at.x + (x1 - at.x) * f,
-    y0: at.y - (at.y - y0) * f, y1: at.y + (y1 - at.y) * f,
+    [k0]: at.y - (at.y - y0) * f, [k1]: at.y + (y1 - at.y) * f,
   };
   cmpRender();
 }
@@ -11429,7 +11790,7 @@ function cmpPanStart(ev) {
   if (CMP_AFTER) cmpRender();
   const at = cmpPointToData(ev);
   if (!at) return;
-  CMP_PAN = { grabbed: { x: at.x, y: at.y }, scale: { ...CMP_SCALE },
+  CMP_PAN = { grabbed: { x: at.x, y: at.y, panel: at.panel }, scale: { ...CMP_SCALE },
               rect: document.querySelector('#cmpChart svg').getBoundingClientRect() };
   document.querySelector('#cmpChart').classList.add('panning');
 }
@@ -11441,9 +11802,18 @@ function cmpPanMove(ev) {
   const vx = (ev.clientX - r.left) * (v.W / r.width);
   const vy = (ev.clientY - r.top) * (v.H / r.height);
   const nowX = v.x0 + ((vx - v.L) / v.iw) * (v.x1 - v.x0);
+  // A lower panel grabbed pans in its own y, both in x (December 2026).
+  if (grabbed.panel === 'v' && v.lower) {
+    const p = v.lower, nowV = p.y0 + ((p.T + p.ih - vy) / p.ih) * (p.y1 - p.y0);
+    const dx = nowX - grabbed.x, dv = nowV - grabbed.y;
+    CMP_VIEW = { ...(CMP_VIEW || {}), x0: v.x0 - dx, x1: v.x1 - dx, v0: p.y0 - dv, v1: p.y1 - dv };
+    cmpRender();
+    return;
+  }
   const nowY = v.y0 + ((v.T + v.ih - vy) / v.ih) * (v.y1 - v.y0);
   const dx = nowX - grabbed.x, dy = nowY - grabbed.y;
-  CMP_VIEW = { x0: v.x0 - dx, x1: v.x1 - dx, y0: v.y0 - dy, y1: v.y1 - dy };
+  CMP_VIEW = v.lower ? { ...(CMP_VIEW || {}), x0: v.x0 - dx, x1: v.x1 - dx, y0: v.y0 - dy, y1: v.y1 - dy }
+    : { x0: v.x0 - dx, x1: v.x1 - dx, y0: v.y0 - dy, y1: v.y1 - dy };
   cmpRender();
 }
 function cmpPanEnd() {
@@ -11466,7 +11836,7 @@ function cmpSetBound(which, raw, left) {
 // each of whose axes is in units of its own.
 let CMP_STEPS = {};           // chart type -> {x, y}, each null when blank
 const cmpStep = () => CMP_STEPS[CMP_TYPE] || { x: null, y: null };
-const cmpHasStep = () => cmpStep().x != null || cmpStep().y != null;
+const cmpHasStep = () => cmpStep().x != null || cmpStep().y != null || cmpStep().v != null;
 function cmpSetStep(which, raw, left) {
   const v = String(raw).trim();
   CMP_STEPS = { ...CMP_STEPS, [CMP_TYPE]: { ...cmpStep(), [which]: v === '' ? null : cmpNum(v) } };
@@ -11904,6 +12274,10 @@ async function cmpRunStats() {
         ? 'Averaged at each cycle: the mean of the value drawn, over the cycles '
           + 'every curve covers. The cycle number says when a value was read, '
           + 'not what was measured, so the mean has no other direction.'
+        : CMP_TYPE === 'activation'
+        ? `Averaged at each hour: the mean current density at ${escapeHtml(cmpActHold())} V, over the hours `
+          + 'every curve covers, each bridging its time at the other voltages as the chart draws it. The '
+          + 'hours say when a current was read, not what was measured, so the mean has no other direction.'
         : 'Averaged at each hour of the test: the mean cell voltage, over the '
           + 'hours every test covers. The hours say when a voltage was read, '
           + 'not what was measured, so the mean has no other direction.')
@@ -11960,9 +12334,9 @@ function cmpStatPreview() {
     return;
   }
   add.disabled = false;
-  // Of an electrolyzer type, only the curves in the mean count.
+  // Of an electrolyzer type, only the curves in the mean count; of Activation too (a step not held at the voltage).
   const inMean = new Set(data.rows.map(r => r.id));
-  const used = cmpElxType(CMP_TYPE) ? rows.filter(r => inMean.has(r.id)) : rows;
+  const used = cmpElxType(CMP_TYPE) || CMP_TYPE === 'activation' ? rows.filter(r => inMean.has(r.id)) : rows;
   const conds = new Set(used.map(r => r.cond).filter(Boolean));
   const steps = new Set(used.map(r => r.step));
   const a = data.avg;
@@ -11994,9 +12368,10 @@ function cmpStatPreview() {
   // than implied.
   const sePctOfMean = a.mid ? Math.abs(a.se / a.mid) * 100 : null;
   sum.innerHTML =
-    // Electrolyzer curves the chart does not draw are not in the mean.
+    // Electrolyzer curves the chart does not draw are not in the mean, nor activation steps not held at its voltage.
     ((data.left || []).length
-      ? `<div class="cmp-box amber">Not in the mean, as the chart does not draw them: ${
+      ? `<div class="cmp-box amber">Not in the mean, as the chart does not draw ${
+         CMP_TYPE === 'activation' ? 'their current density' : 'them'}: ${
          escapeHtml(data.left.map(r => `${cmpNameOf(r.key, r.name)} · ${r.step} (${r.why})`).join('; '))}.</div>`
       : '')
     // Electrolyzer cells under the same conditions are replicates; fuel-cell
@@ -12006,6 +12381,7 @@ function cmpStatPreview() {
          cmpElxType(CMP_TYPE) ? '' : `
          and ${steps.size} step(s)`}. Averaging across them combines experiments
          rather than replicates.</div>` : '')
+    + (CMP_TYPE === 'activation' && CMP_OPT.ajoin ? cmpActStartsNote(data.rows) : '')
     + (pct && spread === 'sem'
       ? `<div class="cmp-box amber">A fixed ± ${pct} % band is drawn, not a
          standard error — it is the same width whatever the curves did. The
@@ -14094,8 +14470,15 @@ const TR_UNIT = {
   'RH cycles tested': 'cycles', 'RH cycles to death': 'cycles',
   // Electrode cleaning (December 2026)
   'Final ECSA': 'm²/g', 'Cycles to converge': 'cycles', 'DL reduction': '%',
+  // Activation (December 2026); its Duration is in minutes (TR_UNIT_OF)
+  'j_max': 'A/cm²',
 };
-function trUnitOf(name) {
+// A name whose unit is its analysis's own (December 2026): an activation's Duration is its file's minutes, an
+// electrolyzer durability test's is not.
+const TR_UNIT_OF = { 'activation\u241fDuration': 'min' };
+function trUnitOf(name, a) {
+  const own = a != null ? TR_UNIT_OF[a + '\u241f' + name] : undefined;
+  if (own != null) return own;
   if (TR_UNIT[name] != null) return TR_UNIT[name];
   if (/^j\s*@/i.test(name)) return 'A/cm²';      // j @ any voltage
   if (/^V\s*@/i.test(name)) return 'V';          // V @ any current
@@ -14106,7 +14489,7 @@ const TR_QUANTITY = {
   'mW/cm²': 'Power density', 'mV/dec': 'Tafel slope',
   'mA/cm²': 'Crossover current', 'nmol/cm²/s': 'H₂ flux', 'm²/g': 'ECSA',
   'h': 'Lifetime', 'μV/h': 'Decay rate', '%': 'Loss', 'Ω·cm²': 'Resistance',
-  'cycles': 'Lifetime in RH cycles',
+  'cycles': 'Lifetime in RH cycles', 'min': 'Duration',
 };
 const TR_PAL = ['#47b5ff', '#f87171', '#4ade80', '#fbbf24', '#c084fc',
                 '#22d3ee', '#fb923c'];
@@ -14144,7 +14527,7 @@ function trCatalog() {
     const a = String(d.Analysis || '');
     if (!a) return;
     unitValues(d).forEach(([m]) => {
-      const k = trKey(a, trUnitOf(m));
+      const k = trKey(a, trUnitOf(m, a));
       const set = out[k] || (out[k] = new Set());
       set.add(m);
     });
@@ -14353,6 +14736,27 @@ function trShownUnits(run) {
   return out;
 }
 
+// A sample's values on a Trends chart, each picked unit's own: [{ cond, m, v, censored, step }]. An analysis whose
+// registry reads a value with another or sums it (Activation, December 2026: A-8 b) gives one a condition, as Recall's
+// cell does (sampleMetrics): the larger j_max, the V @ j_max of its step, the steps' Duration together.
+function trRunValues(r, a, picked) {
+  const units = (r.Data || []).filter(d => String(d.Analysis || '') === a)
+    .map(d => ({ d, cond: conditionSummary(d.Conditions || {}) || '(no conditions)' }))
+    .filter(u => picked.has(trUnitId(u.d.step, u.cond)));
+  const out = [];
+  if (regReduces(a)) {
+    const by = new Map();
+    units.forEach(u => { if (!by.has(u.cond)) by.set(u.cond, []); by.get(u.cond).push(u.d); });
+    by.forEach((ds, cond) => Object.entries(sampleMetrics({ Data: ds }, a)).forEach(([m, e]) =>
+      out.push({ cond, m, v: e.value, censored: !!e.censored,
+                 step: e.total ? e.total.map(([s]) => s).join(' + ') : e.step })));
+    return out;
+  }
+  units.forEach(u => unitValues(u.d).forEach(([m, v, censored]) =>
+    out.push({ cond: u.cond, m, v, censored, step: String(u.d.step || '') })));
+  return out;
+}
+
 // A point is one sample, one condition, one index value.
 function trPoints(k) {
   if (!k) return [];
@@ -14365,17 +14769,11 @@ function trPoints(k) {
     if (!picked || !picked.size) return;
     const when = runDateOf(r);
     if (!when) return;
-    (r.Data || []).forEach(d => {
-      if (String(d.Analysis || '') !== a) return;
-      const cond = conditionSummary(d.Conditions || {}) || '(no conditions)';
-      if (!picked.has(trUnitId(d.step, cond))) return;
-      if (trHideFor(a).has(cond)) return;
-      unitValues(d).forEach(([m, v, censored]) => {
-        if (!ms.includes(m)) return;
-        out.push({ x: when, y: v, cond, ci: trCondIndex(cond), metric: m, censored,
-                   mi: trSeriesOf(k).indexOf(m), sample: r.sample_name || runKey(r),
-                   stand: r.stand || '', step: String(d.step || '') });
-      });
+    trRunValues(r, a, picked).forEach(({ cond, m, v, censored, step }) => {
+      if (trHideFor(a).has(cond) || !ms.includes(m)) return;
+      out.push({ x: when, y: v, cond, ci: trCondIndex(cond), metric: m, censored,
+                 mi: trSeriesOf(k).indexOf(m), sample: r.sample_name || runKey(r),
+                 stand: r.stand || '', step });
     });
   });
   return out;
@@ -14770,16 +15168,10 @@ function trPointsForCond(k, cond, metric, withCensored) {
     if (!picked || !picked.size) return;
     const when = runDateOf(r);
     if (!when) return;
-    (r.Data || []).forEach(d => {
-      if (String(d.Analysis || '') !== a) return;
-      const c = conditionSummary(d.Conditions || {}) || '(no conditions)';
-      if (c !== cond) return;
-      if (!picked.has(trUnitId(d.step, c))) return;
-      // A live sample's lifetime is a lower bound, not a result, so it does
-      // not enter a rate.
-      unitValues(d).forEach(([m, v, censored]) => {
-        if (m === metric && (withCensored || !censored)) out.push({ x: when, y: v, censored });
-      });
+    // A live sample's lifetime is a lower bound, not a result, so it does
+    // not enter a rate.
+    trRunValues(r, a, picked).forEach(({ cond: c, m, v, censored }) => {
+      if (c === cond && m === metric && (withCensored || !censored)) out.push({ x: when, y: v, censored });
     });
   });
   return out;
@@ -15286,9 +15678,13 @@ function cmpLoadView(name) {
   // One saved before the electrolyzer types has their defaults: the last
   // cycle, as measured, at the first run's voltage, without the fit.
   CMP_OPT = { irfree: false, power: false, j065: false, x_cyc: false, bin_h: 0,
-              ecyc: 'last', eir: false, ehold: '', efit: false, clq: false, ...opt };
+              ecyc: 'last', eir: false, ehold: '', efit: false, clq: false,
+              ajoin: true, ahold: '', ...opt };
   CMP_OPT.ecyc = cmpElxCycChoice();
   if (typeof CMP_OPT.ehold !== 'string') CMP_OPT.ehold = '';
+  // One saved before Activation joins its steps and draws every point (December 2026).
+  CMP_OPT.ajoin = CMP_OPT.ajoin !== false;
+  if (typeof CMP_OPT.ahold !== 'string') CMP_OPT.ahold = '';
   CMP_CYC.forEach((m, k) => { if (m === false) CMP_CYC.delete(k); });   // asked again
   // A view saved before smoothing has none; one edited by hand gets none
   // rather than a width the control does not offer.
@@ -15346,7 +15742,8 @@ function cmpLoadView(name) {
 function cmpLoadNamesAndSteps(v) {
   const st = v.step && typeof v.step === 'object' ? v.step : {};
   const num = x => (typeof x === 'number' && isFinite(x) ? x : null);
-  if (CMP_TYPE !== CP_TYPE) CMP_STEPS = { ...CMP_STEPS, [CMP_TYPE]: { x: num(st.x), y: num(st.y) } };
+  if (CMP_TYPE !== CP_TYPE) CMP_STEPS = { ...CMP_STEPS, [CMP_TYPE]: { x: num(st.x), y: num(st.y),
+                                                                       ...(num(st.v) != null ? { v: num(st.v) } : {}) } };
   const al = v.alias && typeof v.alias === 'object' && !Array.isArray(v.alias) ? v.alias : {};
   const mine = Object.fromEntries(Object.entries(al)
     .filter(([, n]) => typeof n === 'string' && n.trim()).map(([k, n]) => [k, n.trim()]));
@@ -15465,6 +15862,7 @@ function cmpExportRows() {
                 name: cmpNameOf(u.key, run && run.sample_name),
                 note: `${u.step}${u.cond ? ' · ' + u.cond : ''}`
                       + (cyc ? ' · ' + cyc : '')
+                      + (cmpActNote(u.key, u.step, sr) ? ' · ' + cmpActNote(u.key, u.step, sr) : '')
                       + (cmpBanded(u) ? ' · high–low shaded' : '')
                       + (why ? ` · not drawn: ${why}` : ''), kv });
   });
@@ -15482,6 +15880,25 @@ function cmpMeasure(t, font) {
   if (!CMP_MEASURE) return String(t).length * 6.5;
   CMP_MEASURE.font = font;
   return CMP_MEASURE.measureText(String(t)).width;
+}
+// A legend row's note in an exported image, in the room its name leaves before the first value (December 2026). Too
+// long, it loses the parts before its last, nearest the last first, for an ellipsis: its step stays at the start and
+// what it flags at the end (not held at a voltage, not drawn), and nothing runs under the values. Measured as the
+// image's other text is, in Outfit and in the generic sans, the wider taken.
+function cmpFitNote(name, note, room) {
+  const at = (t, px) => Math.max(cmpMeasure(t, `${px}px 'Outfit', sans-serif`), cmpMeasure(t, `${px}px sans-serif`));
+  const nameW = at(name, 11);
+  const fits = t => nameW + at('   ' + t, 9.5) <= room;
+  const s = String(note || '');
+  if (!s || fits(s)) return s;
+  const parts = s.split(' · ');
+  for (let drop = 1; drop <= parts.length - 2; drop++) {
+    const t = parts.slice(0, parts.length - 1 - drop).concat('…', parts.slice(-1)).join(' · ');
+    if (fits(t)) return t;
+  }
+  let t = s;
+  while (t.length > 1 && !fits(t + '…')) t = t.slice(0, -1);
+  return t + '…';
 }
 function cmpSvgToPng(scale, spec) {
   const sp = spec || {};
@@ -15578,6 +15995,10 @@ function cmpSvgToPng(scale, spec) {
     if (CMP_TYPE === 'polcurve' && CMP_OPT.irfree) bits.push('iR-free');
     if (CMP_TYPE === 'polcurve' && CMP_OPT.power) bits.push('power density');
     bits.push(...cmpElxBits());
+    if (CMP_TYPE === 'activation') {
+      bits.push(CMP_OPT.ajoin ? 'steps joined end to end' : 'each from its file’s start');
+      if (cmpActHold()) bits.push(`current density held at ${cmpActHold()} V`);
+    }
     if (cmpCycAxis()) bits.push('against RH cycles');
     // As the chart was drawn: a width that smoothed nothing is not mentioned.
     if (CMP_SMOOTHED && CMP_SMOOTHED.smoothed) {
@@ -15654,9 +16075,9 @@ function cmpSvgToPng(scale, spec) {
       }
       const nm = mk('text', { x: 46, y, fill: ink, 'font-family': sans,
         'font-size': 11 }, r.name);
-      // The note rides in the same text element so it follows the name
-      // without the width having to be measured.
-      const sp = mk('tspan', { fill: dim, 'font-size': 9.5 }, '   ' + r.note);
+      // The note rides in the same text element so it follows the name, cut to the room before the values.
+      const note = cmpFitNote(r.name, r.note, (cols.length ? colX[0] : w - 14) - 46 - 8);
+      const sp = mk('tspan', { fill: dim, 'font-size': 9.5 }, note ? '   ' + note : '');
       nm.appendChild(sp);
       clone.appendChild(nm);
       cols.forEach((c, i) => clone.appendChild(mk('text', { x: colX[i], y,
@@ -15731,7 +16152,10 @@ async function exportComparison() {
     if (sr) each.forEach(([plot, tail]) => sels.push({ key: u.key, plot,
                         label: `${cmpNameOf(u.key, sr.sample_name)} ${u.step}${tail}`,
                         ...(bands ? { band: CMP_BAND.has(cmpCurveId(u.key, u.step)) } : {}),
-                        ...(cyc ? { x: 'cycles' } : {}) }));
+                        ...(cyc ? { x: 'cycles' } : {}),
+                        // An activation step joined to its sample's earlier ones starts where the chart draws it.
+                        ...(CMP_TYPE === 'activation' && CMP_OPT.ajoin ? { offset_h: cmpActOffset(u.key, u.step) } : {}),
+                        ...(CMP_TYPE === 'activation' ? { dash: Math.max(0, cmpStepVocab().indexOf(u.step)) } : {}) }));
   });
   const btn = document.getElementById('cmpExport');
   const stamp = new Date().toISOString().replace(/[-:]/g, '').slice(0, 15) + 'Z';
@@ -15882,9 +16306,9 @@ function admPane(i, btn) {
   const apply = document.getElementById('admApply');
   apply.className = 'btn ' + (i === 3 || i === 6 ? 'btn-danger' : 'btn-go');
   apply.textContent = ['Review merges…', 'Rename', 'Set stand', 'Unlist', 'Rebuild',
-                       'Dismiss death', 'Remove claims'][i];
+                       'Dismiss death', 'Remove claims', 'Rebuild'][i];
   apply.dataset.help = ['adm.apply.dup', 'adm.apply.rename', 'adm.apply.stand', 'adm.apply.del', 'adm.apply.rebuild',
-                        'adm.apply.deaths', 'adm.apply.claims'][i];
+                        'adm.apply.deaths', 'adm.apply.claims', 'adm.apply.fcrebuild'][i];
   delete apply.dataset.off;
   apply.disabled = true;
   // Duplicates' review has Back where the other panes have Close.
@@ -15897,9 +16321,10 @@ function admPane(i, btn) {
     'Restore and remove are applied separately.',
     'Rewrites the records it re-files, then the index once.',
     'Writes the index and the detail record together. Restore puts a death back.',
-    'Writes each sample’s record, then the index once. A backup is taken first and downloads.'][i];
+    'Writes each sample’s record, then the index once. A backup is taken first and downloads.',
+    'Rewrites the records it re-files, then the index once.'][i];
   [admPaneDuplicates, admPaneRename, admPaneStand, admPaneAddDelete,
-   admPaneRebuild, admPaneDeaths, admPaneClaims][i]();
+   admPaneRebuild, admPaneDeaths, admPaneClaims, admPaneFcRebuild][i]();
 }
 
 const admOpts = (list, sel) => list.map(v =>
@@ -17562,7 +17987,7 @@ function admPaneRebuild() {
       rows collapse to the latest, and the guessed stand is dropped. Nothing is
       re-analysed and fuel-cell runs are left as they are.</p>
     <div class="adm-row">
-      <button class="btn btn-sm" data-help="adm.elx.scan" onclick="admRebuildScan()">Scan electrolyzer runs</button>
+      <button class="btn btn-sm" data-help="adm.elx.scan" onclick="admRebuildScan(this)">Scan electrolyzer runs</button>
       <span class="adm-note" id="admRbNote">Reads one record per electrolyzer
         sample, so it is not run automatically.</span>
     </div>
@@ -17577,7 +18002,7 @@ function admRbValue(v) {
 // One unit per line: "elx_polcurve · a1   V @ 1 A/cm² 1.596, …". Identical
 // units are counted rather than repeated — an entry from Jul 27 to Aug 4 has
 // the same EIS unit six times over, split by a misread setpoint.
-function admRbUnits(units) {
+function admRbUnits(units, none = 'no cell') {
   if (!units.length) return '<span class="adm-dim">none</span>';
   const bare = units.filter(u => !Object.keys(u.values).length);
   const counted = new Map();
@@ -17586,10 +18011,10 @@ function admRbUnits(units) {
     counted.set(k, { u, n: ((counted.get(k) || {}).n || 0) + 1 });
   });
   const lines = [...counted.values()].map(({ u, n }) => `<div>${escapeHtml(u.analysis)} ·
-      ${escapeHtml(u.step || 'no cell')}
+      ${escapeHtml(u.step || none)}
       <span class="adm-dim">${Object.entries(u.values).map(([k, v]) =>
         `${escapeHtml(k)} ${escapeHtml(admRbValue(v))}`).join(', ')}</span>${n > 1
-        ? ` <span class="adm-pill warn" title="The same unit, ${n} times over">×${n}</span>` : ''}</div>`);
+        ? ` <span class="adm-pill warn" title="${n} units with this step and these values">×${n}</span>` : ''}</div>`);
   if (bare.length) {
     // Old entries carry up to a dozen empty units, one per plot type; a list
     // of names says nothing a count does not.
@@ -17695,16 +18120,22 @@ function admRebuildRender(d) {
   return parts.join('');
 }
 
-async function admRebuildScan() {
+async function admRebuildScan(btn) {
   const out = document.getElementById('admRbOut');
   const note = document.getElementById('admRbNote');
   const apply = document.getElementById('admApply');
+  // The Rebuild button is every pane's: an answer that comes after another
+  // pane was opened (or this one opened afresh) is dropped, or it would
+  // relabel and enable that pane's button.
+  const st = ADM_STATE;
   apply.disabled = true;
   apply.textContent = 'Rebuild';
   ADM_STATE.rebuild = null;
   note.textContent = 'Scanning…';
+  if (btn) btn.disabled = true;
   try {
     const d = await adminPost('rebuild-electrolyzer', {});
+    if (ADM_STATE !== st) return;
     ADM_STATE.rebuild = d;
     note.textContent = `${d.scanned} electrolyzer sample${d.scanned === 1 ? '' : 's'}
       checked: ${d.total} to rebuild, ${d.current} already current.`;
@@ -17712,8 +18143,11 @@ async function admRebuildScan() {
     apply.disabled = !d.total;
     if (d.total) apply.textContent = `Rebuild ${d.total}`;
   } catch (e) {
+    if (ADM_STATE !== st) return;
     out.innerHTML = '';
     note.textContent = e.message;
+  } finally {
+    if (btn) btn.disabled = false;
   }
 }
 
@@ -17737,6 +18171,173 @@ function admRebuildDone(res, saved) {
   } else {
     foot.textContent = failed.length ? 'No entries were rebuilt.'
       : 'Nothing needed rebuilding.';
+  }
+}
+
+// ── fuel-cell rebuild (December 2026) ───────────────────────────
+//
+// A fuel-cell sample's entry holds what the portal read from its record when it
+// was last analysed: values it reads since (a break-in's j_max, V @ j_max and
+// Duration) stay out until it is analysed again. The server rebuilds each entry
+// from what its record holds, as analysing it again would; this pane shows what
+// that would change, sample by sample, before anything is written. Scanning
+// reads a record per fuel-cell sample, so it runs on request.
+function admPaneFcRebuild() {
+  document.getElementById('admBody').innerHTML = `
+    <p class="adm-lede">Recall, Comparisons and Trends read each fuel-cell
+      sample's index entry, which is written when the sample is analysed. An
+      entry written before the portal learned to read something stays as it
+      was: break-ins analysed before December 17 show no j_max, V @ j_max or
+      Duration, and a sample analysed before December 9 under a name with a
+      step-shaped part (…_Q4_…) has every plot under that step. This rewrites
+      each such entry from its stored record, as analysing the sample again
+      would, and files that record's plots under their own steps. Nothing is
+      re-analysed, and electrolyzer units are left as they are.</p>
+    <div class="adm-row">
+      <button class="btn btn-sm" data-help="adm.fc.scan" onclick="admFcScan(this)">Scan fuel-cell runs</button>
+      <span class="adm-note" id="admFcNote">Reads one record per fuel-cell
+        sample, so it is not run automatically.</span>
+    </div>
+    <div id="admFcOut"></div>`;
+}
+
+function admFcNotes(r) {
+  const out = [];
+  // The values it gains, by name: a break-in's three, on each of its steps.
+  const names = [...new Set(r.gained.map(x => x.name))];
+  if (names.length) {
+    out.push(`<div class="adm-gains" title="${escapeAttr(r.gained.map(x => x.analysis + ' ' + x.name).join(', '))}">gains ${
+      escapeHtml(names.slice(0, 3).join(', '))}${names.length > 3 ? ` and ${names.length - 3} more` : ''}</div>`);
+  }
+  const detail = r.removed.filter(x => x.detail_only);
+  const lost = r.removed.filter(x => !x.detail_only);
+  if (detail.length) {
+    out.push(`<div class="adm-dim">${detail.map(x => escapeHtml(x.name)).join(', ')} now in run detail only</div>`);
+  }
+  if (lost.length) {
+    out.push(`<div class="adm-note warn">no longer in the index:
+      ${lost.map(x => escapeHtml(x.analysis + ' ' + x.name)).join(', ')}</div>`);
+  }
+  if (r.plots_refiled) {
+    out.push(`<div class="adm-dim">${r.plots_refiled} plot${r.plots_refiled === 1 ? '' : 's'} filed again by
+      ${r.plots_refiled === 1 ? 'its own file name' : 'their own file names'}, not the sample name</div>`);
+  }
+  return out.join('') || '<span class="adm-dim">—</span>';
+}
+
+function admFcRender(d) {
+  const parts = [];
+  if (d.total) {
+    parts.push(`<div class="adm-prev" style="margin-top:14px">
+      <div class="adm-prevhead">${d.total} entr${d.total === 1 ? 'y' : 'ies'} would change</div>
+      <div class="adm-prevbody" style="max-height:420px"><table>
+        <thead><tr><th>Sample</th><th>Fuel-cell units now</th><th></th>
+          <th>After the rebuild</th><th>Notes</th></tr></thead>
+        <tbody>${d.entries.map(r => `<tr>
+          <td>${escapeHtml(r.sample_name)}</td>
+          <td class="adm-mono">${admRbUnits(r.units_before, 'no step')}</td>
+          <td class="adm-arrow">→</td>
+          <td class="adm-mono">${admRbUnits(r.units_after, 'no step')}</td>
+          <td>${admFcNotes(r)}</td></tr>`).join('')}
+        </tbody></table></div></div>`);
+    if (d.total > d.entries.length) {
+      parts.push(`<p class="adm-note">The first ${d.entries.length} are listed;
+        all ${d.total} are rebuilt.</p>`);
+    }
+  } else {
+    parts.push('<div class="adm-empty">Every fuel-cell entry is already current.</div>');
+  }
+  const big = d.too_large || [];
+  if (big.length) {
+    parts.push(`<p class="adm-note warn">${big.length === 1 ? 'One record' : big.length + ' records'}
+      would go over the size limit once filed again and ${big.length === 1 ? 'is' : 'are'}
+      left as stored, rather than lose plot data:
+      ${big.map(x => escapeHtml(x.sample_name)).join(', ')}.</p>`);
+  }
+  // The old rules filed electrolyzer plots in fuel-cell buckets, which only
+  // the electrolyzer rebuild tells apart; some it cannot bring up to date
+  // either (from before electrolyzer plots had buckets of their own, or too
+  // large to file again), and analysing them again does.
+  const elx = d.left_for_electrolyzer || [];
+  const names = xs => xs.map(x => escapeHtml(x.sample_name)).join(', ');
+  const later = elx.filter(x => x.electrolyzer === 'rebuild'), stuck = elx.filter(x => x.electrolyzer !== 'rebuild');
+  if (later.length) {
+    parts.push(`<p class="adm-note">${later.length === 1 ? 'One sample holds' : later.length + ' samples hold'}
+      electrolyzer runs stored under earlier rules and ${later.length === 1 ? 'is' : 'are'} left as
+      ${later.length === 1 ? 'it is' : 'they are'}: ${names(later)}. Admin › Electrolyzer rebuilds
+      those; scan here again after.</p>`);
+  }
+  if (stuck.length) {
+    parts.push(`<p class="adm-note">${stuck.length === 1 ? 'One sample holds' : stuck.length + ' samples hold'}
+      electrolyzer runs no rebuild can bring up to date (from before electrolyzer plots had buckets of
+      their own, or too large to file again) and ${stuck.length === 1 ? 'is' : 'are'} left as
+      ${stuck.length === 1 ? 'it is' : 'they are'}: ${names(stuck)}. Analysing
+      ${stuck.length === 1 ? 'it' : 'them'} again does.</p>`);
+  }
+  const size = d.index_bytes;
+  if (size && size.after > size.room) {
+    // Sizes that round alike are given in bytes, or "900 kB, past the 900 kB" reads as none.
+    const [a, l] = admKb(size.after) === admKb(size.limit)
+      ? [size.after, size.limit].map(b => `${b.toLocaleString('en-US')} B`) : [admKb(size.after), admKb(size.limit)];
+    parts.push(`<p class="adm-note bad">The index would grow to ${a}, within ${admKb(size.limit - size.room)}
+      of the ${l} the store takes in one write, which a push needs room in, so nothing can be rebuilt until it is
+      smaller.</p>`);
+  } else if (size && size.after > size.warn) {
+    parts.push(`<p class="adm-note warn">The index would grow from ${admKb(size.now)} to
+      ${admKb(size.after)}, ${Math.round(100 * size.after / size.limit)}% of the ${admKb(size.limit)}
+      the store takes in one write.</p>`);
+  }
+  const bad = d.unreadable || [];
+  if (bad.length) {
+    parts.push(`<p class="adm-note bad">${bad.length === 1 ? 'One record' : bad.length + ' records'}
+      could not be read and ${bad.length === 1 ? 'is' : 'are'} left as stored:
+      ${bad.map(x => escapeHtml(x.sample_name + ' — ' + x.error)).join('; ')}</p>`);
+  }
+  return parts.join('');
+}
+
+// A size in kB, as the notes give it.
+function admKb(b) {
+  return `${(b / 1000).toLocaleString('en-US', { maximumFractionDigits: 1 })} kB`;
+}
+
+// What a scan found, every sample it checked counted once.
+function admFcCount(d) {
+  const parts = [`${d.total} to rebuild`, `${d.current} already current`];
+  const elx = (d.left_for_electrolyzer || []).length, big = (d.too_large || []).length,
+    bad = (d.unreadable || []).length;
+  if (elx) parts.push(`${elx} with electrolyzer runs left as ${elx === 1 ? 'it is' : 'they are'}`);
+  if (big) parts.push(`${big} too large`);
+  if (bad) parts.push(`${bad} unreadable`);
+  return `${d.scanned} sample${d.scanned === 1 ? '' : 's'} checked: ${parts.join(', ')}.`;
+}
+
+async function admFcScan(btn) {
+  const out = document.getElementById('admFcOut');
+  const note = document.getElementById('admFcNote');
+  const apply = document.getElementById('admApply');
+  // As the electrolyzer scan: an answer for a pane no longer open is dropped.
+  const st = ADM_STATE;
+  apply.disabled = true;
+  apply.textContent = 'Rebuild';
+  ADM_STATE.fcrebuild = null;
+  note.textContent = 'Scanning…';
+  if (btn) btn.disabled = true;
+  try {
+    const d = await adminPost('rebuild-fuel-cell', {});
+    if (ADM_STATE !== st) return;
+    ADM_STATE.fcrebuild = d;
+    note.textContent = admFcCount(d);
+    out.innerHTML = admFcRender(d);
+    const fits = !d.index_bytes || d.index_bytes.after <= d.index_bytes.room;
+    apply.disabled = !d.total || !fits;
+    if (d.total && fits) apply.textContent = `Rebuild ${d.total}`;
+  } catch (e) {
+    if (ADM_STATE !== st) return;
+    out.innerHTML = '';
+    note.textContent = e.message;
+  } finally {
+    if (btn) btn.disabled = false;
   }
 }
 
@@ -18215,7 +18816,7 @@ async function adminApply() {
   const btn = document.getElementById('admApply');
   const label = btn.textContent;
   btn.disabled = true; btn.textContent = 'Working…';
-  const tag = ['merge', 'rename', 'stand', 'delete', 'elx-rebuild', 'deaths', 'claims'][ADM_PANE];
+  const tag = ['merge', 'rename', 'stand', 'delete', 'elx-rebuild', 'deaths', 'claims', 'fc-rebuild'][ADM_PANE];
   let res = null, ddKey = null;
   try {
     if (ADM_PANE === 0) {
@@ -18254,6 +18855,29 @@ async function adminApply() {
                             { apply: true, keys: prep.keys, token: prep.token });
       await adminRefresh();
       admPane(4);
+      admRebuildDone(res, saved);
+      return;
+    } else if (ADM_PANE === 7) {
+      // As the electrolyzer rebuild: the backup first, saved and confirmed, then
+      // the write, only if the store is still what the backup holds.
+      const prep = await adminPost('rebuild-fuel-cell', { prepare: true });
+      if (!prep.total) {
+        admPane(7);
+        document.getElementById('admFoot').textContent = 'Nothing needed rebuilding.';
+        return;
+      }
+      const saved = adminSaveBackup(prep.backup, tag);
+      if (!saved || !confirm(`The backup has been downloaded as ${saved}. `
+            + `Check that it was saved, then press OK to rebuild ${prep.total} `
+            + `entr${prep.total === 1 ? 'y' : 'ies'}.`)) {
+        if (!saved) alert('The backup could not be saved, so nothing was changed.');
+        btn.disabled = false; btn.textContent = label;
+        return;
+      }
+      res = await adminPost('rebuild-fuel-cell',
+                            { apply: true, keys: prep.keys, token: prep.token });
+      await adminRefresh();
+      admPane(7);
       admRebuildDone(res, saved);
       return;
     } else if (ADM_PANE === 5) {
@@ -21897,6 +22521,7 @@ vfOwnSync();
       <button class="adm-tab" data-pane="1" data-help="adm.pane.rename" onclick="admPane(1,this)">Rename</button>
       <button class="adm-tab" data-pane="2" data-help="adm.pane.stand" onclick="admPane(2,this)">Test stand</button>
       <button class="adm-tab" data-pane="4" data-help="adm.pane.elx" onclick="admPane(4,this)">Electrolyzer</button>
+      <button class="adm-tab" data-pane="7" data-help="adm.pane.fc" onclick="admPane(7,this)">Fuel cell</button>
       <button class="adm-tab danger" data-pane="3" data-help="adm.pane.del" onclick="admPane(3,this)">Add / Delete</button>
       <button class="adm-tab" data-pane="5" data-help="adm.pane.deaths" onclick="admPane(5,this)">Deaths</button>
       <button class="adm-tab" data-pane="6" data-help="adm.pane.claims" onclick="admPane(6,this)">Claims</button>
