@@ -23727,6 +23727,7 @@ function trSetBy(keys) {
 // layer, type, lot, tape, tape lot and loading), which lists what the samples have for it, to tick. The values ticked in
 // a field are alternatives; every field with one must hold. The search finds a value in any field. A sample's build is
 // its index entry's (record.entry_build), so this reads nothing more; a tab's ticks are its own ({field: values}).
+// Loadings are measured, so cells meant alike differ a little: they are listed in ranges of 0.05 mg/cm² (bfRange).
 const BF_ROWS = [['layer', 'Layer'], ['type', 'Type'], ['lot', 'Lot'], ['tape', 'Tape'], ['tape_lot', 'Tape lot'],
                  ['loading', 'Loading']];
 const BF_KEYS = ['membrane', 'membrane_lot', ...SB_SIDES.flatMap(side => BF_ROWS.map(([row]) => sbKey(side, row)))];
@@ -23744,9 +23745,8 @@ function bfName(key) {
   return key === sbKey('cathode', 'loading') ? 'cathode loading' : key.replace(/_/g, ' ');
 }
 
-// What a sample has for a field, as the filter keeps it: the value as text (a loading as a number reads), '' for none
-// stored, or the layer after a space (' GDE') for a tape on a side whose layer takes none. A stored value never starts
-// with a space.
+// What a sample has for a field: the value as text (a loading as a number reads), '' for none stored, or the layer after
+// a space (' GDE') for a tape on a side whose layer takes none. A stored value never starts with a space.
 function bfValue(entry, key) {
   const v = ((entry || {}).build || {}).values || {};
   const text = sbText(v[key]);
@@ -23756,28 +23756,47 @@ function bfValue(entry, key) {
   return sbBare(layer) ? ' ' + layer : '';
 }
 
-// How one reads: "GDL-C230", "0.4 mg/cm²", "None with a GDE", "Not recorded".
-function bfText(key, value) {
+// The range a loading is in: from a multiple of 0.05 mg/cm² up to, not including, the next. The filter knows it by where
+// it starts, "0.40" for 0.40–0.45. (0.15 / 0.05 comes out a hair under 3, hence the millionth.)
+const BF_RANGE = 0.05;
+function bfRange(loading) {
+  return (Math.floor(Number(loading) / BF_RANGE + 1e-6) * BF_RANGE).toFixed(2);
+}
+function bfRangeEnd(range) {
+  return (Number(range) + BF_RANGE).toFixed(2);
+}
+// Whether a field's value goes by its range: a loading does, unless words are stored for it, which are listed as they are.
+function bfRanged(key, value) {
+  return /loading$/.test(key) && value !== '' && isFinite(value);
+}
+// What a sample is listed, counted and ticked under for a field: its value, or the range its loading is in.
+function bfListed(entry, key) {
+  const value = bfValue(entry, key);
+  return bfRanged(key, value) ? bfRange(value) : value;
+}
+
+// How one of these reads: "GDL-C230", "0.40–0.45 mg/cm²" (to `end`, for several ranges read as one), "None with a GDE",
+// "Not recorded".
+function bfText(key, value, end) {
   if (!value) return 'Not recorded';
   if (value[0] === ' ') return `None with a ${value.slice(1)}`;
-  return /loading$/.test(key) && isFinite(value) ? `${value} mg/cm²` : value;
+  return bfRanged(key, value) ? `${value}–${end || bfRangeEnd(value)} mg/cm²` : value;
 }
 
 // Whether a sample passes the filter: for every field with a value ticked, it has one of them. `but`: a field not
 // asked, for the counts in its own list.
 function bfPasses(entry, sel, but) {
   for (const [key, want] of sel) {
-    if (key !== but && want.size && !want.has(bfValue(entry, key))) return false;
+    if (key !== but && want.size && !want.has(bfListed(entry, key))) return false;
   }
   return true;
 }
 
-// A field's values in order: A–Z with numbers as numbers (loadings by size), then no tape, then Not recorded. Two that
+// A field's values in order: A–Z with numbers as numbers (so ranges by size), then no tape, then Not recorded. Two that
 // read alike as numbers ("ML-02", "ML-2") still have an order of their own, so a tick never moves them.
-function bfOrder(key, values) {
+function bfOrder(values) {
   const rank = v => (!v ? 2 : v[0] === ' ' ? 1 : 0);
-  return values.slice().sort((a, b) => rank(a) - rank(b)
-    || (/loading$/.test(key) ? (Number(a) - Number(b)) || 0 : 0) || a.localeCompare(b, undefined, { numeric: true })
+  return values.slice().sort((a, b) => rank(a) - rank(b) || a.localeCompare(b, undefined, { numeric: true })
     || (a < b ? -1 : a > b ? 1 : 0));
 }
 
@@ -23787,34 +23806,53 @@ function bfCounts(rows, sel, key) {
   const n = new Map([...(sel.get(key) || [])].map(v => [v, 0]));
   rows.forEach(r => {
     if (!bfPasses(r, sel, key)) return;
-    const v = bfValue(r, key);
+    const v = bfListed(r, key);
     n.set(v, (n.get(v) || 0) + 1);
   });
   return n;
 }
 // Values to tick, in order: [{key, v, text, n}].
 function bfOpts(key, values, n) {
-  return bfOrder(key, values).map(v => ({ key, v, text: bfText(key, v), n: n.get(v) || 0 }));
+  return bfOrder(values).map(v => ({ key, v, text: bfText(key, v), n: n.get(v) || 0 }));
 }
 function bfOptions(rows, sel, key) {
   const n = bfCounts(rows, sel, key);
   return bfOpts(key, [...n.keys()], n);
 }
 
-// What the search finds: each field's stored values that read as what is typed does, in part, or are the loading typed
-// ("0.40"), whatever the other filters leave (0 for one they leave out), so a lot is found whichever field it is in:
-// [{key, opts}], the fields in the table's order.
+// Whether what is typed finds a stored loading. A number finds the loadings it is part of as they read ("0.4": 0.4, 0.42
+// and 0.45) and those in the range it is in; a range, "0.35-0.45", those in it; anything else, what its own range reads.
+function bfFindsLoading(loading, want) {
+  const text = want.replace(/\s*[–-]\s*/g, '-'), typed = text.replace(/\s*m(g.*)?$/, '');         // `typed`: with no unit
+  const [from, to] = typed.split('-').map(x => (x ? Number(x) : NaN)), range = bfRange(loading);
+  if (to === undefined && !isNaN(from)) return loading.includes(typed) || range === bfRange(from);
+  return bfText('loading', range).replace('–', '-').includes(text) || (Number(loading) >= from && Number(loading) < to);
+}
+// What the search finds: each field's stored values that read as what is typed does, in part, and the ranges of the
+// loadings it finds; whatever the other filters leave (0 for one they leave out), so a lot is found whichever field it
+// is in. [{key, opts}], the fields in the table's order.
 function bfFind(all, rows, sel, q) {
   const want = q.trim().toLowerCase();
-  const hit = (key, v) => v && v[0] !== ' ' && (bfText(key, v).toLowerCase().includes(want)
-    || (/loading$/.test(key) && Number(v) === Number(want)));
-  return BF_KEYS.map(key => ({ key, opts: bfOpts(key, [...new Set(all.map(r => bfValue(r, key)).filter(v => hit(key, v)))],
-                                                 bfCounts(rows, sel, key)) })).filter(g => g.opts.length);
+  const hit = (key, v) => v && v[0] !== ' ' && (bfRanged(key, v) ? bfFindsLoading(v, want) : v.toLowerCase().includes(want));
+  return BF_KEYS.map(key => {
+    const found = all.filter(r => hit(key, bfValue(r, key))).map(r => bfListed(r, key));
+    return { key, opts: bfOpts(key, [...new Set(found)], bfCounts(rows, sel, key)) };
+  }).filter(g => g.opts.length);
 }
 
-// A field's ticks as they read, in its list's order: "GDL-C230, GDL-H14"; past three, the first two "and N more".
+// A field's ticks as they read, in its list's order, ranges side by side as one: ticked 0.35–0.40 and 0.40–0.45,
+// ["0.35–0.45 mg/cm²"].
+function bfRead(sel, key) {
+  const read = [];                                                       // [value, where its range ends]
+  bfOrder([...(sel.get(key) || [])]).forEach(v => {
+    const last = read[read.length - 1], end = bfRanged(key, v) ? bfRangeEnd(v) : '';
+    if (end && last && last[1] === v) last[1] = end; else read.push([v, end]);
+  });
+  return read.map(([v, end]) => bfText(key, v, end));
+}
+// …in a line: "GDL-C230, GDL-H14"; past three, the first two "and N more".
 function bfTicked(sel, key) {
-  return lkSome(bfOrder(key, [...(sel.get(key) || [])]).map(v => bfText(key, v)));
+  return lkSome(bfRead(sel, key));
 }
 // The narrowed fields for the chips, in the table's order: [[key, "anode type", "GDL-C230"], …].
 function bfChips(sel) {
@@ -23825,10 +23863,10 @@ function bfControlText(sel) {
   const on = bfChips(sel);
   return !on.length ? 'Any' : on.length === 1 ? `${on[0][1]} ${on[0][2]}` : `${on.length} fields`;
 }
-// A table cell: "Any", the value ticked, or how many are: a cell is too narrow for a value and how many more.
+// A table cell: "Any", the value ticked (a loading without its unit), or how many are: a cell is too narrow for more.
 function bfCellText(sel, key) {
-  const n = (sel.get(key) || new Set()).size;
-  return !n ? 'Any' : n > 1 ? `${n} ticked` : bfTicked(sel, key);
+  const n = (sel.get(key) || new Set()).size, read = bfRead(sel, key);
+  return !n ? 'Any' : read.length > 1 ? `${n} ticked` : /loading$/.test(key) ? read[0].replace(' mg/cm²', '') : read[0];
 }
 
 // The list's frame, drawn once: the search, the table and the foot. What is listed is bfDraw's.
@@ -23886,6 +23924,7 @@ function bfDraw(tab) {
   const groups = q ? bfFind(at.all, at.rows, sel, q) : [{ key: at.key, opts: bfOptions(at.rows, sel, at.key) }];
   const isOn = o => (sel.get(o.key) || new Set()).has(o.v);
   const note = !groups.length ? `No cell build here has “${q}”.`
+    : !q && groups[0].opts.some(o => bfRanged(o.key, o.v)) ? 'A range includes its first number, not its last.'
     : q || groups[0].opts.some(o => o.v) ? ''
     : groups[0].opts.length ? 'No sample here has one stored.' : 'No samples to choose from.';
   const sig = JSON.stringify([note, groups.map(g => [g.key, g.opts.map(o => o.v)])]);

@@ -8,6 +8,10 @@ read New for 21 days), `quiet: yes` (listed, lighting nothing) and `admin: yes` 
 an Admin tag, lighting nothing), then a few sentences. A change to the words alone needs no note. The check
 (scripts/helpers/test_help.py) reads this file, and `--release` stamps it once a note is at the top.
 
+## 2026-12-22 · Loading ranges in the Cell build filter
+quiet: yes
+Under Cell build in Recall and in Comparisons, the anode’s and the cathode’s loadings are listed in ranges of 0.05 mg/cm², each with how many samples are in it, rather than one by one. A range includes its first number, not its last: a loading of 0.40 is in 0.40–0.45. Ranges ticked side by side read as one, and the search takes a loading (0.4) or a range of your own (0.35-0.45). A sample’s own loading still reads as it was entered, in the Cell build column and in its details.
+
 ## 2026-12-22 · Sample details in Recall and Comparisons
 show: rc.details, cmp.details
 Recall has a Cell build column, and Comparisons shows each sample’s build under its name. Details, or the ⓘ beside a name, opens the sample’s details: its stand, area, dates and who analysed it, what its cell was built from, and its key values, each at its best step, with where that was measured and its range over the steps. A durability test is shown whole: a fuel cell’s hours to death, or so far, what its OCV started at and lost, and its crossover and short at the end; an electrolyzer’s degradation rate, and its voltage at the start and the end. From there, open its run, start a new analysis, download its workbook, or edit its build in Admin.

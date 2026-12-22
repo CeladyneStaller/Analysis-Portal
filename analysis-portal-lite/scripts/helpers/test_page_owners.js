@@ -62,14 +62,14 @@ function makeDoc() {
            querySelectorAll: () => [] };
 }
 
-const CONSTS = ['LK_MONTHS', 'FILTER_FIELDS', 'ownWhen', 'SB_SIDES', 'BF_ROWS', 'BF_KEYS'];
+const CONSTS = ['LK_MONTHS', 'FILTER_FIELDS', 'ownWhen', 'SB_SIDES', 'BF_ROWS', 'BF_KEYS', 'BF_RANGE'];
 const FNS = ['escapeHtml', 'escapeAttr', 'lkDate', 'lkAnd', 'lkSome', 'lkPerson', 'lkClaims', 'lkBy', 'lkStrip',
              'ownKeys', 'ownPasses', 'ownCell', 'ownCellHtml', 'ownOptions', 'ownText', 'ownPopHtml', 'ownCompare',
              'ownSortRows', 'sortRuns', 'setSort', 'vfOwnSync', 'vfRenderBy', 'vfToggleBy', 'vfSetBy', 'renderFilterChips',
              'cmpSortHow', 'cmpSyncBy', 'cmpToggleBy', 'cmpSetBy', 'cmpClearFilter', 'cmpClearFilters', 'trShownRuns',
              'trSyncBy', 'trToggleBy', 'trSetBy', 'renderViewRuns', 'vfTogglePop', 'ownPlacePop', 'vfToggleByPop',
              'cmpToggleByPop', 'trToggleByPop', 'ownFillPop', 'ownKeyOpen', 'blankWhy',
-             'sbKey', 'bfName', 'bfText', 'bfOrder', 'bfTicked', 'bfChips'];       // Cell build's chips (test_page_build_filter.js)
+             'sbKey', 'bfName', 'bfRangeEnd', 'bfRanged', 'bfText', 'bfOrder', 'bfRead', 'bfTicked', 'bfChips'];       // Cell build's chips (test_page_build_filter.js)
 
 // Each load gets its own globals; `set` writes them, `get` reads them.
 function load(page, doc) {

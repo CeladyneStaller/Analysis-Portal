@@ -345,11 +345,11 @@
    "does": "Opens the Cell Build table: pick a field, such as Membrane lot or the anode’s Type, and tick what to list. Ticks in one field are alternatives; every field ticked must match. The search looks in every field. Not recorded: none stored. None with a GDE or PTE: a layer that takes no tape.",
    "group": "Adding curves",
    "where": "Over the list at the bottom.",
-   "find": "cell build information membrane lot gdl gde ptl pte tape loading layer type anode cathode filter"
+   "find": "cell build information membrane lot gdl gde ptl pte tape loading range layer type anode cathode filter"
   },
   "cmp.build.field": {
    "label": "A field",
-   "does": "Lists what the samples have for this part of the cell, each with how many have it, to tick the ones to list. The button reads the value ticked, or how many are.",
+   "does": "Lists what the samples have for this part of the cell, each with how many have it, to tick the ones to list. Loadings are in ranges of 0.05 mg/cm²: 0.40–0.45 is from 0.40 up to, not including, 0.45. The button reads the value ticked, or how many are.",
    "group": "Adding curves",
    "where": "In the Cell build list."
   },

@@ -1,6 +1,6 @@
 /* Offline harness for Cell build, the filter Recall and Comparisons share (app/templates/index.html; December 2026): what
-   a sample has for each field (bfValue), whether it passes (bfPasses), the values to tick with their counts (bfOptions)
-   and what the search finds (bfFind), how it all reads; then the control and its list drawn on a small fake page
+   a sample has for each field (bfValue), a loading's range (bfRange), whether it passes (bfPasses), the values to tick
+   with their counts (bfOptions) and what the search finds (bfFind), how it all reads; then the control and its list drawn on a small fake page
    (page_dom.js) from the page's own markup, and used: Recall's table (applyViewFilters), Comparisons' Add curves
    (cmpRenderPick) and the custom plot's list (cpRenderPick), each run as the page has it over stand-ins for what they
    draw with. Then small breaks of them that these checks must catch. Every name and number is invented.
@@ -44,9 +44,10 @@ function anchorOf(page, id) {
   return page.slice(from, page.indexOf('</span>', pop) + 7);
 }
 
-const CONSTS = ['FILTER_FIELDS', 'SB_SIDES', 'SB_BARE', 'inFamily', 'BF_ROWS', 'BF_KEYS', 'BF_TABS', 'BF_AT', 'cpIsTest', 'cpCounts', 'cpId', 'cpOn', 'ownWhen'];
+const CONSTS = ['FILTER_FIELDS', 'SB_SIDES', 'SB_BARE', 'inFamily', 'BF_ROWS', 'BF_KEYS', 'BF_TABS', 'BF_AT', 'BF_RANGE', 'cpIsTest', 'cpCounts', 'cpId', 'cpOn', 'ownWhen'];
 const FNS = ['escapeHtml', 'escapeAttr', 'lkValueText', 'lkAnd', 'lkSome', 'lkPerson', 'lkBy', 'lkClaims', 'lkClaimable', 'sbKey', 'sbBare', 'sbText', 'runKey',
-             'bfName', 'bfValue', 'bfText', 'bfPasses', 'bfOrder', 'bfCounts', 'bfOpts', 'bfOptions', 'bfFind', 'bfTicked', 'bfChips', 'bfControlText', 'bfCellText', 'bfPopHtml', 'bfOptHtml',
+             'bfName', 'bfValue', 'bfRange', 'bfRangeEnd', 'bfRanged', 'bfListed', 'bfText', 'bfPasses', 'bfOrder', 'bfCounts', 'bfOpts', 'bfOptions',
+             'bfFindsLoading', 'bfFind', 'bfRead', 'bfTicked', 'bfChips', 'bfControlText', 'bfCellText', 'bfPopHtml', 'bfOptHtml',
              'bfSync', 'bfDraw', 'bfToggle', 'bfPlace', 'bfKey', 'bfPick', 'bfSearch', 'bfTick', 'bfClear', 'bfRedraw',
              'vfTogglePop', 'ownKeys', 'ownPasses', 'ownText', 'ownCell', 'ownCellHtml', 'ownSortRows', 'ownCompare', 'ownKeyOpen', 'cmpSortHow',
              'clearFilter', 'clearAllFilters', 'renderFilterChips', 'applyViewFilters', 'standFamily', 'familyFilter', 'standMatches',
@@ -143,15 +144,25 @@ function checks(page) {
      ['membrane', 'membrane lot', 'anode tape lot', 'anode loading', 'cathode type', 'cathode loading']);
   eq('a sample\'s values, a loading as a number reads', ['membrane', 'anode_lot', 'anode_loading', 'loading'].map(k => G.bfValue(S1, k)), ['BM-15R', 'GL-12', '0.1', '0.25']);
   eq('…stored as text, or with a float\'s tail, the same', [G.bfValue({ build: { values: { loading: '0.40' } } }, 'loading'), G.bfValue({ build: { values: { loading: 0.1 + 0.2 } } }, 'loading')], ['0.4', '0.3']);
-  eq('…on the anode too', [G.bfValue({ build: { values: { anode_loading: '0.40' } } }, 'anode_loading'), G.bfText('anode_loading', '0.4')], ['0.4', '0.4 mg/cm²']);
+  eq('…on the anode too', G.bfValue({ build: { values: { anode_loading: '0.40' } } }, 'anode_loading'), '0.4');
   eq('…a text that isn\'t a number, as it is', G.bfValue({ build: { values: { loading: 'low' } } }, 'loading'), 'low');
   eq('…a type or lot that reads as a number is left as typed', G.bfValue({ build: { values: { anode_lot: ' 0040 ' } } }, 'anode_lot'), '0040');
   eq('no tape on a GDE or a PTE: which', [G.bfValue(S2, 'cathode_tape'), G.bfValue(S2, 'cathode_tape_lot'), G.bfValue(E6, 'anode_tape')], [' GDE', ' GDE', ' PTE']);
   eq('…on a GDL, not recorded', [G.bfValue(S3, 'anode_tape_lot'), G.bfValue(S5, 'cathode_tape'), G.bfValue(S5, 'anode_layer')], ['', '', '']);
   eq('…and so is anything else a GDE has none of', G.bfValue({ build: { values: { cathode_layer: 'GDE', cathode_type: 'GDE-P40' } } }, 'cathode_lot'), '');
   eq('no build stored: nothing for any field', [S4, {}, null, { build: null }, { build: { values: null } }].map(r => G.bfValue(r, 'membrane')), ['', '', '', '', '']);
-  eq('how a value reads', [G.bfText('anode_type', 'GDL-C230'), G.bfText('loading', '0.4'), G.bfText('loading', 'low'), G.bfText('anode_tape', ' PTE'), G.bfText('membrane', '')],
-     ['GDL-C230', '0.4 mg/cm²', 'low', 'None with a PTE', 'Not recorded']);
+  eq('how one reads in the list', [G.bfText('anode_type', 'GDL-C230'), G.bfText('loading', '0.40'), G.bfText('anode_loading', '1.95'), G.bfText('loading', 'low'), G.bfText('anode_tape', ' PTE'), G.bfText('membrane', '')],
+     ['GDL-C230', '0.40–0.45 mg/cm²', '1.95–2.00 mg/cm²', 'low', 'None with a PTE', 'Not recorded']);
+
+  // ── a loading, by its range ──
+  const loaded = v => run('BX8-S1', 'fc', { loading: v }), rangeOf = v => G.bfListed(loaded(v), 'loading');
+  eq('from its first number up to, not including, its last', [0, 0.049, 0.05, 0.38, 0.399, 0.4, 0.42, 0.449, 0.45, 2, 12.34].map(rangeOf), ['0.00', '0.00', '0.05', '0.35', '0.35', '0.40', '0.40', '0.40', '0.45', '2.00', '12.30']);
+  const steps = [...Array(200)].map((_, i) => (i + 1) / 20);
+  eq('every 0.05 up to 10 starts one; a hair under it is in the one before', [steps.filter(x => rangeOf(x) !== x.toFixed(2)), steps.filter(x => rangeOf(Number((x - 0.0001).toFixed(4))) !== (x - 0.05).toFixed(2))], [[], []]);
+  eq('…as a float comes out, or stored as text', [0.1 + 0.2, 0.05 * 3, 0.7 * 0.5, '0.40', ' .4 '].map(rangeOf), ['0.30', '0.15', '0.35', '0.40', '0.40']);
+  eq('…on either side', [G.bfListed(S1, 'anode_loading'), G.bfListed(S1, 'loading'), G.bfListed(E6, 'anode_loading')], ['0.10', '0.25', '2.00']);
+  eq('words stored for one, or none: as they are', [rangeOf('low'), rangeOf(''), G.bfListed(S4, 'loading')], ['low', '', '']);
+  eq('any other field as it is, a lot that reads as a loading too', [G.bfListed({ build: { values: { anode_lot: '0.42' } } }, 'anode_lot'), G.bfListed(S2, 'cathode_tape'), G.bfText('anode_lot', '0.42')], ['0.42', ' GDE', '0.42']);
 
   // ── passing ──
   const pass_ = sel => names(RUNS.filter(r => G.bfPasses(r, map(sel))));
@@ -161,14 +172,20 @@ function checks(page) {
   eq('two fields: both', pass_({ membrane: ['BM-15R'], cathode_layer: ['GDE'] }), ['BX7-S2']);
   eq('not recorded: no build, or a build without it', pass_({ anode_type: [''] }), ['BX6-S4', 'BX6-S5']);
   eq('no tape with a GDE is not "not recorded"', [pass_({ cathode_tape: [' GDE'] }), pass_({ cathode_tape: [''] })], [['BX7-S2', 'BX6-S3', 'EL5-A6'], ['BX6-S4', 'BX6-S5']]);
-  eq('a field left out, for its own counts', names(RUNS.filter(r => G.bfPasses(r, map({ membrane: ['BM-12'], loading: ['0.4'] }), 'membrane'))), ['BX7-S2', 'BX6-S3', 'BX6-S5', 'EL5-A6']);
+  eq('a field left out, for its own counts', names(RUNS.filter(r => G.bfPasses(r, map({ membrane: ['BM-12'], loading: ['0.40'] }), 'membrane'))), ['BX7-S2', 'BX6-S3', 'BX6-S5', 'EL5-A6']);
+  const MEASURED = [0.38, 0.4, 0.418, 0.449, 0.45, 'low'].map((v, i) => run('BX8-S' + (i + 1), 'fc', { membrane: 'BM-9', loading: v })).concat(S4);
+  const within = sel => names(MEASURED.filter(r => G.bfPasses(r, map(sel))));
+  eq('a range: the loadings in it, its first number but not its last', [within({ loading: ['0.40'] }), within({ loading: ['0.35', '0.45'] })], [['BX8-S2', 'BX8-S3', 'BX8-S4'], ['BX8-S1', 'BX8-S5']]);
+  eq('…beside words, and none', [within({ loading: ['low'] }), within({ loading: [''] })], [['BX8-S6'], ['BX6-S4']]);
   eq('a field with no tick left asks nothing', names(RUNS.filter(r => G.bfPasses(r, new Map([['membrane', new Set()]])))).length, 6);
 
   // ── the values to tick ──
   const opts = (rows, sel, key) => G.bfOptions(rows, map(sel), key).map(o => [o.text, o.n]);
   eq('A–Z with numbers as numbers, Not recorded last', opts(RUNS, {}, 'membrane'), [['BM-9', 1], ['BM-12', 1], ['BM-15R', 2], ['BM-50E', 1], ['Not recorded', 1]]);
-  eq('loadings by size', G.bfOrder('anode_loading', ['2', '0.1', '', '0.05', '10']), ['0.05', '0.1', '2', '10', '']);
-  eq('lots alike as numbers in an order of their own, whichever is ticked', [['ML-2', 'ML-02', 'ML-1'], ['ML-02', 'ML-2', 'ML-1']].map(v => G.bfOrder('membrane_lot', v)), [['ML-1', 'ML-02', 'ML-2'], ['ML-1', 'ML-02', 'ML-2']]);
+  eq('ranges by size, then words, then Not recorded', G.bfOrder(['2.00', '0.10', '', 'low', '0.05', '10.00', '1.95']), ['0.05', '0.10', '1.95', '2.00', '10.00', 'low', '']);
+  eq('…each with the samples in it', opts(MEASURED, {}, 'loading'), [['0.35–0.40 mg/cm²', 1], ['0.40–0.45 mg/cm²', 3], ['0.45–0.50 mg/cm²', 1], ['low', 1], ['Not recorded', 1]]);
+  eq('…one ticked that none is in now, still there', opts([S3], { loading: ['0.25'] }, 'loading'), [['0.25–0.30 mg/cm²', 0], ['0.40–0.45 mg/cm²', 1]]);
+  eq('lots alike as numbers in an order of their own, whichever is ticked', [['ML-2', 'ML-02', 'ML-1'], ['ML-02', 'ML-2', 'ML-1']].map(v => G.bfOrder(v)), [['ML-1', 'ML-02', 'ML-2'], ['ML-1', 'ML-02', 'ML-2']]);
   eq('no tape before Not recorded, after the tapes', opts(RUNS, {}, 'cathode_tape'), [['CT-41', 1], ['None with a GDE', 3], ['Not recorded', 2]]);
   eq('counted under the other fields\' ticks, not its own', opts(RUNS, { membrane: ['BM-15R'], cathode_layer: ['GDE'] }, 'membrane'), [['BM-12', 1], ['BM-15R', 1], ['BM-50E', 1]]);
   eq('…so another field lists what goes with them', opts(RUNS, { membrane: ['BM-15R'] }, 'membrane_lot'), [['ML-02', 1], ['ML-04', 1]]);
@@ -182,17 +199,30 @@ function checks(page) {
   eq('one the other filters leave out: 0', find(RUNS, [S3], {}, 'ML-0'), [['membrane_lot', 'ML-02 0', 'ML-04 0']]);
   eq('no tape and Not recorded are not values to find', find(RUNS, RUNS, {}, 'gde').map(g => g[0]), ['cathode_layer', 'cathode_type']);
   eq('nothing of that', find(RUNS, RUNS, {}, 'zz'), []);
-  eq('a loading as it is typed: its number, with a 0 more, or as it reads', ['0.4', '0.40', '.4', '0.4 mg', '0.05'].map(q => find(RUNS, RUNS, {}, q)),
-     [...Array(4).fill([['loading', '0.4 mg/cm² 4']]), [['anode_loading', '0.05 mg/cm² 1']]]);
+  const ranges = q => find(MEASURED, MEASURED, {}, q).flatMap(g => g.slice(1).map(x => x.replace(' mg/cm²', '')));
+  eq('a loading typed: the range it is in, with a 0 more or its unit, stored or not', ['0.40', '0.400', '0.41', '.44', '0.40 m', '0.40mg/cm²'].map(ranges), Array(6).fill(['0.40–0.45 3']));
+  eq('…and the ranges of those it is part of, as they read', ['0.4', '0.44', '0.38'].map(ranges), [['0.40–0.45 3', '0.45–0.50 1'], ['0.40–0.45 3'], ['0.35–0.40 1']]);
+  eq('…not one it is only the end of', ['0.3', '0.45', '2.05'].map(q => find(RUNS, RUNS, {}, q)), [[], [], []]);
+  eq('…on either side', find(RUNS, RUNS, {}, '0.05'), [['anode_loading', '0.05–0.10 mg/cm² 1']]);
+  eq('a range typed: the loadings in it, with a hyphen, a dash or spaces', ['0.35-0.45', '0.35–0.45', '0.35 - 0.45', '.35-.45 mg/cm²', '0.35 – 0.45 mg'].map(ranges), Array(5).fill(['0.35–0.40 1', '0.40–0.45 3']));
+  eq('…its first number with it, not its last', ['0.25-0.35', '0.1-0.25'].map(q => find(RUNS, RUNS, {}, q)), [[['loading', '0.25–0.30 mg/cm² 1']], [['anode_loading', '0.10–0.15 mg/cm² 2']]]);
+  eq('…one of the list\'s, or part of it', ['0.40-0.45', '0.40–0.45 mg/cm²', '0.40-'].map(ranges), Array(3).fill(['0.40–0.45 3']));
+  eq('its unit: every range; letters of it alone: none', [ranges('mg'), ranges('gm'), ranges('lo')], [['0.35–0.40 1', '0.40–0.45 3', '0.45–0.50 1'], [], ['low 1']]);
   eq('…and only a loading: a lot is found as it is written', find([run('BX8-S2', 'fc', { anode_lot: '0040' })], [], {}, '40').concat(find([run('BX8-S2', 'fc', { anode_lot: '0040' })], [], {}, '40.0')), [['anode_lot', '0040 0']]);
 
   // ── the words ──
   const four = map({ membrane: ['BM-9', 'BM-15R', 'BM-12', 'BM-50E'] });
   eq('a field\'s ticks, past three the first two', [G.bfTicked(map({ membrane: ['BM-15R', 'BM-9'] }), 'membrane'), G.bfTicked(four, 'membrane')], ['BM-9, BM-15R', 'BM-9, BM-12 and 2 more']);
-  eq('the chips, in the table\'s order', G.bfChips(map({ loading: ['0.4'], membrane: ['BM-9'], cathode_tape: [' GDE'] })),
-     [['membrane', 'membrane', 'BM-9'], ['cathode_tape', 'cathode tape', 'None with a GDE'], ['loading', 'cathode loading', '0.4 mg/cm²']]);
-  eq('the control: any, one field, several', [{}, { loading: ['0.4'] }, { loading: ['0.4'], membrane: [''] }].map(s => G.bfControlText(map(s))), ['Any', 'cathode loading 0.4 mg/cm²', '2 fields']);
+  const ticked = (...v) => G.bfTicked(map({ loading: v }), 'loading');
+  eq('ranges ticked side by side read as one, whatever the order they were ticked in', [ticked('0.40'), ticked('0.40', '0.35'), ticked('0.10', '0.05', '0.15', '0.20')], ['0.40–0.45 mg/cm²', '0.35–0.45 mg/cm²', '0.05–0.25 mg/cm²']);
+  eq('…those apart, words and Not recorded each on their own', [ticked('0.25', '0.40', '0.45'), ticked('0.40', '', 'low')], ['0.25–0.30 mg/cm², 0.40–0.50 mg/cm²', '0.40–0.45 mg/cm², low, Not recorded']);
+  eq('…every pair up to 10', steps.slice(0, -1).filter(x => ticked((x + 0.05).toFixed(2), x.toFixed(2)) !== `${x.toFixed(2)}–${(x + 0.1).toFixed(2)} mg/cm²`), []);
+  eq('the chips, in the table\'s order', G.bfChips(map({ loading: ['0.40', '0.45'], membrane: ['BM-9'], cathode_tape: [' GDE'] })),
+     [['membrane', 'membrane', 'BM-9'], ['cathode_tape', 'cathode tape', 'None with a GDE'], ['loading', 'cathode loading', '0.40–0.50 mg/cm²']]);
+  eq('the control: any, one field, several', [{}, { loading: ['0.40'] }, { loading: ['0.40'], membrane: [''] }].map(s => G.bfControlText(map(s))), ['Any', 'cathode loading 0.40–0.45 mg/cm²', '2 fields']);
   eq('a table cell: any, one, several', [G.bfCellText(map({}), 'membrane'), G.bfCellText(map({ membrane: ['BM-9'] }), 'membrane'), G.bfCellText(four, 'membrane')], ['Any', 'BM-9', '4 ticked']);
+  eq('…a loading without its unit, side by side as one, else how many', [['0.40'], ['0.40', '0.35'], ['0.40', '0.30'], ['0.40', '0.35', ''], ['']].map(v => G.bfCellText(map({ loading: v }), 'loading')), ['0.40–0.45', '0.35–0.45', '2 ticked', '3 ticked', 'Not recorded']);
+  eq('…a tape with a loading in its name: all of it', G.bfCellText(map({ anode_tape: ['CT 0.4 mg/cm² Pt'] }), 'anode_tape'), 'CT 0.4 mg/cm² Pt');
 
   // ── Recall ──
   G.set({ runs: RUNS });
@@ -229,11 +259,12 @@ function checks(page) {
   eq('Analysed by counts under it; its own list doesn\'t count itself', [names(G.log().by[1]), names(G.log().by[0]).length, names(G.BF_AT.rc.rows).length], [['BX7-S1', 'BX7-S2'], 6, 6]);
   G.bfPick('rc', 'loading');
   eq('another field: what goes with the first', [listed(pop), cellOf(pop, 'loading').classList.contains('open'), cellOf(pop, 'membrane').classList.contains('open')],
-     [['# cathode loading', ['0.25 mg/cm²', 1], ['0.4 mg/cm²', 1]], true, false]);
-  G.bfTick('rc', 'loading', '0.4');
-  eq('both hold', [names(G.log().rows), plain(G.el('vf-build-val')), pop.querySelectorAll('.bf-cell.set').map(plain)], [['BX7-S2'], '2 fields', ['BM-15R', '0.4 mg/cm²']]);
+     [['# cathode loading', ['0.25–0.30 mg/cm²', 1], ['0.40–0.45 mg/cm²', 1], '! A range includes its first number, not its last.'], true, false]);
+  G.bfTick('rc', 'loading', '0.40');
+  eq('both hold', [names(G.log().rows), plain(G.el('vf-build-val')), pop.querySelectorAll('.bf-cell.set').map(plain)], [['BX7-S2'], '2 fields', ['BM-15R', '0.40–0.45']]);
+  eq('the cell says the rest of it to a screen reader and in its card', [cellOf(pop, 'loading').getAttribute('aria-label'), cellOf(pop, 'loading').dataset.note], ['Cathode loading: 0.40–0.45 mg/cm²', 'Ticked: 0.40–0.45 mg/cm².']);
   eq('the switch\'s numbers count under it', G.el('vfFamily').querySelectorAll('.vf-famn').map(plain), ['1', '0', '1']);
-  G.bfTick('rc', 'loading', '0.4');
+  G.bfTick('rc', 'loading', '0.40');
   eq('unticked: the field is let go', [names(G.log().rows), [...G.get('VF_BUILD').keys()]], [['BX7-S1', 'BX7-S2'], ['membrane']]);
 
   // its search
@@ -386,7 +417,7 @@ function checks(page) {
   G.set({ cf: { by: new Set(), stand: 'FCTS 3' } }); G.cmpRenderPick();
   eq('…and under the stand', [rowsIn(), listed(cp).slice(1)], [[], [['BM-9', 1], ['BM-12', 1], ['BM-15R', 0, 'on']]]);
   G.set({ cf: { stand: '' } });
-  G.bfTick('cmp', 'loading', '0.4');
+  G.bfTick('cmp', 'loading', '0.40');
   G.cmpClearFilter('build:membrane');
   eq('a chip\'s × clears its field alone', [[...G.get('CF').build.keys()], rowsIn()], [['loading'], ['BX7-S2', 'BX6-S3', 'BX6-S5']]);
   G.cmpClearFilters();
@@ -440,24 +471,49 @@ const MUTANTS = [
   ['no tape with a GDE taken for not recorded', "  return sbBare(layer) ? ' ' + layer : '';", "  return '';"],
   ['a tape\'s lot on a GDE not recorded', "  const side = SB_SIDES.find(s => key === sbKey(s, 'tape') || key === sbKey(s, 'tape_lot'));\n  const layer", "  const side = SB_SIDES.find(s => key === sbKey(s, 'tape'));\n  const layer"],
   ['every field read as if on a GDE', "  const side = SB_SIDES.find(s => key === sbKey(s, 'tape') || key === sbKey(s, 'tape_lot'));\n  const layer", "  const side = SB_SIDES.find(s => key.startsWith(s));\n  const layer"],
-  ['any field enough', '    if (key !== but && want.size && !want.has(bfValue(entry, key))) return false;\n  }\n  return true;', '    if (key !== but && want.size && want.has(bfValue(entry, key))) return true;\n  }\n  return !sel.size;'],
-  ['its own counts under its own ticks', "    if (!bfPasses(r, sel, key)) return;\n    const v = bfValue(r, key);", "    if (!bfPasses(r, sel)) return;\n    const v = bfValue(r, key);"],
-  ['counts under no other field', "    if (!bfPasses(r, sel, key)) return;\n    const v = bfValue(r, key);", "    const v = bfValue(r, key);"],
+  ['any field enough', '    if (key !== but && want.size && !want.has(bfListed(entry, key))) return false;\n  }\n  return true;', '    if (key !== but && want.size && want.has(bfListed(entry, key))) return true;\n  }\n  return !sel.size;'],
+  ['its own counts under its own ticks', "    if (!bfPasses(r, sel, key)) return;\n    const v = bfListed(r, key);", "    if (!bfPasses(r, sel)) return;\n    const v = bfListed(r, key);"],
+  ['counts under no other field', "    if (!bfPasses(r, sel, key)) return;\n    const v = bfListed(r, key);", "    const v = bfListed(r, key);"],
+  ['ranges of 0.1', 'const BF_RANGE = 0.05;', 'const BF_RANGE = 0.1;'],
+  ['a range with its last number, not its first', 'Math.floor(Number(loading) / BF_RANGE + 1e-6)', '(Math.ceil(Number(loading) / BF_RANGE - 1e-6) - 1)'],
+  ['the nearest 0.05', 'Math.floor(Number(loading) / BF_RANGE + 1e-6)', 'Math.round(Number(loading) / BF_RANGE)'],
+  ['a range\'s first number lost to a float', 'Math.floor(Number(loading) / BF_RANGE + 1e-6)', 'Math.floor(Number(loading) / BF_RANGE)'],
+  ['a range that ends where it starts', 'return (Number(range) + BF_RANGE).toFixed(2);', 'return range;'],
+  ['a lot read as a loading', "  return /loading$/.test(key) && value !== '' && isFinite(value);", "  return value !== '' && isFinite(value);"],
+  ['words for a loading put in a range', "  return /loading$/.test(key) && value !== '' && isFinite(value);", "  return /loading$/.test(key) && value !== '';"],
+  ['none stored put in the first range', "  return /loading$/.test(key) && value !== '' && isFinite(value);", '  return /loading$/.test(key) && isFinite(value);'],
+  ['a tick by the loading itself', '!want.has(bfListed(entry, key))) return false;', '!want.has(bfValue(entry, key))) return false;'],
+  ['a count by the loading itself', "    if (!bfPasses(r, sel, key)) return;\n    const v = bfListed(r, key);", "    if (!bfPasses(r, sel, key)) return;\n    const v = bfValue(r, key);"],
   ['a tick no sample has dropped', '  const n = new Map([...(sel.get(key) || [])].map(v => [v, 0]));\n  rows', '  const n = new Map();\n  rows'],
-  ['values in the order of their letters', "(Number(a) - Number(b)) || 0 : 0) || a.localeCompare(b, undefined, { numeric: true })\n", "(Number(a) - Number(b)) || 0 : 0)\n"],
+  ['values in the order of their letters', 'rank(a) - rank(b) || a.localeCompare(b, undefined, { numeric: true })\n', 'rank(a) - rank(b)\n'],
+  ['numbers in the order of their digits', 'a.localeCompare(b, undefined, { numeric: true })\n', 'a.localeCompare(b)\n'],
   ['lots alike as numbers in the order ticked', "\n    || (a < b ? -1 : a > b ? 1 : 0));", ');'],
-  ['loadings as text', "    || (/loading$/.test(key) ? (Number(a) - Number(b)) || 0 : 0)", '    '],
   ['Not recorded first', "  const rank = v => (!v ? 2 : v[0] === ' ' ? 1 : 0);", "  const rank = v => (!v ? -1 : v[0] === ' ' ? 1 : 0);"],
-  ['the search case by case', '(bfText(key, v).toLowerCase().includes(want)', '(bfText(key, v).includes(want)'],
+  ['the search case by case', ' : v.toLowerCase().includes(want));', ' : v.includes(want));'],
   ['the search untrimmed', "  const want = q.trim().toLowerCase();", "  const want = q.toLowerCase();"],
   ['the search finds no-tape', "  const hit = (key, v) => v && v[0] !== ' ' && (", '  const hit = (key, v) => v && ('],
-  ['the search in what is listed alone', '[...new Set(all.map(r => bfValue(r, key))', '[...new Set(rows.map(r => bfValue(r, key))'],
+  ['the search in what is listed alone', '    const found = all.filter(r => hit(', '    const found = rows.filter(r => hit('],
   ['the search shows fields with nothing', '.filter(g => g.opts.length);\n}\n\n// A field\'s ticks', ';\n}\n\n// A field\'s ticks'],
-  ['a loading found only as it reads', "\n    || (/loading$/.test(key) && Number(v) === Number(want)));", ');'],
-  ['a lot found by its number', "(/loading$/.test(key) && Number(v) === Number(want))", '(Number(v) === Number(want))'],
+  ['a loading found only as it reads', 'return loading.includes(typed) || range === bfRange(from);', 'return loading.includes(typed);'],
+  ['a loading found only by the range it is in', 'return loading.includes(typed) || range === bfRange(from);', 'return range === bfRange(from);'],
+  ['a lot found by its number', '(bfRanged(key, v) ? bfFindsLoading(v, want) :', '(isFinite(v) ? bfFindsLoading(v, want) :'],
+  ['a range typed not read', ' || (Number(loading) >= from && Number(loading) < to);', ';'],
+  ['a range typed with its last number', '(Number(loading) >= from && Number(loading) < to)', '(Number(loading) >= from && Number(loading) <= to)'],
+  ['a range typed without its first', '(Number(loading) >= from && Number(loading) < to)', '(Number(loading) > from && Number(loading) < to)'],
+  ['a loading typed with its unit not read', ".replace(/\\s*m(g.*)?$/, '')", ''],
+  ['a dash typed not read', 'want.replace(/\\s*[–-]\\s*/g, \'-\')', 'want'],
+  ['letters of the unit found', "replace('–', '-').includes(text)", "replace('–', '-').includes(typed)"],
+  ['a range found by its label\'s end', '  if (to === undefined && !isNaN(from)) return loading.includes(typed) || range === bfRange(from);\n', '  if (to === undefined && !isNaN(from) && range === bfRange(from)) return true;\n'],
+  ['a range found and its loading listed', '.map(r => bfListed(r, key));\n    return { key, opts', '.map(r => bfValue(r, key));\n    return { key, opts'],
+  ['ranges side by side each on its own', "    if (end && last && last[1] === v) last[1] = end; else read.push([v, end]);", '    read.push([v, end]);'],
+  ['ranges apart read as one', 'if (end && last && last[1] === v) last[1]', 'if (end && last && last[1]) last[1]'],
+  ['a cell with the unit it has no room for', "/loading$/.test(key) ? read[0].replace(' mg/cm²', '') : read[0];", 'read[0];'],
+  ['a name cut at its loading', "/loading$/.test(key) ? read[0].replace(' mg/cm²', '') : read[0];", "read[0].replace(' mg/cm²', '');"],
+  ['ranges with no word on their ends', "    : !q && groups[0].opts.some(o => bfRanged(o.key, o.v)) ? 'A range includes its first number, not its last.'\n", ''],
+  ['that word under every field', "    : !q && groups[0].opts.some(o => bfRanged(o.key, o.v)) ? 'A range", "    : !q && groups[0].opts.some(o => o.v) ? 'A range"],
   ['the control silent about several', "  return !on.length ? 'Any' : on.length === 1 ? `${on[0][1]} ${on[0][2]}` : `${on.length} fields`;", "  return !on.length ? 'Any' : `${on[0][1]} ${on[0][2]}`;"],
   ['chips in the order ticked', '  return BF_KEYS.filter(key => sel.has(key)).map(key =>', '  return [...sel.keys()].map(key =>'],
-  ['a cell silent about several', "n > 1 ? `${n} ticked` : bfTicked(sel, key);", 'bfTicked(sel, key);'],
+  ['a cell silent about several', "read.length > 1 ? `${n} ticked` : /loading", '/loading'],
   ['a card with no name', '    b.dataset.name = name;  ', '    '],
   ['a card with nothing of what is ticked', '    if (ticked) b.dataset.note', '    if (false) b.dataset.note'],
   ['a card with what was ticked before', '; else delete b.dataset.note;', ';'],
