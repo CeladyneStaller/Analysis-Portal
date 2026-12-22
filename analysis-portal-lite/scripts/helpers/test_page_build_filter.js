@@ -107,6 +107,7 @@ function load(page, me) {
     function cmpShownUnits(r) { return cmpUnitsFor(r, CMP_TYPE); }
     function cmpFillStands() {} function cmpSyncCondPop() {} function cmpStepVocab() { return []; } function pickGrip() { return ''; } function nameColApply() {}
     function cmpSyncBy(all, rows) { LOG.cby = [all, rows]; }
+    const sdInfoHtml = () => '', sdLineHtml = () => '';       // the build under each name, test_page_details.js's
     // the custom plot: one quantity, V @ 1 A/cm², on its left axis
     var X = { key: 'j', fam: 'perf', unit: 'A/cm²' }, CP = { assign: { perf: { v1: { side: 'L', ord: 0, shape: 0 } }, dur: { v1: { side: 'L', ord: 0, shape: 0 } } }, curves: {}, has: 'any' };
     const CP_Q = { perf: [{ id: 'v1', name: 'V @ 1 A/cm²' }], dur: [{ id: 'v1', name: 'V @ 1 A/cm²' }] }, CP_SHAPES = ['o'];

@@ -108,6 +108,7 @@ function load(page, doc) {
     function runDateTitle() { return ''; }
     var _regByName = {};
     function anaOf(a) { return a; }
+    function sdCellHtml() { return '<b>build</b>'; }          // the Cell build column, test_page_details.js's
     var __cols = [];
     ${CONSTS.map(n => constSrc(page, n)).join('\n')}
     ${FNS.map(n => fnSrc(page, n)).join('\n')}
@@ -364,14 +365,14 @@ function checks(page) {
   ok('yours first', html.indexOf('261209_CT9-S2-BOL') < html.indexOf('261205_CT9-S3-BOL'));
   RC.set('__cols', ['ecsa::Average ECSA']); RC.set('VF_COLS', new Set(['ecsa::Average ECSA']));   // grouped: the band
   g.renderViewRuns(RUNS.slice(0, 1));
-  ok('the group band spans the column too', D.els.viewRunsHost.innerHTML.includes('<th colspan="5"></th>'));
+  ok('the group band spans the column too', D.els.viewRunsHost.innerHTML.includes('<th colspan="6"></th>'));
   RC.set('VF_CLAIM', true);
   g.renderViewRuns(RUNS.slice(0, 1));
-  ok('…and the tick', D.els.viewRunsHost.innerHTML.includes('<th colspan="6"></th>'));
+  ok('…and the tick', D.els.viewRunsHost.innerHTML.includes('<th colspan="7"></th>'));
   RC.set('VF_CLAIM', false); RC.set('LK_ME', null); RC.set('_sortKey', null);
   g.renderViewRuns(RUNS.slice(0, 1));
   ok('nobody signed in: no column', !D.els.viewRunsHost.innerHTML.includes('by-cell')
-     && D.els.viewRunsHost.innerHTML.includes('<th colspan="4"></th>'));
+     && D.els.viewRunsHost.innerHTML.includes('<th colspan="5"></th>'));
 
   // ── Comparisons' list ──
   const E = makeDoc();
@@ -571,7 +572,7 @@ const PAGE_MUTANTS = [
   ['no chip', '  if (active.by) chips.push(active.claim', '  if (false) chips.push(active.claim'],
   ['a chip to press in claim mode', '  if (active.by) chips.push(active.claim', '  if (active.by) chips.push(false'],
   ['the column always', '  const owners = !!LK_ME;', '  const owners = true;'],
-  ['the band one short', "      <th colspan=\"${(VF_CLAIM ? 5 : 4) + (owners ? 1 : 0)}\"></th>", "      <th colspan=\"${VF_CLAIM ? 5 : 4}\"></th>"],
+  ['the band one short', "      <th colspan=\"${(VF_CLAIM ? 6 : 5) + (owners ? 1 : 0)}\"></th>", "      <th colspan=\"${VF_CLAIM ? 6 : 5}\"></th>"],
   ['no cell', "      ${owners ? `<td class=\"by-cell\">${ownCellHtml(r, LK_ME, _viewPeople)}</td>` : ''}", ''],
   ['Comparisons\' list shown signed out', "  if (anchor) anchor.style.display = LK_ME ? '' : 'none';\n  const sort = document.getElementById('cf-sort');",
    "  if (anchor) anchor.style.display = '';\n  const sort = document.getElementById('cf-sort');"],

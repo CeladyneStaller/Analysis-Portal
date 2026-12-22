@@ -51,6 +51,7 @@ PART_LIT = re.compile(r"""['"](?:top|an|rc|cmp|tr|adm|help|ui)\.(?:[a-z0-9]+\.)*
 # Where data-help="none" may stand, by what the element does when clicked.
 NONE_OK = [
     (re.compile(r'onclick="closeCompareModalBg\(event\)"'), "the compare window's backdrop"),
+    (re.compile(r'onclick="sdBackdrop\(event\)"'), "the sample details' backdrop"),
     (re.compile(r'onclick="closeLightbox\(event\)"'), "the plot viewer's backdrop"),
     (re.compile(r'onclick="openRunDetail\('), "a run's row in Recall"),
     (re.compile(r'onclick="openHistoricalPlot\('), "a stored plot's thumbnail"),

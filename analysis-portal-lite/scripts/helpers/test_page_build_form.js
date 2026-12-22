@@ -100,7 +100,7 @@ function load(page) {
     var SB_OPEN = { name: null }, SB_LOADED = '', SB_PUT = null, SB_TOUCHED = new Set(), SB_FILLING = null, SB_RUN = null, SB_SENT = {}, SB_LIST = null, SB_BEFORE = null;
     var LK_FILL = null, LK_NOTICE = '', LK_ME = null, sampleNameReplaceable = false, LOG = [], CLOCK = 1;
     function viewTick() { return ++CLOCK; }
-    var ADM_SAMPLES = [], ADM_PICKS = {}, ADM_PANE = 8, ADM_STATE = {}, ADM_CB = { fam: 'fc', q: '', has: '' }, ANSWER = null, TIMERS = [];
+    var ADM_SAMPLES = [], ADM_PICKS = {}, ADM_PANE = 8, ADM_STATE = {}, ADM_CB = { fam: 'fc', q: '', has: '' }, ADM_CB_WANT = null, ANSWER = null, TIMERS = [];
     const cssEscape = s => s, scriptDisplayName = s => s, lkSampleFams = () => ['fc'], lkOwnNames = (b, t) => ({ own: b || '', also: '' });
     function lkRuns() { LOG.push('read'); return Promise.resolve(_viewRuns); }
     function wireSampleNameField() {} function checkStandMismatch() {} function sbWire() {} function sbWireInput() {} function validateAllSampleNames() {}
@@ -110,7 +110,7 @@ function load(page) {
     this.out = { ${FNS.join(', ')}, SB_ADMIN, log: () => LOG, tick: () => ++CLOCK,
       get: () => ({ open: SB_OPEN, loaded: SB_LOADED, put: SB_PUT, runs: _viewRuns, fill: LK_FILL, st: ADM_STATE.cb, rows: samples, cb: ADM_CB, touched: [...SB_TOUCHED], filling: SB_FILLING }),
       set: o => { if ('runs' in o) { _viewRuns = o.runs; _viewBegan = o.began || ++CLOCK; } if ('read' in o) _viewLoaded = o.read; if ('put' in o) SB_PUT = o.put; if ('sent' in o) SB_SENT[o.sent[0]] = o.sent[1]; if ('touched' in o) SB_TOUCHED = new Set(o.touched); if ('mode' in o) uploadMode = o.mode; if ('rows' in o) samples = o.rows; if ('shared' in o) allMatched = o.shared;
-                  if ('at' in o) editingSampleIdx = o.at; if ('going' in o) { submitting = o.going !== null; SB_RUN = o.going; } if ('before' in o) SB_BEFORE = o.before; if ('samples' in o) ADM_SAMPLES = o.samples; if ('answer' in o) ANSWER = o.answer; },
+                  if ('at' in o) editingSampleIdx = o.at; if ('going' in o) { submitting = o.going !== null; SB_RUN = o.going; } if ('before' in o) SB_BEFORE = o.before; if ('samples' in o) ADM_SAMPLES = o.samples; if ('want' in o) ADM_CB_WANT = o.want; if ('cb' in o) ADM_CB = o.cb; if ('answer' in o) ANSWER = o.answer; },
       timers: () => { const t = TIMERS; TIMERS = []; t.forEach(f => f && f()); } };`;
   const ctx = { defs: DEFS, document: doc };
   vm.runInNewContext(src, ctx);
@@ -476,6 +476,17 @@ async function checks(page) {
   G.admPickStand('admCbList', 'some');
   eq('…those with one', list(), [S1, S2, S4]);
 
+  // Opened on a sample, from its details (admBuildOpen).
+  open();
+  G.set({ cb: { fam: 'fc', q: 'zz', has: 'none' }, want: { key: K(E1), from: 2 } }); G.admPaneBuild();
+  eq('opened on a sample: its kind, ticked, its build in the table, and nothing filtering the list', [list(), G.doc.querySelectorAll('#admCbList .adm-pickrow.on').map(r => plain(r.querySelector('.nm'))), plain(G.el('admCbHead')).startsWith(E1), G.get().cb],
+     [[E1], [E1], true, { fam: 'elx', q: '', has: '' }]);
+  eq('…its list scrolled to it, 60 px under the top', G.doc.querySelector('#admCbList .adm-pickrow.on').parentElement.scrollTop, -60);
+  G.admPaneBuild();
+  eq('…once: drawn again, nothing is ticked', G.doc.querySelectorAll('#admCbList .adm-pickrow.on').length, 0);
+  G.set({ cb: { fam: 'fc', q: '', has: 'none' }, want: { key: 'gone', from: 2 } }); G.admPaneBuild();
+  eq('…of one Admin doesn\'t list, the tab as it was', [list(), G.doc.querySelectorAll('#admCbList .adm-pickrow.on').length], [[S5], 0]);
+
   // The list as it is ticked, and as a build stored since changes it.
   open();
   G.doc.querySelector('.adm-picklist').scrollTop = 140;
@@ -558,7 +569,12 @@ const MUTANTS = [
   ['the sides not drawn for the layer it takes', '  sbDrawSides();\n  const note = ', '  const note = '],
   ['an electrolyzer\'s loading left from the sample before', "    else if (f.key !== 'loading' || sbText(f.default) === '') out[f.key] = '';", "    else if (f.key !== 'loading') out[f.key] = '';"],
   ['a fuel cell\'s emptied', "    else if (f.key !== 'loading' || sbText(f.default) === '') out[f.key] = '';", "    else out[f.key] = '';"],
-  ['the other kind keeping the ticks', "  admPickInit('admCbList', []);\n  admPickRender('admCbList', admCbRows()", "  admPickRender('admCbList', admCbRows()"],
+  ['the other kind keeping the ticks', "  admPickInit('admCbList', keys || []);\n  admPickRender('admCbList', admCbRows()", "  admPickRender('admCbList', admCbRows()"],
+  ['opened on a sample, nothing ticked', "  admPickInit('admCbList', keys || []);", "  admPickInit('admCbList', []);"],
+  ['…under the last filter', "  if (want) Object.assign(ADM_CB, { fam: want.family, q: '', has: '' });", '  if (want) Object.assign(ADM_CB, { fam: want.family });'],
+  ['…of the kind last shown', "  if (want) Object.assign(ADM_CB, { fam: want.family, q: '', has: '' });", "  if (want) Object.assign(ADM_CB, { q: '', has: '' });"],
+  ['…its list left at its top', "  if (on) on.parentElement.scrollTop = on.offsetTop - on.parentElement.offsetTop - 60;\n", ''],
+  ['…each time it is drawn', "  ADM_CB_WANT = null;\n  if (want)", '  if (want)'],
   ['nothing ticked, and what was typed kept', "    Object.assign(st, { set: {}, bad: '' });\n    form.innerHTML", '    form.innerHTML'],
   ['a field that varies looking empty', "!b.same ? 'Varies' : ", "false ? 'Varies' : "],
   ['Empty on all offered where they agree', "  empty.hidden = b.same || value !== '';\n", '  empty.hidden = false;\n'],

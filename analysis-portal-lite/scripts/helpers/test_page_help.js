@@ -417,6 +417,27 @@ function checks(src) {
   P.advance(1200);
   eq('Show me through what opens it: its tab, the row pressed once, the button ringed', [P.switched, opened, P.peek().ring], [['view'], 1, true]);
   P.advance(3700);
+
+  // over a sample's details (sdOpen), which cover the page
+  P = load(src);
+  const closed = [];
+  P.win.sdClose = (away) => closed.push(away);
+  P.doc.body.appendChild(new El(P.doc, 'div', { id: 'sdVeil' })).appendChild(new El(P.doc, 'button', { 'data-help': 'rc.chip.x' }));
+  P.H.open(); P.ph('pill', 'recall');
+  P.ph('show', 'rc.refresh'); P.advance(400);
+  eq('Show me with a sample’s details open closes them, for what is on the page', [closed, P.peek().ring], [[true], true]);
+  P.H.open(); P.ph('pill', 'recall');
+  P.ph('show', 'rc.chip.x'); P.advance(400);
+  eq('…not for what is in them', [closed, P.peek().ring], [[true], true]);
+  const both = ['view-view', 'sdVeil'].map((id, i) => { const b = P.doc.getElementById(id).appendChild(new El(P.doc, 'button', { 'data-help': 'rc.rd.xlsx' })); b.rect = { left: 100 + 400 * i, top: 100, width: 80, height: 30 }; return b; });
+  P.H.open(); P.ph('pill', 'recall');
+  P.ph('show', 'rc.rd.xlsx'); P.advance(400);
+  eq('…for a button in them that an open run behind has too: theirs, on the tab they were opened from', [closed.length, P.doc.root.querySelector('.ph-ring').style.left], [1, '495px']);
+  both.forEach(b => b.remove());
+  P.H.open(); P.ph('pill', 'analysis'); P.ph('start', 'run');
+  eq('…and a guide closes them', closed, [true, true]);
+  P = load(src);
+  P.win.switchTab('view');
   P.H.open();
   P.ph('sec', 'caps');
   eq('capabilities: everything, with counts', [body().includes('Merge duplicates'), P.helpEl().textContent.includes('Everything · 3'), P.helpEl().textContent.includes('Without the admin code · 1')], [true, true, true]);
@@ -573,7 +594,7 @@ function real(src) {
      P.win.phSearch(D, 'pt loading', Object.values(menu)).scripts.map(s => s.name).sort(),
      ['Electrolyzer Durability', 'Electrolyzer Pol Curve', 'FC Durability', 'Fuel Cell Full Analysis']);
   eq('real words: every guide starts', Object.keys(D.guides).every(g => { P.H.open(); P.ph('sec', 'guides'); P.ph('start', g); const ok = P.peek().guide && P.peek().guide.id === g; P.ph('end'); return ok; }), true);
-  eq('real words: 45 capabilities, 35 without the admin code', [D.caps.reduce((n, a) => n + a.items.length, 0), D.caps.reduce((n, a) => n + a.items.filter(c => !c.admin).length, 0)], [45, 35]);
+  eq('real words: 47 capabilities, 37 without the admin code', [D.caps.reduce((n, a) => n + a.items.length, 0), D.caps.reduce((n, a) => n + a.items.filter(c => !c.admin).length, 0)], [47, 37]);
 }
 
 // ── the page around Help, in its source ──────────────────────────────────────────────────────────────────────────
@@ -626,6 +647,10 @@ const MUTANTS = [
   ['values not split', "(v.sample ? sample : settings).push(", "(settings).push("],
   ['blank defaults as blank', "if (d === '' || d == null) return (v && v.blank) || 'blank';", "if (d === '' || d == null) return 'blank';"],
   ['Show me on what can’t be shown', "const can = canShow(k);", "const can = true;"],
+  ['Show me behind a sample’s details', "    close();\n    uncover(k);\n", "    close();\n"],
+  ['…closing them on what is in them', "    uncover(k);\n", "    uncover();\n"],
+  ['…a guide behind them', "    uncover();\n    hideTip();\n", "    hideTip();\n"],
+  ['…an open run’s button behind them ringed', "\n      .sort((a, b) => !!b.closest('#sdVeil') - !!a.closest('#sdVeil'));          // a sample's details, over the page, first\n", ";\n"],
   ['Show me stays on its tab', "if (tab && typeof switchTab === 'function') switchTab(tab);", ""],
   ['the ring never goes', "if (ms) later('ring', ms, () => { ring = null; placeRing(); });", ""],
   ['Help opens where it was', "pill: o.pill || w,", "pill: o.pill || H.pill,"],

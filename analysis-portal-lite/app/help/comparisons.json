@@ -7,6 +7,7 @@
    "The chart",
    "The custom plot",
    "Curves",
+   "recall:Sample details",
    "Adding curves",
    "Statistical curves",
    "Views and export"
@@ -302,6 +303,14 @@
    "find": "band shade range high low",
    "icon": true
   },
+  "cmp.details": {
+   "label": "Sample details",
+   "does": "Opens the sample’s details: what its cell was built from, beside its key values, each at its best step, with where it was measured and its range over the steps. A durability test’s are those of the whole test.",
+   "group": "Curves",
+   "where": "Beside each sample’s name, in the legend and in the list at the bottom.",
+   "find": "sample details information cell build key values highlights best step window",
+   "icon": true
+  },
   "cmp.clear": {
    "label": "Clear",
    "does": "Takes every curve off the chart, statistical curves too.",
@@ -561,6 +570,11 @@
    "text": "Filter the curves to add by what their cells were built from",
    "since": "2026-12-22",
    "key": "cmp.build"
+  },
+  {
+   "text": "See what each sample’s cell was built from under its name, and open its details",
+   "since": "2026-12-22",
+   "key": "cmp.details"
   },
   {
    "text": "List the samples to add by who analysed them, sorted by name or by who",

@@ -565,7 +565,8 @@
   .runs-table th.sortable { cursor: pointer; user-select: none; }
   .runs-table th.sortable:hover { color: var(--text); }
   .runs-table th.sorted { color: var(--accent); }
-  .runs-table th .car { font-size: 9px; opacity: .8; }
+  /* No room of its own: the headings wrap, and the arrow would take a line more of a tight one. */
+  .runs-table th .car { display: inline-block; width: 0; text-indent: 3px; white-space: nowrap; font-size: 9px; opacity: .8; }
   /* Units keep their case: an uppercased mΩ·cm² reads as megaohms. */
   .runs-table th .vr-unit {
     margin-left: 5px; font-size: 10px; font-weight: 400; font-family: var(--mono);
@@ -3378,6 +3379,124 @@
     .bf-table { flex: none; border-right: 0; border-bottom: 1px solid var(--border); }
     .bf-pop .vf-popbody { flex: none; max-height: 220px; }
   }
+  /* What a cell was built from, in brief, and the button that opens the sample's details (December 2026): Recall's Cell
+     build column, and under each name in Comparisons. */
+  .runs-table tr.run-row td { vertical-align: middle; }
+  .runs-table tr.run-row .mono, .runs-table .stand-cell { white-space: nowrap; }
+  /* The column's room is made in the values' headings: their words wrap, each with its unit under it. */
+  .runs-table thead th { vertical-align: bottom; }
+  .runs-table th.num { white-space: normal; }
+  .runs-table th.num .vr-unit { display: block; margin-left: 0; white-space: nowrap; }
+  .bld { display: flex; align-items: center; gap: 10px; white-space: nowrap; }
+  .bld-t { flex: 1; min-width: 0; max-width: 240px; font-size: 12px; line-height: 18px; }
+  .bld-t > span { display: block; overflow: hidden; text-overflow: ellipsis; }
+  .bld-1 { font-size: 13px; }
+  .bld-lot { font-size: 12px; color: var(--text-dim); }
+  .bld-bar { color: var(--text-dim); opacity: .6; padding: 0 1px; }
+  .bld-none { padding-right: 2px; font-size: 12.5px; font-style: italic; color: var(--text-dim); }      /* its last letter leans out */
+  .bld-line { display: block; font-size: 11.5px; line-height: 16px; color: var(--text-dim); white-space: nowrap;
+    overflow: hidden; text-overflow: ellipsis; }
+  .bld-line.none { font-style: italic; }
+  @media (max-width: 1240px) { .bld { flex-direction: column; align-items: flex-start; gap: 4px; } }
+  .cmp-grp > .bld-line { margin-top: -4px; padding: 0 12px 5px 48px; }      /* under the name, past the handle and the swatch */
+  .cmp-pcell { min-width: 0; display: flex; flex-direction: column; }
+  .bld-named { display: flex; align-items: center; gap: 4px; min-width: 0; }
+  .cmp-grp:not(.stat) .nm.cmp-rename-target { flex: 0 1 auto; }              /* a statistical curve's has no button after it */
+  .cmp-grphead .cnt { margin-left: auto; }
+  .sd-i { flex: none; width: 24px; height: 22px; display: inline-grid; place-items: center; padding: 0; background: none;
+    border: 1px solid transparent; border-radius: 6px; color: var(--text-dim); cursor: pointer; }
+  .sd-i svg { width: 15px; height: 15px; }
+  .cmp-grphead .sd-i { margin: -3px 0; }
+  .sd-i:hover, .sd-i:focus-visible { color: var(--accent); }
+  /* The window itself: the details beside the key values, the two one over the other in a narrow window. */
+  .sd-veil { position: fixed; inset: 0; z-index: 190; background: rgba(5, 8, 12, .72); display: none; align-items: flex-start;
+    justify-content: center; padding: 56px 24px 24px; }
+  .sd-veil.show { display: flex; }
+  .sd-win { width: 940px; max-width: 100%; max-height: 100%; display: flex; flex-direction: column; overflow: hidden;
+    background: var(--surface); border: 1px solid var(--border-hover); border-radius: 8px; box-shadow: 0 24px 60px rgba(0, 0, 0, .5);
+    text-align: left; }
+  .sd-win:focus { outline: none; }
+  .sd-said { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .sd-head { display: flex; align-items: center; gap: 14px; padding: 9px 12px 9px 20px; border-bottom: 1px solid var(--border); }
+  .sd-head .adm-title { margin-right: auto; }
+  .sd-nav { display: inline-flex; align-items: center; gap: 4px; }
+  .sd-nav[hidden] { display: none; }
+  .sd-at { font-family: var(--mono); font-size: 12px; color: var(--text-dim); white-space: nowrap; }
+  .sd-ic { width: 28px; height: 28px; display: inline-grid; place-items: center; padding: 0; background: none; border: none;
+    border-radius: 6px; color: var(--text-dim); cursor: pointer; }
+  .sd-ic svg { width: 15px; height: 15px; }
+  .sd-ic:hover { color: var(--accent); }
+  .sd-body { overflow: auto; min-height: 0; }
+  .sd-top { padding: 16px 20px 18px; border-bottom: 1px solid var(--border); }
+  .sd-name { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 12px; }
+  .sd-name h2 { font-size: 20px; line-height: 26px; font-weight: 600; letter-spacing: -.2px; overflow-wrap: anywhere; }
+  .sd-fam { font-size: 11.5px; font-weight: 500; color: var(--accent); background: var(--accent-strong); border-radius: 99px;
+    padding: 2px 10px; white-space: nowrap; }
+  .sd-fam.elx { color: var(--elx); background: var(--elx-bg); }
+  .sd-facts { display: flex; flex-wrap: wrap; gap: 10px 30px; }
+  .sd-facts dt { font-size: 11.5px; line-height: 16px; color: var(--text-dim); }
+  .sd-facts dd { font-size: 13.5px; line-height: 20px; }
+  .sd-none { color: var(--text-dim); }
+  .sd-cols { display: flex; flex-wrap: wrap; }
+  .sd-build { flex: 0 1 372px; min-width: 300px; padding: 16px 20px 18px; border-right: 1px solid var(--border); }
+  .sd-hl { flex: 1 1 480px; min-width: 0; padding: 16px 20px 18px; }
+  .sd-h { display: flex; align-items: center; gap: 10px; min-height: 28px; margin-bottom: 4px; }
+  .sd-h h3 { font-size: 11.5px; line-height: 18px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase;
+    color: var(--text-dim); }
+  .sd-h > :last-child:not(h3) { margin-left: auto; }
+  .sd-note { font-size: 12px; color: var(--text-dim); }
+  .sd-t { width: 100%; border-collapse: collapse; }
+  .sd-t th { text-align: left; font-weight: 400; }
+  .sd-t th, .sd-t td { padding: 6px 8px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+  .sd-t th:first-child { padding-left: 0; }
+  .sd-t tr:last-child > * { border-bottom: none; }
+  .sd-t thead tr:last-child > * { border-bottom: 1px solid var(--border); }
+  .sd-bt { table-layout: fixed; }
+  .sd-bt + .sd-bt { margin-top: 12px; }
+  .sd-bt th:first-child { width: 26%; font-size: 12px; font-weight: 500; color: var(--text-dim); }
+  .sd-bt thead th { font-size: 13px; font-weight: 600; }
+  .sd-bt .sb-gas { margin-left: 5px; font-size: 11.5px; font-weight: 400; color: var(--text-dim); }
+  .sd-bt td { font-size: 13px; overflow-wrap: anywhere; }
+  .sd-from { font-size: 12px; color: var(--text-dim); margin-top: 12px; }
+  .sd-nobuild { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; padding: 18px 16px;
+    border: 1px dashed var(--border-hover); border-radius: 6px; font-size: 13.5px; }
+  .sd-scroll { overflow-x: auto; }
+  .sd-ht { min-width: 480px; }
+  .sd-ht thead th { padding-top: 5px; padding-bottom: 5px; font-size: 11.5px; font-weight: 500; color: var(--text-dim); }
+  .sd-ht th:first-child { width: 34%; }
+  .sd-ht th:nth-child(2) { width: 26%; }
+  .sd-ht.four th:first-child { width: 31%; }
+  .sd-ht.four th:nth-child(2) { width: 24%; }
+  .sd-ht.four th:last-child { width: 18%; }
+  .sd-ht tbody th, .sd-ht tbody td { padding-top: 8px; padding-bottom: 8px; }
+  .sd-k { display: flex; align-items: center; gap: 9px; font-size: 13px; }
+  .sd-k .adot { flex: none; }
+  .sd-k .adot.gap { visibility: hidden; }
+  .sd-v { white-space: nowrap; font-family: var(--mono); font-size: 14px; font-weight: 500; }
+  .sd-v .u { margin-left: 2px; font-family: var(--font); font-size: 11.5px; font-weight: 400; color: var(--text-dim); }
+  .sd-w { font-size: 12px; color: var(--text-dim); }
+  .sd-o { font-family: var(--mono); font-size: 11.5px; color: var(--text-dim); white-space: nowrap; }
+  .sd-foot { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; padding: 12px 20px; border-top: 1px solid var(--border); }
+  .sd-btn, .sd-foot .rd-tool-btn.rd-new-btn { display: inline-flex; align-items: center; gap: 7px; padding: 5px 11px; white-space: nowrap;
+    background: var(--surface-raised); border: 1px solid var(--border); border-radius: 6px; color: var(--text);
+    font-family: var(--font); font-size: 12.5px; line-height: 18px; font-weight: 400; cursor: pointer; }
+  .sd-btn svg, .sd-foot .rd-new-btn svg { width: 13px; height: 13px; }
+  .sd-btn:hover, .sd-foot .rd-tool-btn.rd-new-btn:hover { border-color: var(--accent); color: var(--accent); }
+  .sd-btn.go { background: var(--accent-glow); border-color: var(--accent); color: var(--accent); }
+  .sd-btn.plain { background: none; border-color: transparent; color: var(--accent); }
+  .sd-btn.sm { font-size: 12px; }
+  .sd-foot .rd-menu { top: auto; bottom: calc(100% + 6px); max-width: calc(100vw - 90px); }
+  .sd-btn:focus-visible, .sd-ic:focus-visible, .sd-i:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+  @media (max-width: 860px) {
+    .sd-veil { padding: 16px 12px; }
+    .sd-build { flex: 1 1 100%; min-width: 0; border-right: none; border-bottom: 1px solid var(--border); }
+  }
+  /* On a phone the menu takes the foot's width, over it. */
+  @media (max-width: 560px) {
+    .sd-foot { position: relative; }
+    .sd-foot .rd-new { position: static; }
+    .sd-foot .rd-menu { left: 12px; right: 12px; width: auto; max-width: none; }
+  }
   .vf-pre.dim { opacity: .45; pointer-events: none; }
   .vf-chip.dim { opacity: .75; padding-right: 10px; }
   .cmp-pwho { font-size: 12px; overflow: hidden; text-overflow: ellipsis; }
@@ -4051,7 +4170,8 @@ const PortalHelp = (function () {
   function visible(el) { return !!el && el.getClientRects().length > 0; }
   function findAll(key) {
     return [...document.querySelectorAll('[data-help="' + key + '"],[data-step="' + key + '"]')]
-      .filter(e => !(card && card.contains(e)) && !(help && help.contains(e)) && !(guideEl && guideEl.contains(e)));
+      .filter(e => !(card && card.contains(e)) && !(help && help.contains(e)) && !(guideEl && guideEl.contains(e)))
+      .sort((a, b) => !!b.closest('#sdVeil') - !!a.closest('#sdVeil'));          // a sample's details, over the page, first
   }
   function find(key) { return findAll(key).find(visible) || null; }
   // Why an element doesn't show: '' (it does), the tab it is on, or 'hidden' (a window or a list that isn't open).
@@ -4321,8 +4441,13 @@ const PortalHelp = (function () {
       if (again) { try { again.focus(); } catch (e) { /* as it is */ } }
     }
   }
+  // A sample's details are over the page: closed, unless what is looked for is in them.
+  function uncover(k) {
+    if (typeof sdClose === 'function' && !(k && findAll(k).some(e => e.closest('#sdVeil')))) sdClose(true);
+  }
   function showMe(k) {
     close();
+    uncover(k);
     const w = D.words[k] || {};
     const can = (key) => findAll(key).filter(e => hiddenBy(e) !== 'hidden')[0];
     const first = can(k) || (w.open ? can(w.open) : null);
@@ -4378,6 +4503,7 @@ const PortalHelp = (function () {
     const g = D.guides[id];
     if (!g) return;
     close();
+    uncover();
     hideTip();
     guide = { id: id, i: phGuideStart(g, probe), at: now() };
     saveGuide();
@@ -5512,6 +5638,7 @@ async function loadViewRuns(force, quiet) {
     // data is actually here.
     if (document.getElementById('view-trends').classList.contains('active')) trRender();
     if (document.getElementById('view-compare').classList.contains('active')) cmpRender();
+    sdSync();
     if (openRow && !document.querySelector(`tr.detail-row[data-job="${cssEscape(open)}"]`)) {
       _openDetailJob = null;
       await openRunDetail(open);
@@ -6632,6 +6759,7 @@ function renderViewRuns(rows) {
       ${tick}<td class="sample-cell">${escapeHtml(r.sample_name || '—')}</td>
       <td class="mono" title="${escapeAttr(runDateTitle(r))}">${escapeHtml(runDateLabel(r))}</td>
       <td class="stand-cell">${escapeHtml(r.stand || '—')}</td>
+      <td class="bld-cell">${sdCellHtml(r)}</td>
       ${owners ? `<td class="by-cell">${ownCellHtml(r, LK_ME, _viewPeople)}</td>` : ''}
       <td>${analysisStrip(r)}</td>
       ${cells}
@@ -6642,14 +6770,13 @@ function renderViewRuns(rows) {
   // A metric header carries the unit its numbers are shown in.
   const sortable = (k, label, cls, unit) =>
     `<th class="${cls || ''} sortable${_sortKey === k ? ' sorted' : ''}"
-         data-help="rc.sort" onclick="setSort('${escapeAttr(k)}')">${escapeHtml(label)}`
-    + (unit ? `<span class="vr-unit">${escapeHtml(unit)}</span>` : '')
-    + `<span class="car">${caret(k)}</span></th>`;
+         data-help="rc.sort" onclick="setSort('${escapeAttr(k)}')">${escapeHtml(label)}<span class="car">${caret(k)}</span>`
+    + (unit ? `<span class="vr-unit">${escapeHtml(unit)}</span>` : '') + '</th>';
 
   // The group title is where the step scope belongs: it is the heading over
   // exactly the columns the scope changes.
   const band = grouped ? `<tr class="vr-gband">
-      <th colspan="${(VF_CLAIM ? 5 : 4) + (owners ? 1 : 0)}"></th>
+      <th colspan="${(VF_CLAIM ? 6 : 5) + (owners ? 1 : 0)}"></th>
       ${groups.map((g, gi) => {
         const c = vfCondCount(rows, g.analysis);
         return `<th colspan="${g.metrics.length}"`
@@ -6669,7 +6796,7 @@ function renderViewRuns(rows) {
           ${allTicked ? 'checked' : ''} onchange="vfTickAll(this.checked)"></th>` : ''}
       ${sortable('sample', 'Sample')}
       ${sortable('date', 'Run date')}
-      <th>Stand</th>${owners ? sortable('by', 'Analysed by') : ''}<th>Analyses</th>
+      <th>Stand</th><th>Cell build</th>${owners ? sortable('by', 'Analysed by') : ''}<th>Analyses</th>
       ${groups.map(g => g.metrics.map(c =>
           sortable(c, colInfo[c].metric,
                    'num' + (starts.has(c) ? ' vr-sep' : ''),
@@ -11097,11 +11224,12 @@ function cmpRenderNow() {
       <div class="cmp-grphead">
         <span class="cmp-handle" title="Drag to reorder — order sets the colour">⠿</span>
         <span class="cmp-sw" style="background:${color}"></span>
-        ${cmpNameHtml(k, run.sample_name)}
+        ${cmpNameHtml(k, run.sample_name)}${sdInfoHtml('leg', run)}
         <span class="cnt">${mine.length}</span>
         <span class="cmp-act" aria-label="Remove sample"
               data-help="cmp.drop.sample" onclick="cmpDropSample('${escapeAttr(k)}')">×</span>
       </div>
+      ${sdLineHtml(run, true)}
       <div class="cmp-steps">${mine.map(u => {
         const off = CMP_HIDDEN.has(cmpKey(k, u.step));
         const sr = CMP_SERIES.get(cmpKey(k, CMP_TYPE + '::' + u.step));
@@ -11603,11 +11731,12 @@ function cmpRenderPick() {
     const all = units.length && units.every(u => have.has(u.step));
     const ids = units.map(u => cmpCurveId(k, u.step));
     const rowPicked = CMP_PICKING && ids.length && ids.every(id => CMP_PICKED.has(id));
-    return `<div class="cmp-prow${CMP_PICKING ? ' tick' : ''}${rowPicked ? ' picked' : ''}">
+    return `<div class="cmp-prow${CMP_PICKING ? ' tick' : ''}${rowPicked ? ' picked' : ''}" data-key="${escapeAttr(k)}">
       ${CMP_PICKING ? `<span class="cmp-ptick"><input type="checkbox"
          ${rowPicked ? 'checked' : ''} onchange="cmpTickRow('${escapeAttr(k)}')"></span>` : ''}
-      <span class="cmp-pname" title="${escapeAttr(r.sample_name || '')}">${escapeHtml(r.sample_name || '—')}${
-        cmpAliasOf(k) ? `<span class="pa">plotted as “${escapeHtml(cmpAliasOf(k))}”</span>` : ''}</span>
+      <span class="cmp-pcell"><span class="bld-named"><span class="cmp-pname" title="${escapeAttr(r.sample_name || '')}">${escapeHtml(r.sample_name || '—')}${
+        cmpAliasOf(k) ? `<span class="pa">plotted as “${escapeHtml(cmpAliasOf(k))}”</span>` : ''}</span>${sdInfoHtml('cmp', r)}</span>
+        ${sdLineHtml(r)}</span>
       <span class="cmp-pstand">${escapeHtml(r.stand || '—')}</span>
       ${LK_ME ? `<span class="cmp-pwho">${ownCellHtml(r, LK_ME, _viewPeople)}</span>` : ''}
       <span class="cmp-chiprow">${units.map(u => {
@@ -11739,9 +11868,9 @@ function roomSet(key, v) {
   } catch (_) { /* a per-browser nicety */ }
 }
 // The longest name of every sample the page knows of, measured in the
-// list's own font: the same for any filter or chart type, so the column does
-// not move while one types in the search box. (A few hundred names measure
-// in well under a millisecond.)
+// list's own font, and in Comparisons the longest line under one: the same
+// for any filter or chart type, so the column does not move while one types
+// in the search box. (A few hundred names measure in well under a millisecond.)
 function nameColFit(list) {
   const cell = list.querySelector('.cmp-pname, .cp-pname .n');
   if (!cell) return null;
@@ -11750,6 +11879,14 @@ function nameColFit(list) {
   ctx.font = `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
   let w = 0;
   for (const r of _viewRuns) if (r && r.sample_name) w = Math.max(w, ctx.measureText(String(r.sample_name)).width);
+  // Comparisons' list has a button beside each name, and what the cell was built from under it (December 2026).
+  const line = list.querySelector('.bld-line');
+  if (line) {
+    w += 28;
+    const ls = getComputedStyle(line);
+    ctx.font = `normal ${ls.fontWeight} ${ls.fontSize} ${ls.fontFamily}`;
+    for (const r of _viewRuns) w = Math.max(w, ctx.measureText(sdLine(r)).width);
+  }
   return Math.max(NAME_COL_FIT, Math.ceil(w) + 4);
 }
 function nameColApply(list) {
@@ -11783,7 +11920,7 @@ function colDrag(grip, ev, move, done) {
 function nameColDrag(ev) {
   const grip = ev.currentTarget, row = grip.parentElement;
   const list = grip.closest('#cmpPick, #trPicks');
-  const cell = row && row.querySelector('.cmp-pname, .cp-pname');
+  const cell = row && row.querySelector('.cmp-pcell, .cmp-pname, .cp-pname');
   if (!list || !cell || ev.button !== 0) return;
   ev.preventDefault();
   // From the width it shows (the stylesheet holds it to 60 % of the row), to
@@ -14136,11 +14273,12 @@ function cpRenderLegend(X, A, all, ch) {
       <div class="cmp-grphead">
         <span class="cmp-handle" title="Drag to reorder — order sets the colour">⠿</span>
         <span class="cmp-sw" style="background:${colours.get(k)}"></span>
-        ${cmpNameHtml(k, run ? run.sample_name : '')}
+        ${cmpNameHtml(k, run ? run.sample_name : '')}${run ? sdInfoHtml('leg', run) : ''}
         <span class="cnt">${rows.length}</span>
         <span class="cmp-act" role="button" aria-label="${escapeAttr('Remove ' + cmpNameOf(k, stored))}"
           data-help="cmp.drop.sample" onclick="${cpOn('legend', () => cpDropCurves(fam, ids))})">×</span>
       </div>
+      ${run ? sdLineHtml(run, true) : ''}
       <div class="cmp-steps">${rows.map(c => {
         // Nothing of it a log axis can draw (cpChart): not drawn, and why.
         const blank = !c.why && !c.loading && !!(ch && ch.blank && ch.blank.has(c.id));
@@ -14362,8 +14500,9 @@ function cpRenderPick() {
     shown.push(...real);
     const allOn = real.length && real.every(id => have.has(id));
     const alias = cmpAliasOf(k);
-    rows.push(`<div class="cmp-prow cp-prow">
-        <span class="cp-pname"><span class="n" title="${escapeAttr(name)}">${escapeHtml(name)}</span>
+    rows.push(`<div class="cmp-prow cp-prow" data-key="${escapeAttr(k)}">
+        <span class="cp-pname"><span class="bld-named"><span class="n" title="${escapeAttr(name)}">${escapeHtml(name)}</span>${sdInfoHtml('cmp', run)}</span>
+          ${sdLineHtml(run)}
           <span class="l">${escapeHtml(cpLife(run, fam) + (alias ? ` · plotted as “${alias}”` : ''))}</span></span>
         <span class="cmp-pstand">${escapeHtml(run.stand || '—')}</span>
         ${LK_ME ? `<span class="cmp-pwho">${ownCellHtml(run, LK_ME, _viewPeople)}</span>` : ''}
@@ -16450,6 +16589,8 @@ function adminClose() {
     if (ADM_DD_WANT.from != null) ADM_PANE = ADM_DD_WANT.from;
     ADM_DD_WANT = null;
   }
+  // So is a build asked for from a sample's details (admBuildOpen).
+  if (ADM_CB_WANT) { ADM_PANE = ADM_CB_WANT.from; ADM_CB_WANT = null; }
   document.querySelectorAll('.adm-veil').forEach(v => v.classList.remove('show'));
 }
 async function adminUnlock() {
@@ -23841,6 +23982,360 @@ function bfRedraw(tab) {
   }
 }
 
+// ── Sample details: what a sample is and how it did (December 2026) ──────────────────────────────────────────────────
+// A window over Recall or Comparisons, opened by Details in Recall's Cell build column and by the ⓘ beside each name in
+// Comparisons: the sample's details and what its cell was built from, beside its key values, each at its best step (its
+// cell in Recall's columns, sampleMetrics), where that was measured and what it was over its steps. ‹ and › go through
+// the samples of the list it was opened from, as that list stands. All of it is in the sample's index entry, already
+// read, but its geometric area, which comes with its settings (lkSettings).
+const SD_ICON = d => `<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
+const SD_INFO = SD_ICON('<circle cx="12" cy="12" r="9"/><path d="M12 11v5.5"/><path d="M12 7.6h.01"/>');
+// The lists it opens from: a row in each, and where the row keeps its sample's key.
+const SD_FROM = { rc: ['#viewRunsHost tr.run-row', 'job'], cmp: ['#cmpPick .cmp-prow', 'key'], leg: ['#cmpCurves .cmp-grp', 'cmpkey'] };
+var SD = null;                 // the window open: {from, key, sig: what it shows, down: where the pointer last went down}
+
+// ── the build in brief: Recall's column, and the line under each name in Comparisons ──
+// {membrane, lot, anode, cathode}: a side's type (its layer, with no type stored) and its loading in mg/cm², "GDL-C230,
+// 0.1"; '' for what isn't recorded. null with no build stored.
+function sdBrief(entry) {
+  if (!sbStoredOf(entry.sample_name, [entry])) return null;
+  const of = side => [bfValue(entry, sbKey(side, 'type')) || bfValue(entry, sbKey(side, 'layer')), bfValue(entry, sbKey(side, 'loading'))]
+    .filter(Boolean).join(', ');
+  return { membrane: bfValue(entry, 'membrane'), lot: bfValue(entry, 'membrane_lot'), anode: of('anode'), cathode: of('cathode') };
+}
+
+// Recall's Cell build cell: the membrane and its lot over the anode | the cathode, and Details.
+function sdCellHtml(entry) {
+  const b = sdBrief(entry), dim = text => `<span class="bld-lot">${escapeHtml(text)}</span>`;
+  const top = b && (b.membrane ? escapeHtml(b.membrane) + (b.lot ? ' ' + dim(`lot ${b.lot}`) : '')
+    : dim(b.lot ? `Membrane lot ${b.lot}` : 'Membrane not recorded'));
+  const text = !b ? '<span class="bld-none">None stored</span>' : `<span class="bld-1">${top}</span>`
+    + (b.anode || b.cathode ? `<span>${escapeHtml(b.anode || '—')} <span class="bld-bar">|</span> ${escapeHtml(b.cathode || '—')}</span>` : '');
+  return `<div class="bld"><span class="bld-t"${b ? ` title="${escapeAttr(sdLine(entry, true, true))}"` : ''}>${text}</span>`
+    + `<button type="button" class="sd-btn sm sd-open" aria-label="${escapeAttr(`Sample details, ${entry.sample_name || ''}`)}" data-k="${escapeAttr(runKey(entry))}" `
+    + `data-help="rc.details" onclick="event.stopPropagation(); sdOpen('rc', this.dataset.k)">Details</button></div>`;
+}
+
+// The build in a line: "BM-15R · anode GDL-C230, 0.1 · cathode GDE-P40, 0.4"; `unit`: the loadings' unit after the last;
+// `lot`: the membrane's lot after it.
+function sdLine(entry, unit, lot) {
+  const b = sdBrief(entry);
+  if (!b) return 'No cell build stored';
+  const sides = SB_SIDES.filter(side => b[side]), last = sides[sides.length - 1];
+  const top = b.membrane ? b.membrane + (lot && b.lot ? ` lot ${b.lot}` : '') : b.lot && `membrane lot ${b.lot}`;
+  return [top, ...sides.map(side => `${side} ${b[side]}`)].filter(Boolean).join(' · ')
+    + (unit && last && bfValue(entry, sbKey(last, 'loading')) ? ' mg/cm²' : '');
+}
+function sdLineHtml(entry, unit) {
+  const text = sdLine(entry, unit);
+  return `<span class="bld-line${sdBrief(entry) ? '' : ' none'}" title="${escapeAttr(text)}">${escapeHtml(text)}</span>`;
+}
+// The ⓘ beside a name in Comparisons: in the legend ('leg') or the list of samples to add ('cmp').
+function sdInfoHtml(from, entry) {
+  return `<button type="button" class="sd-i sd-open" aria-label="${escapeAttr(`Sample details, ${entry.sample_name || ''}`)}" data-k="${escapeAttr(runKey(entry))}" `
+    + `data-help="cmp.details" onclick="sdOpen('${from}', this.dataset.k)">${SD_INFO}</button>`;
+}
+
+// ── the window ──
+// The samples of a list, by the button each has: a statistical curve's group in the legend, and that of a sample no longer
+// stored, have none.
+function sdRows(from) { return [...document.querySelectorAll(SD_FROM[from][0])].filter(row => row.querySelector('.sd-open')); }
+const sdRowKey = (from, row) => row.dataset[SD_FROM[from][1]];
+
+function sdOpen(from, key) {
+  SD = { from, key, sig: '', down: null, wait: 0 };
+  const veil = document.getElementById('sdVeil');
+  // A filter's list or a menu left open: Details keeps its click from the page, which would have closed them.
+  document.querySelectorAll('.vf-pop.show').forEach(x => x.classList.remove('show'));
+  document.querySelectorAll('.rd-new.open').forEach(x => x.classList.remove('open'));
+  VF_STEP_POP_FOR = null;
+  veil.innerHTML = `<section class="sd-win" role="dialog" aria-modal="true" aria-labelledby="sdName" tabindex="-1">
+      <div class="sd-head"><span class="adm-title">Sample details</span>
+        <span class="sd-nav"><button type="button" class="sd-ic" aria-label="Previous sample in the list" data-help="rc.sd.prev" onclick="sdStep(-1)">${SD_ICON('<path d="M15 6l-6 6 6 6"/>')}</button>
+          <span class="sd-at"></span>
+          <button type="button" class="sd-ic" aria-label="Next sample in the list" data-help="rc.sd.next" onclick="sdStep(1)">${SD_ICON('<path d="M9 6l6 6-6 6"/>')}</button></span>
+        <button type="button" class="sd-ic" aria-label="Close" data-help="ui.close" onclick="sdClose()">${SD_ICON('<path d="M6 6l12 12M18 6 6 18"/>')}</button></div>
+      <div class="sd-body"></div><div class="sd-foot"></div><span class="sd-said" role="status"></span></section>`;
+  sdPlace('open');
+  veil.classList.add('show');
+  document.querySelector('.shell').inert = true;              // the page behind is out of the keyboard's reach too, and
+  document.body.style.overflow = 'hidden';                    // stays where it is scrolled
+  sdDraw();
+  veil.querySelector('.sd-win').focus();
+}
+
+// On a phone, a page wider than the screen (Recall's table) is laid out as wide as it is, and what is fixed to it with it:
+// the window goes where the screen is, and follows it but for a pinch, which magnifies it. Zoomed out until all of the page
+// shows, the window is over the whole of it. `why`: 'open' as it opens; 'turned' as the phone is turned or a window is
+// resized, when a page magnified to fit is no pinch.
+function sdPlace(why) {
+  const v = window.visualViewport, style = document.getElementById('sdVeil').style;
+  const by = v && why !== 'turned' ? Math.max(1, v.scale) : 1;               // how far it is magnified
+  const wide = !!v && window.innerWidth > v.width * by + 40;                 // 40: more than a scrollbar
+  if (wide && !why && by > 1.01) return;
+  const px = n => (wide ? `${Math.round(n)}px` : '');
+  style.left = px(v && v.offsetLeft); style.top = px(v && v.offsetTop);
+  style.width = px(v && v.width * by); style.height = px(v && v.height * by);
+}
+if (window.visualViewport) ['resize', 'scroll'].forEach(t => window.visualViewport.addEventListener(t, () => { if (SD) sdPlace(); }));
+window.addEventListener('resize', () => { if (SD) sdPlace('turned'); });
+
+// Draws the sample it is on, where anything of it has changed; one gone from the store (deleted, merged) closes it.
+function sdDraw() {
+  const entry = _viewRuns.find(r => runKey(r) === SD.key), win = document.querySelector('#sdVeil .sd-win');
+  if (!entry) { sdClose(); return; }
+  const keys = sdRows(SD.from).map(row => sdRowKey(SD.from, row)), at = keys.indexOf(SD.key);
+  const had = win.contains(document.activeElement) ? document.activeElement.dataset.help || '' : null;
+  win.querySelector('.sd-nav').hidden = at < 0 || keys.length < 2;
+  win.querySelector('.sd-at').textContent = `${at + 1} of ${keys.length}`;
+  const sig = JSON.stringify([entry, _viewPeople, REG]);
+  if (sig !== SD.sig) {
+    SD.sig = sig;
+    win.querySelector('.sd-body').innerHTML = `<div class="sd-top">${sdTopHtml(entry)}</div>
+      <div class="sd-cols"><div class="sd-build">${sdBuildHtml(entry)}</div><div class="sd-hl">${sdValuesHtml(entry)}</div></div>`;
+    win.querySelector('.sd-foot').innerHTML = `<button type="button" class="sd-btn go" data-help="rc.sd.run" data-name="${SD.from === 'rc' ? 'Open the run' : 'Open in Recall'}"
+        onclick="sdRun()">${SD.from === 'rc' ? 'Open the run' : 'Open in Recall'}</button>${rdNewHtml(entry, SD.key, 'sdNew')}
+      <button type="button" class="sd-btn" data-help="rc.rd.xlsx" onclick="downloadXlsx(SD.key)">${LK_ICON_FILL}Download xlsx</button>`;
+    sdReadArea(entry);
+  }
+  // The focus on what is gone from under it (drawn again, or ‹ and › with nowhere to go now): on the same button, or the
+  // menu's for one of its scripts, or else on the window. Left on nothing, Escape would be nobody's.
+  const now = document.activeElement;
+  if (had === null || (win.contains(now) && !now.closest('[hidden]'))) return;
+  const again = had && win.querySelector(`[data-help="${had === 'rc.rd.new.script' ? 'rc.rd.new' : had}"]`);
+  (again && !again.closest('[hidden]') ? again : win).focus();
+}
+// The run list read again while it is open.
+function sdSync() { if (SD) sdDraw(); }
+
+// ‹ and ›: the sample before or after it in the list, from one end round to the other.
+function sdStep(by) {
+  const keys = sdRows(SD.from).map(row => sdRowKey(SD.from, row)), at = keys.indexOf(SD.key);
+  SD.key = keys[(at + by + keys.length) % keys.length];
+  SD.wait = 250;
+  sdDraw();
+  const win = document.querySelector('#sdVeil .sd-win');
+  win.querySelector('.sd-body').scrollTop = 0;
+  win.querySelector('.sd-said').textContent = `${document.getElementById('sdName').textContent}, ${win.querySelector('.sd-at').textContent}`;   // for a screen reader
+}
+// Closes it, back on the button of the sample it was on; `away`: the focus is left to what opens next.
+function sdClose(away) {
+  if (!SD) return;
+  const { from, key } = SD, veil = document.getElementById('sdVeil');
+  SD = null;
+  veil.classList.remove('show');
+  veil.innerHTML = '';
+  document.querySelector('.shell').inert = false;
+  document.body.style.overflow = '';
+  const row = !away && sdRows(from).find(x => sdRowKey(from, x) === key);
+  if (row) row.querySelector('.sd-open').focus();
+}
+// A click beside the window closes it; text selected out of the window, its press begun inside, doesn't, nor the second
+// click of a double click on Details, which lands beside the window the first one opened.
+function sdBackdrop(ev) { if (SD && ev.target.id === 'sdVeil' && SD.down === ev.target && !(ev.detail > 1)) sdClose(); }
+// Escape closes the menu open in it, or else the window.
+function sdKey(ev) {
+  if (ev.key !== 'Escape') return;
+  ev.stopPropagation();
+  const menu = document.querySelector('#sdVeil .rd-new.open');
+  if (!menu) { sdClose(); return; }
+  menu.classList.remove('open');
+  menu.querySelector('button').focus();
+}
+// With the focus on nothing (a press beside the window took it, or it was in a help card since gone), the key is still the
+// window's.
+document.addEventListener('keydown', ev => { if (SD && ev.target === document.body) sdKey(ev); }, true);
+
+// ── its details ──
+function sdTopHtml(entry) {
+  const fams = runFamilies(entry), none = text => `<span class="sd-none">${text}</span>`;
+  const facts = [];
+  if (fams.has('fc')) facts.push(['Stand', entry.stand ? escapeHtml(entry.stand) : none('Not recorded')]);
+  facts.push(['Geometric area', `<span id="sdArea">${none('reading…')}</span>`]);
+  if (entry.run_date) facts.push(['Run date', lkDate(entry.run_date)]);
+  if (LK_ME) facts.push(['Analysed by', escapeHtml(sdWho(entry, LK_ME, _viewPeople)) || none('Not recorded')]);
+  facts.push(['Last analysis', escapeHtml([scriptDisplayName(entry.script || ''), lkDate(entry.timestamp)].filter(Boolean).join(', '))]);
+  return `<div class="sd-name"><h2 id="sdName">${escapeHtml(entry.sample_name || '—')}</h2>${['fc', 'elx'].filter(f => fams.has(f))
+    .map(f => `<span class="sd-fam ${f}">${escapeHtml(familyName(f))}</span>`).join('')}</div>
+    <dl class="sd-facts">${facts.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>`;
+}
+// Everyone who analysed it, the latest first, then who claimed it: "You and Dana Ortiz", "J. Park · claimed"; '' for no one.
+function sdWho(entry, me, people) {
+  const who = list => lkAnd(list.map(e => (me && e === me.email ? 'you' : lkPerson(e, people)))).replace(/^you\b/, 'You');
+  const by = lkBy(entry).slice().reverse(), claims = lkClaims(entry).map(c => c.e).filter(e => !by.includes(e));
+  if (!by.length) return claims.length ? `${who(claims)} · claimed` : '';
+  return who(by) + (claims.length ? `; claimed by ${who(claims).replace(/^You\b/, 'you')}` : '');
+}
+
+// The geometric area, from the settings a form of its kind would be filled with (owners.settings_for): its latest run
+// that kept one, or its results. One gone past in a moment (› held down) isn't asked for.
+async function sdReadArea(entry) {
+  const key = runKey(entry), has = script => lkFormFields(script).some(f => f.key === 'geo_area');
+  const script = has(entry.script) ? entry.script : Object.keys(scriptDefs).find(x => has(x) && runFamilies(entry).has(lkFamilyOfScript(x)));
+  let text = Object.keys(scriptDefs).length ? '' : null;                    // with no forms read there is nothing to ask with
+  try {
+    if (script && SD.wait) await new Promise(done => setTimeout(done, SD.wait));
+    if (!SD || SD.key !== key) return;
+    if (script) text = sdAreaText((await lkSettings(key, script)).fields.geo_area);
+  } catch (e) { text = null; }
+  const at = SD && SD.key === key && document.getElementById('sdArea');
+  if (at) at.innerHTML = text ? escapeHtml(text) : `<span class="sd-none">${text === null ? 'couldn’t be read' : 'Not recorded'}</span>`;
+}
+function sdAreaText(field) {
+  const f = field || {}, values = f.status === 'disagree' ? f.values : f.value === undefined ? [] : [f.value];
+  return values.length ? `${values.map(v => lkValueText(isFinite(v) ? Number(v) : v, '')).join(' or ')} cm²` : '';
+}
+
+// ── its cell build: the Analysis form's table, as stored ──
+function sdBuildHtml(entry) {
+  const b = sbStoredOf(entry.sample_name, [entry]);
+  const admin = label => `<button type="button" class="sd-btn${b ? ' plain' : ''}" data-help="rc.sd.edit" data-name="${label}" onclick="sdEdit()">${SB_ICON_PEN}${label}</button>`;
+  if (!b) {
+    return `<div class="sd-h"><h3>Cell build</h3></div><div class="sd-nobuild"><span>No cell build stored</span>
+      <span class="sd-note">None of its runs recorded one.</span>${admin('Add it in Admin')}</div>`;
+  }
+  const layer = side => sbText(b.values[sbKey(side, 'layer')]);
+  const fam = /^PT[LE]$/i.test(layer('anode')) || !runFamilies(entry).has('fc') ? 'elx' : 'fc', units = sbUnits(admCbForm(fam).fields);
+  const td = text => `<td>${text || '<span class="sd-none">Not recorded</span>'}</td>`;
+  const cell = (side, row) => {
+    if (sbBare(layer(side)) && row.startsWith('tape')) return td(`<span class="sd-none">${row === 'tape' ? `None with a ${escapeHtml(layer(side))}` : '—'}</span>`);
+    const v = bfValue(entry, sbKey(side, row));
+    return td(escapeHtml(row === 'loading' && v && isFinite(v) ? `${v} ${units[side] || 'mg/cm²'}` : v));
+  };
+  const from = sbFromText(b, scriptDisplayName);
+  return `<div class="sd-h"><h3>Cell build</h3>${admin('Edit in Admin')}</div>
+    <table class="sd-t sd-bt"><tbody><tr><th scope="row">Membrane</th>${td(escapeHtml(bfValue(entry, 'membrane')))}</tr>
+      <tr><th scope="row">Membrane lot</th>${td(escapeHtml(bfValue(entry, 'membrane_lot')))}</tr></tbody></table>
+    <table class="sd-t sd-bt"><thead><tr><th></th><th scope="col">Anode<span class="sb-gas">${SB_GAS[fam].anode}</span></th>
+      <th scope="col">Cathode<span class="sb-gas">${SB_GAS[fam].cathode}</span></th></tr></thead><tbody>${
+      [['layer', 'Layer'], ['type', 'Type'], ['lot', 'Lot'], ['tape', 'Catalyst tape'], ['tape_lot', 'Tape lot'], ['loading', 'Loading']]
+        .map(([row, label]) => `<tr><th scope="row">${label}</th>${SB_SIDES.map(side => cell(side, row)).join('')}</tr>`).join('')}</tbody></table>
+    <div class="sd-from">${escapeHtml(from[0].toUpperCase() + from.slice(1))}</div>`;
+}
+// Admin › Cell build with this sample ticked, behind the admin code.
+function sdEdit() {
+  const { key } = SD;
+  sdClose(true);
+  admBuildOpen(key);
+}
+
+// ── its key values ──
+// What is shown of each analysis, in order; of one not listed here, or with none of these stored, the first three of its
+// values that Recall has columns for, in their order.
+const SD_VALUES = {
+  polcurve: ['V @ 1 A/cm²', 'j @ 0.65 V', 'OCV'], eis: ['HFR'], crossover: ['|j_xover|', 'R_short'], ecsa: ['Average ECSA'],
+  activation: ['j_max', 'V @ j_max', 'Duration'], cleaning: ['Final ECSA', 'Cycles to converge'],
+  elx_polcurve: ['V @ 1 A/cm²', 'V @ 2 A/cm²', 'ΔV @ 2 A/cm²'], elx_eis: ['HFR'],
+};
+
+// [{a: analysis, name, e: the value (sampleMetrics) or null, where, over: [least, most] over its steps}].
+function sdValues(entry) {
+  const data = entry.Data || [], out = [];
+  [...new Set(data.map(d => String(d.Analysis || '')).filter(Boolean))].sort(byAnaOrder).forEach(a => {
+    const got = sampleMetrics(entry, a);
+    const row = name => {
+      const e = got[name], why = e ? '' : blankWhy(entry, a, name);
+      if (!e) return why && { a, name, e: null, where: why };
+      const read = data.filter(d => d.Analysis === a).flatMap(d => unitValues(d).filter(([m]) => m === name)
+        .map(([, v]) => ({ d, v: shownValue(a, name, v).value })));
+      const at = read.find(x => (x.d.step || '') === e.step && x.v === e.value);
+      return { a, name, e, where: e.total ? sdTogether(e.total.map(([step]) => step)) : sdWhere(e.step, at && at.d.Conditions, name),
+               over: e.count > 1 && !e.total ? [Math.min(...read.map(x => x.v)), Math.max(...read.map(x => x.v))] : null };
+    };
+    const rows = (sdIsTest(a) ? sdTestValues(a, got) : (SD_VALUES[anaOf(a)] || []).map(row)).filter(Boolean);
+    const others = () => Object.keys(got).filter(m => (regMetric(a, m) || {}).index !== false).sort(byMetricOrder(a)).slice(0, 3);
+    out.push(...(rows.length ? rows : others().map(row)));
+  });
+  return out;
+}
+// The steps a value is the sum of: "a1, b1 and c1 together", "b1 and an unnamed step together".
+function sdTogether(steps) {
+  const named = steps.filter(Boolean), other = steps.length - named.length;
+  return `${lkAnd([...named, other && (other === 1 ? 'an unnamed step' : `${other} unnamed steps`)])} together`;
+}
+// Where a value was measured: "b5 · 80 °C · 100 % RH", "a1 · 80 °C · 3 barg"; a change over a cell's cycles, its cell.
+function sdWhere(step, cond, name) {
+  const { T_C, RH_pct, P_value, P_unit } = cond || {};
+  return [step, /^ΔV/.test(name) ? 'first to last cycle' : conditionSummary({ T_C, RH_pct, P_value, P_unit })].filter(Boolean).join(' · ');
+}
+
+// Whether an analysis is one test with no steps, whose values are read with one another: a durability test.
+const sdIsTest = a => ['fc_durability', 'durability'].includes(anaOf(a));
+function sdTestValues(a, got) {
+  const has = name => !!got[name], num = name => sdNum(got[name].value, got[name].unit);
+  const row = (name, metric, where) => has(metric) && { a, name, e: got[metric], where };
+  const alive = metric => has(metric) && got[metric].censored, loss = has('OCV loss') && got['OCV loss'].value;
+  return (anaOf(a) === 'fc_durability' ? [
+    row('Hours to death', 'Hours to death', alive('Hours to death') ? 'still alive when last analysed' : has('Hours tested') ? `of ${num('Hours tested')} h tested` : ''),
+    row('RH cycles to death', 'RH cycles to death', !alive('RH cycles to death') && has('RH cycles tested') ? `of ${num('RH cycles tested')} tested` : ''),
+    row('OCV at the start', 'OCV initial', has('OCV loss') ? `${sdNum(Math.abs(loss), '%')} % ${loss < 0 ? 'gained' : 'lost'} by the end` : ''),
+    row('OCV decay rate', 'OCV decay rate', ''),
+    row('|j_xover|', 'j_xover final', `at the end${has('j_xover initial') ? `, ${num('j_xover initial')} at the start` : ''}`) || row('|j_xover|', 'j_xover initial', 'at the start'),
+    row('R_short', 'R_short final', 'at the end'),
+  ] : [
+    row('Degradation rate', 'Degradation rate', has('Duration') ? `over ${num('Duration')} h` : ''),
+    row('Voltage at the end', 'V_final', has('V_initial') ? `${num('V_initial')} at the start` : '') || row('Voltage at the start', 'V_initial', ''),
+  ]).filter(Boolean);
+}
+
+// A value to its unit's places: "0.668", "48.2", "4,200"; with more where it would show fewer than two figures ("0.034").
+// `signed`: a change, with its sign.
+const SD_PLACES = { V: 3, 'A/cm²': 2, 'mΩ·cm²': 1, 'mA/cm²': 2, 'Ω·cm²': 0, 'm²/g': 1, mV: 0, 'μV/h': 0, h: 1, cycles: 0, '%': 1, min: 0 };
+function sdNum(value, unit, signed) {
+  const v = Math.abs(value), least = unit in SD_PLACES ? (unit === 'mA/cm²' && v >= 10 ? 1 : SD_PLACES[unit]) : 3;
+  const places = Math.min(6, Math.max(least, v ? 1 - Math.floor(Math.log10(v)) : 0));
+  let text = v.toLocaleString('en-US', { minimumFractionDigits: places, maximumFractionDigits: places });
+  // The places added, and a time's, only where they say something.
+  const keep = unit === 'h' ? 0 : least;
+  while (/\.\d*0$/.test(text) && text.split('.')[1].length > keep) text = text.slice(0, -1);
+  text = text.replace(/\.$/, '');
+  return (value < 0 ? '−' : signed && value > 0 ? '+' : '') + text;
+}
+
+function sdValuesHtml(entry) {
+  const rows = sdValues(entry), steps = rows.filter(r => !sdIsTest(r.a)), over = rows.some(r => r.over);
+  if (!rows.length) return '<div class="sd-h"><h3>Highlights</h3></div><p class="sd-note">None of its analyses has a key value stored.</p>';
+  // An electrolyzer's steps are its cells.
+  const word = [...new Set(steps.map(r => stepWord(r.a).toLowerCase()))].join(' or ');
+  const narrowed = steps.some(r => vfCondScope(r.a));
+  const note = !steps.length ? 'The whole test' : `Each at its best ${word}, ${narrowed ? 'whatever its conditions' : 'as in Recall’s columns'}`;
+  const say = (r, v) => sdNum(v, r.e.unit, /^ΔV/.test(r.name));
+  return `<div class="sd-h"><h3>Highlights</h3><span class="sd-note">${note}</span></div>
+    <div class="sd-scroll"><table class="sd-t sd-ht${over ? ' four' : ''}"><thead><tr><th scope="col">Key value</th><th scope="col">${steps.length ? 'Best' : 'Value'}</th>
+      <th scope="col">${steps.length ? 'Where' : ''}</th>${over ? `<th scope="col">Over its ${word.replace(/step|cell/g, '$&s')}</th>` : ''}</tr></thead><tbody>${rows.map((r, i) => {
+      const first = !i || rows[i - 1].a !== r.a, letter = (regAnalysis(r.a) || {}).letter || r.a[0].toUpperCase();
+      const full = r.e ? `${fmtNum(r.e.value)}${r.e.unit ? ' ' + r.e.unit : ''}` : '';
+      return `<tr><th scope="row"><div class="sd-k">${first ? `<span class="adot has${anaFamily(r.a) === 'elx' ? ' elx' : ''}" role="img" aria-label="${escapeAttr(anaLabel(r.a))}" title="${
+          escapeAttr(anaLabel(r.a))}">${escapeHtml(letter)}</span>` : '<span class="adot gap"></span>'}<span>${escapeHtml(r.name)}</span></div></th>
+        <td class="sd-v" title="${escapeAttr(full)}">${r.e ? `${r.e.censored ? '≥ ' : ''}${say(r, r.e.value)}<span class="u"> ${escapeHtml(r.e.unit)}</span>` : '—'}</td>
+        <td class="sd-w">${escapeHtml(r.where)}</td>${over ? `<td class="sd-o">${r.over ? [...new Set(r.over.map(v => say(r, v)))].join(' – ') : ''}</td>` : ''}</tr>`;
+    }).join('')}</tbody></table></div>`;
+}
+
+// ── Open the run ──
+function sdRun() {
+  const { key } = SD;
+  sdClose(true);
+  rcShowRun(key);
+}
+// Recall with one sample's run open. What it shows stays as it is where that lists the sample; else the sample's own kind
+// is shown, then claiming is ended, then the filters are cleared, no more than it takes.
+function rcShowRun(key) {
+  switchTab('view');
+  const rowOf = () => document.querySelector(`#viewRunsHost tr.run-row[data-job="${cssEscape(key)}"]`);
+  const entry = _viewRuns.find(r => runKey(r) === key), fams = entry ? [...runFamilies(entry)] : [];
+  if (!rowOf() && vfFamily() && fams.length && !fams.includes(vfFamily())) vfSetFamily(fams[0]);
+  if (!rowOf() && VF_CLAIM) vfSetClaim(false);
+  if (!rowOf()) clearAllFilters();
+  if (!rowOf()) vfSetFamily('');
+  const row = rowOf();
+  if (!row) return;
+  if (!(row.nextElementSibling && row.nextElementSibling.classList.contains('detail-row'))) openRunDetail(key);
+  row.querySelector('.sample-cell').scrollIntoView({ block: 'start' });   // the row itself, wider than the page, would move it sideways
+  row.querySelector('.sd-open').focus({ preventScroll: true });
+}
+
+
 function vfSetClaim(on) {
   VF_CLAIM = !!on;
   VF_TICKS.clear();
@@ -23933,11 +24428,27 @@ async function rdClaimOne(key) {
   rdReopenDetail(key);
 }
 
+// "New analysis from this sample" and its menu: the scripts of its kind, its own last first. `id`: the element's, one for
+// each place it stands (a run's detail, the sample details window).
+function rdNewHtml(entry, key, id) {
+  const menu = [...document.getElementById('sel').options].map(o => o.value).filter(Boolean);
+  const scripts = lkMenuScripts(entry, menu, lkFamilyOfScript, typeof runFamilies === 'function' ? runFamilies : null);
+  if (!scripts.length) return '';
+  return `<span class="rd-new" id="${escapeAttr(id)}">
+      <button type="button" class="rd-tool-btn rd-new-btn" aria-haspopup="menu"
+              data-help="rc.rd.new" onclick="event.stopPropagation(); rdToggleNew('${escapeAttr(id)}')">New analysis from this sample${LK_ICON_CARET}</button>
+      <span class="rd-menu" role="menu">
+        <span class="rd-menu-h">Analyze with</span>
+        ${scripts.map(s => `<button type="button" role="menuitem"
+            data-help="rc.rd.new.script" onclick="event.stopPropagation(); lkStartFrom('${escapeAttr(key)}', '${escapeAttr(s)}')">${escapeHtml(scriptDisplayName(s))}`
+          + `${s === entry.script ? '<span class="rd-last">its last</span>' : ''}</button>`).join('')}
+        <span class="rd-menu-f">Opens Analysis with this sample’s name and settings filled. You add the files there.</span>
+      </span></span>`;
+}
+
 // The run detail's "New analysis from this sample", its meta line and its claim strip.
 function rdOwnBits(detail, key) {
   const entry = (_viewRuns || []).find(r => runKey(r) === key) || detail || {};
-  const menu = [...document.getElementById('sel').options].map(o => o.value).filter(Boolean);
-  const scripts = lkMenuScripts(entry, menu, lkFamilyOfScript, typeof runFamilies === 'function' ? runFamilies : null);
   const jobs = (detail && Array.isArray(detail.jobs) && detail.jobs.length) ? detail.jobs.slice()
     : [{ timestamp: (detail || {}).timestamp, script: (detail || {}).script, by: (detail || {}).by, by_name: (detail || {}).by_name }];
   jobs.sort((a, b) => String(a.timestamp || '').localeCompare(String(b.timestamp || '')));
@@ -23945,16 +24456,6 @@ function rdOwnBits(detail, key) {
   const who = last.by ? (LK_ME && last.by === LK_ME.email ? 'you' : (last.by_name || lkPerson(last.by, _viewPeople))) : '';
   const meta = [last.timestamp ? `Last analysed ${lkDate(last.timestamp)}${who ? ' by ' + who : ''}` : '',
                 scriptDisplayName(last.script || entry.script || '')].filter(Boolean).join(' · ');
-  const btn = scripts.length ? `<span class="rd-new" id="rdNew-${escapeAttr(key)}">
-      <button type="button" class="rd-tool-btn rd-new-btn" aria-haspopup="menu"
-              data-help="rc.rd.new" onclick="event.stopPropagation(); rdToggleNew('${escapeAttr(key)}')">New analysis from this sample${LK_ICON_CARET}</button>
-      <span class="rd-menu" role="menu">
-        <span class="rd-menu-h">Analyze with</span>
-        ${scripts.map(s => `<button type="button" role="menuitem"
-            data-help="rc.rd.new.script" onclick="event.stopPropagation(); lkStartFrom('${escapeAttr(key)}', '${escapeAttr(s)}')">${escapeHtml(scriptDisplayName(s))}`
-          + `${s === entry.script ? '<span class="rd-last">its last</span>' : ''}</button>`).join('')}
-        <span class="rd-menu-f">Opens Analysis with this sample’s name and settings filled. You add the files there.</span>
-      </span></span>` : '';
   const strip = lkStrip(entry, LK_ME, _viewPeople);
   const stripHtml = !strip || (strip.kind === 'claim' && VF_CLAIM) ? '' :
     `<div class="rd-claim${strip.kind === 'mine' ? ' mine' : ''}">${strip.kind === 'claim' ? LK_ICON_USER_PLUS : LK_ICON_USER_CHECK}`
@@ -23962,11 +24463,11 @@ function rdOwnBits(detail, key) {
     + (strip.kind === 'claim' ? `<span class="sp"></span><button type="button" class="rd-tool-btn rd-new-btn"
         data-help="rc.rd.mine" onclick="event.stopPropagation(); rdClaimOne('${escapeAttr(key)}')">${LK_ICON_USER_PLUS}This was mine</button>` : '')
     + '</div>';
-  return { btn, meta: meta ? `<span class="rd-meta">${escapeHtml(meta)}</span>` : '', strip: stripHtml };
+  return { btn: rdNewHtml(entry, key, 'rdNew-' + key), meta: meta ? `<span class="rd-meta">${escapeHtml(meta)}</span>` : '', strip: stripHtml };
 }
 
-function rdToggleNew(key) {
-  const el = document.getElementById('rdNew-' + key);
+function rdToggleNew(id) {
+  const el = document.getElementById(id);
   if (!el) return;
   const open = !el.classList.contains('open');
   document.querySelectorAll('.rd-new.open').forEach(x => x.classList.remove('open'));
@@ -23986,6 +24487,7 @@ document.addEventListener('keydown', e => {
 // Recall → Analysis: the script chosen, the form filled from the sample.
 async function lkStartFrom(key, script) {
   document.querySelectorAll('.rd-new.open').forEach(x => x.classList.remove('open'));
+  sdClose(true);
   switchTab('analysis');
   const sel = document.getElementById('sel');
   if (sel.value !== script) {
@@ -24131,6 +24633,7 @@ function admClaimsApply() {
 // own, and the server says what would change before anything is written (admin.set_build). A fuel cell's cathode loading
 // is shown, not edited: its analyses were run with it.
 var ADM_CB = { fam: 'fc', q: '', has: '' };   // the list as last filtered, kept as the pane is drawn again
+var ADM_CB_WANT = null;                       // {key, from}: the sample whose details asked for it, and the pane shown before
 const ADM_CB_FAMS = [['fc', 'Fuel cell'], ['elx', 'Electrolyzer']];
 const ADM_CB_WAIT_MS = 350;                   // how long typing rests before what would change is asked
 const ADM_CB_FOOT = 'Writes each sample’s record, then the index once. A backup is taken first and downloads.';
@@ -24190,7 +24693,33 @@ function admCbBrief(row) {
   return { text: [sbText(v.membrane), of('anode'), of('cathode')].filter(Boolean).join(' · ') || 'build', dim: false };
 }
 
+// Opens the tab with one sample ticked: Edit in Admin and Add it in Admin, in its details (sdEdit). Admin's list is read
+// again where it hasn't the sample, stored since it was last read; the tab is open meanwhile, and says so.
+async function admBuildOpen(key) {
+  const want = { key, from: ADM_PANE }, unread = ADM_CODE && !ADM_SAMPLES.some(r => r.key === key);
+  ADM_CB_WANT = want;
+  ADM_PANE = 8;
+  adminOpenGate();
+  // While a change is being written the tab is drawn again once that is done: ticked then.
+  if (ADM_HELD) { ADM_CB_WANT = want; return; }
+  if (!unread) return;
+  const foot = document.getElementById('admFoot'), was = ADM_STATE.cb;
+  foot.textContent = 'Reading the stored samples again: this one was stored after Admin last read them…';
+  let failed = '';
+  try { await adminRefresh(); } catch (e) { failed = e.message || 'no answer'; }
+  if (ADM_PANE !== 8 || !document.getElementById('admModal').classList.contains('show')) return;
+  // Someone who has gone on in the tab meanwhile (ticked a sample, or closed Admin and opened it again) keeps it as it is,
+  // but for the samples its list was missing.
+  if (ADM_STATE.cb !== was || ADM_PICKS.admCbList.size) { if (!failed) admPickAgain('admCbList', admCbRows()); return; }
+  if (!failed) { ADM_CB_WANT = want; admPane(8); }
+  if (!ADM_PICKS.admCbList.size) foot.textContent = failed ? `The stored samples couldn’t be read again (${failed}), so the one asked for isn’t listed. Close Admin and try again.`
+    : 'The sample asked for is no longer stored.';
+}
+
 function admPaneBuild() {
+  const want = ADM_CB_WANT && ADM_SAMPLES.find(r => r.key === ADM_CB_WANT.key);
+  ADM_CB_WANT = null;
+  if (want) Object.assign(ADM_CB, { fam: want.family, q: '', has: '' });
   ADM_STATE.cb = { fields: [], script: '', base: {}, set: {}, bad: '', seq: 0, ready: null, timer: 0 };
   document.getElementById('admBody').innerHTML = `
     <p class="adm-lede">Adds or edits what stored samples’ cells were built from. Tick one sample to edit its build, or
@@ -24207,19 +24736,21 @@ function admPaneBuild() {
   const list = document.getElementById('admCbList');
   list.dataset.q = ADM_CB.q;
   list.dataset.stand = ADM_CB.has;
-  admCbFamily(ADM_CB.fam);
+  admCbFamily(ADM_CB.fam, want ? [want.key] : []);
+  const on = want && list.querySelector('.adm-pickrow.on');
+  if (on) on.parentElement.scrollTop = on.offsetTop - on.parentElement.offsetTop - 60;
 }
 
 // One kind of cell at a time: a fuel cell's anode is on a GDL or GDE, an electrolyzer's on a PTL or PTE. Changing over
-// unticks what was ticked, which lets go of what was typed (admCbTicked).
-function admCbFamily(fam) {
+// unticks what was ticked, which lets go of what was typed (admCbTicked). `keys`: the samples ticked to begin with.
+function admCbFamily(fam, keys) {
   ADM_CB.fam = fam;
   Object.assign(ADM_STATE.cb, admCbForm(fam));
   document.getElementById('admCbFam').innerHTML = ADM_CB_FAMS.map(([f, name]) =>
     `<button type="button" class="${f === fam ? 'on' : ''}" aria-pressed="${f === fam}" data-help="adm.build.fam"
       onclick="admCbFamily('${f}')">${name} <span class="n">${ADM_SAMPLES.filter(r => r.family === f).length}</span></button>`).join('');
   document.getElementById('admCbForm').innerHTML = '';
-  admPickInit('admCbList', []);
+  admPickInit('admCbList', keys || []);
   admPickRender('admCbList', admCbRows(), admCbTicked, {
     filter: { pre: 'Build', options: [['', 'Any'], ['none', 'None stored'], ['some', 'Stored']],
               match: (r, v) => !v || (v === 'some') === !!r.build },
@@ -24466,6 +24997,10 @@ function admCbSaidOf(res) {
 // Yours, and claiming, show with a sign-in only.
 vfOwnSync();
 </script>
+
+<!-- A sample's details, over Recall or Comparisons (sdOpen; December 2026) -->
+<div class="sd-veil" id="sdVeil" data-help="none" onpointerdown="if (SD) SD.down = event.target" onclick="sdBackdrop(event)"
+  onkeydown="sdKey(event)"></div>
 
 <div class="adm-veil" id="admGate">
   <div class="adm-modal sm">

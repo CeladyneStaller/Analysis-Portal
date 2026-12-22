@@ -5,6 +5,7 @@
   "intro": "Every analysis the portal has stored, newest first. Search and filter to find a sample, and press its row to open it: each analysis with its plots and its key values per step. From there, download a workbook, select plots to compare, or start a new analysis from it.",
   "groups": [
    "Finding runs",
+   "Sample details",
    "An open run",
    "Comparing and claiming",
    "analysis:The compare window",
@@ -170,6 +171,45 @@
    "group": "Finding runs",
    "where": "In an analysis’s conditions."
   },
+  "rc.details": {
+   "label": "Details",
+   "does": "Opens the sample’s details: what its cell was built from, beside its key values, each at its best step, with where it was measured and its range over the steps. A durability test’s are those of the whole test. ‹ and › go on through the samples listed.",
+   "group": "Sample details",
+   "where": "In the Cell build column.",
+   "find": "sample details information cell build key values highlights best step window"
+  },
+  "rc.sd.prev": {
+   "label": "Previous sample",
+   "does": "Shows the sample listed before this one; from the first, the last.",
+   "group": "Sample details",
+   "where": "In the sample details.",
+   "icon": true,
+   "open": "rc.details"
+  },
+  "rc.sd.next": {
+   "label": "Next sample",
+   "does": "Shows the sample listed after this one; from the last, the first.",
+   "group": "Sample details",
+   "where": "In the sample details.",
+   "icon": true,
+   "open": "rc.details"
+  },
+  "rc.sd.edit": {
+   "label": "Edit in Admin",
+   "does": "Opens Admin › Cell build with this sample ticked, to add or edit what its cell was built from. It asks for the admin code the first time.",
+   "group": "Sample details",
+   "who": "Anyone with the admin code",
+   "where": "In the sample details; Add it in Admin where no build is stored.",
+   "find": "add edit cell build membrane lot",
+   "open": "rc.details"
+  },
+  "rc.sd.run": {
+   "label": "Open the run",
+   "does": "Closes the details and opens the sample’s run in Recall, with its plots and every key value. If the kind of cell shown there, Claim past samples or the filters leave the sample out, they’re changed to show it.",
+   "group": "Sample details",
+   "where": "In the sample details; Open in Recall when they were opened from Comparisons.",
+   "open": "rc.details"
+  },
   "rc.rd.expand": {
    "label": "Expand all",
    "does": "Opens every analysis in this run, or folds them all again.",
@@ -188,7 +228,7 @@
    "label": "Download xlsx — whole sample",
    "does": "Downloads a workbook of everything stored for this sample: a sheet of key values per analysis and the plot data.",
    "group": "An open run",
-   "where": "At the top of an open run.",
+   "where": "At the top of an open run, and in the sample details.",
    "find": "workbook excel export download",
    "open": "rc.row"
   },
@@ -196,7 +236,7 @@
    "label": "New analysis from this sample",
    "does": "Lists the scripts that suit this sample. Pick one to open Analysis with its name and settings filled; you add the files there.",
    "group": "An open run",
-   "where": "At the top of an open run.",
+   "where": "At the top of an open run, and in the sample details.",
    "find": "rerun again reuse settings",
    "open": "rc.row"
   },
@@ -402,6 +442,11 @@
    "text": "Filter by what a cell was built from: its membrane, and each side’s layer, type, tape, lots and loading",
    "since": "2026-12-22",
    "key": "rc.build"
+  },
+  {
+   "text": "See what each cell was built from, and a sample’s details with its key values at their best steps",
+   "since": "2026-12-22",
+   "key": "rc.details"
   },
   {
    "text": "Filter and sort by who analysed a sample",

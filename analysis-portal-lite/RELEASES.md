@@ -8,6 +8,10 @@ read New for 21 days), `quiet: yes` (listed, lighting nothing) and `admin: yes` 
 an Admin tag, lighting nothing), then a few sentences. A change to the words alone needs no note. The check
 (scripts/helpers/test_help.py) reads this file, and `--release` stamps it once a note is at the top.
 
+## 2026-12-22 · Sample details in Recall and Comparisons
+show: rc.details, cmp.details
+Recall has a Cell build column, and Comparisons shows each sample’s build under its name. Details, or the ⓘ beside a name, opens the sample’s details: its stand, area, dates and who analysed it, what its cell was built from, and its key values, each at its best step, with where that was measured and its range over the steps. A durability test is shown whole: a fuel cell’s hours to death, or so far, what its OCV started at and lost, and its crossover and short at the end; an electrolyzer’s degradation rate, and its voltage at the start and the end. From there, open its run, start a new analysis, download its workbook, or edit its build in Admin.
+
 ## 2026-12-22 · Filter by cell build in Recall and Comparisons
 show: rc.build, cmp.build
 Cell build, beside Stand in Recall and in Comparisons’ Add curves bar, filters samples by what their cells were built from: the base membrane and its lot, and each side’s layer, type, lot, catalyst tape and its lot, and loading. Pick a field in its table and tick what to show, or search for a lot, type or tape in every field at once. Each value says how many samples have it under the other filters. Samples with no build stored are under Not recorded; Admin › Cell build adds theirs. A GDE or PTE takes no tape, so its tape reads None with a GDE or PTE. The lists that open under a filter are no longer cut off in Comparisons when few samples are listed.
