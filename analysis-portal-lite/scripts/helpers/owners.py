@@ -7,9 +7,9 @@ back (admin.remove_claims). Both make the sample theirs: under "Yours" in the Sa
 by, which filters and sorts Recall, Comparisons and Trends by who analysed or claimed each sample.
 
 The Analysis form can be filled from a stored sample: its name, and the settings of its runs (`settings_for`).
-Area, Pt loading and membrane thickness are properties of the sample and come from the latest run that kept
-them, whatever its script; every other setting is a choice of the analysis and comes only from the latest run of
-the same script. Runs stored before each run kept its settings (the duplicates update, December 8) are read from
+Area, Pt loading, membrane thickness and the cell build are properties of the sample and come from the latest run
+that kept them, whatever its script; every other setting is a choice of the analysis and comes only from the latest
+run of the same script. Runs stored before each run kept its settings (the duplicates update, December 8) are read from
 what their results carry: the summary rows' area and loading, an electrolyzer cell's conditions and its step.
 """
 
@@ -21,12 +21,13 @@ from typing import Any, Dict, Iterable, List, Optional, Set, Tuple
 
 from scripts.helpers import jsonbin, registry
 from scripts.helpers.record import (
-    NOT_SETTINGS, clean_claims, is_claimable, person_email, person_name, record_analysts, record_jobs,
+    BUILD_KEYS, NOT_SETTINGS, clean_claims, is_claimable, person_email, person_name, record_analysts, record_jobs,
     union_claims,
 )
 
-# Properties of the sample rather than choices of an analysis: filled from any script's run.
-SAMPLE_PROPERTIES = ('geo_area', 'loading', 'membrane_thickness')
+# Properties of the sample rather than choices of an analysis: filled from any script's run. Its cell build too
+# (record.BUILD_KEYS), though the page keeps a stored sample's build from its index entry (record.sample_build).
+SAMPLE_PROPERTIES = ('geo_area', 'loading', 'membrane_thickness') + tuple(k for k in BUILD_KEYS if k != 'loading')
 
 # What a stored result row repeats of the settings it was analysed with: {row field: setting}. FC Durability's
 # summary row keeps the loading as `loading`; the other rows as `loading_mg_cm2`.

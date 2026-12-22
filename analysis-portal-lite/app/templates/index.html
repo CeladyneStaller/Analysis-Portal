@@ -3230,6 +3230,63 @@
   .lk-box.lk-notice { border-color: var(--border); background: var(--surface-raised); }
   .lk-box.lk-notice .lk-title { font-weight: 500; font-size: 13px; }
 
+  /* ─── The cell build (December 2026) ────────────────────────────────────────────────────────────────────────
+     The menu's forms in three parts: Sample (what the sample is), Cell Build (what the cell was built from: the
+     base membrane, then a table of the anode and the cathode) and Parameters (how to analyse it). */
+  .params-grid.sb-sample { grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr)); }
+  .stand-warn.sb-ask { max-width: 980px; margin: -8px 0 18px; }
+  .sb-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+  .sb-head .lk-btn { text-transform: none; letter-spacing: 0; font-weight: 400; padding: 3px 10px; }
+  .sb-note { max-width: 980px; margin: -4px 0 14px; font-size: 12px; line-height: 1.45; color: var(--text); }
+  /* The table and the folded build sit a shade above the page, below the card (#0e1318 dark, as the mock has them). */
+  .sb-fold { max-width: 980px; box-sizing: border-box; border: 1px solid var(--border); border-radius: var(--radius);
+    background: var(--bg); background: color-mix(in srgb, var(--bg) 60%, var(--surface)); padding: 12px 14px 8px;
+    margin-bottom: 18px; }
+  .sb-fold .lk-head { margin-bottom: 4px; }
+  .sb-fold .lk-title { font-size: 14px; }
+  .sb-fold .lk-line { padding: 3px 0; font-size: 13px; }
+  .sb-table-wrap { max-width: 980px; overflow-x: auto; margin-bottom: 18px; }
+  .sb-table { width: 100%; min-width: 620px; border-collapse: separate; border-spacing: 0; overflow: clip;
+    border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg);
+    background: color-mix(in srgb, var(--bg) 60%, var(--surface)); }
+  .sb-table th, .sb-table td { padding: 9px 7px; border-bottom: 1px solid var(--border); vertical-align: middle;
+    text-align: left; }
+  .sb-table tr > :first-child { padding-left: 14px; }
+  .sb-table tr > :last-child { padding-right: 14px; }
+  .sb-table tbody tr:last-child > * { border-bottom: 0; }
+  .sb-table thead th { font-size: 14px; font-weight: 600; color: var(--text); width: 39%; }
+  .sb-table thead th:first-child { width: 22%; }
+  .sb-table .sb-gas { font-size: 12px; font-weight: 400; color: var(--text-dim); margin-left: 3px; }
+  .sb-table tbody th { font-size: 12px; font-weight: 500; color: var(--text-dim); letter-spacing: 0.3px; }
+  .sb-table input[type="number"], .sb-table input[type="text"] {
+    width: 100%; box-sizing: border-box; padding: 9px 12px; background: var(--surface-raised);
+    border: 1px solid var(--border); border-radius: var(--radius); color: var(--text); font-family: var(--font);
+    font-size: 14px; transition: border-color 0.15s; }
+  .sb-table input:hover { border-color: var(--border-hover); }
+  .sb-table input:focus { outline: none; border-color: var(--accent); }
+  .sb-table input.lk-filled { border-color: rgba(71, 181, 255, .45); }
+  .sb-cell { display: flex; align-items: center; gap: 8px; }
+  .sb-cell[hidden], .sb-none[hidden], #sb-body[hidden], .sb-fold[hidden], .sb-note[hidden] { display: none; }
+  .sb-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .sb-unit { font-size: 12px; color: var(--text-dim); white-space: nowrap; }
+  .sb-none { font-size: 13px; color: var(--text-dim); }
+  .sb-seg { display: inline-flex; border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
+  .sb-seg button { padding: 5px 16px; border: none; background: var(--surface-raised); color: var(--text-dim);
+    font-family: var(--font); font-size: 12px; font-weight: 500; line-height: 18px; cursor: pointer; }
+  .sb-seg button + button { border-left: 1px solid var(--border); }
+  .sb-seg button[aria-pressed="true"] { background: var(--accent-strong); color: var(--accent); font-weight: 600; }
+  .sb-seg button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+  .sb-wrap { position: relative; flex: 1; min-width: 0; }
+  .sb-list { position: absolute; left: 0; right: 0; top: calc(100% + 4px); z-index: 60; display: none;
+    background: var(--surface-raised); border: 1px solid var(--border-hover); border-radius: var(--radius);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, .35); padding: 4px 0; }
+  .sb-wrap.open .sb-list { display: block; }
+  .sb-opt { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%;
+    padding: 7px 12px; background: transparent; border: none; color: var(--text); font-family: var(--font);
+    font-size: 14px; text-align: left; cursor: pointer; }
+  .sb-opt.hi { background: var(--accent-strong); }
+  .sb-opt .sb-n { font-size: 12px; color: var(--text-dim); white-space: nowrap; }
+
   .vf-own { display: none; align-items: center; gap: 6px; height: 30px; padding: 0 11px;
     background: var(--surface-raised); border: 1px solid var(--border); color: var(--text-dim);
     border-radius: var(--radius); font-family: var(--font); font-size: 12.5px; font-weight: 500;
@@ -5336,6 +5393,8 @@ async function loadViewRuns(force, quiet) {
     const fams = new Set(_viewRuns.flatMap(r => [...runFamilies(r)]));
     _vfBothFamilies = fams.has('fc') && fams.has('elx');
     _viewFams = fams;                // Comparisons shows the family it holds
+    // The Analysis form's cell build folds for a stored sample by these entries (sbSync).
+    if (typeof sbSync === 'function') sbSync();
     if (same) return;
     // The run detail open now, with its sections as they are, to open again
     // on its entry as now read; one a sort or filter already closed is not.
@@ -19048,6 +19107,16 @@ const fiMulti = document.getElementById('fi-multi');
 
 function setUploadMode(mode) {
   lkRowsAbandon();
+  // Into or out of Multi-Sample: Change ends, and a build taken from a stored sample isn't given to other samples.
+  if ((mode === 'multi') !== (uploadMode === 'multi')) {
+    SB_OPEN = { name: null };
+    if (SB_LOADED) {
+      sbReset();
+      // A fill's build in the table under another name is gone: its box no longer says it is below.
+      const name = sbText((document.getElementById('param-sample_name') || {}).value);
+      if (LK_FILL && LK_FILL.build && name !== LK_FILL.settings.name) { LK_FILL.build = false; renderFillBox(); }
+    }
+  }
   uploadMode = mode;
   document.getElementById('btn-files').classList.toggle('active', mode === 'files');
   document.getElementById('btn-folder').classList.toggle('active', mode === 'folder');
@@ -19069,6 +19138,7 @@ function setUploadMode(mode) {
   document.getElementById('sample-container').style.display = 'none';
   document.getElementById('folder-order-container').style.display = 'none';
   renderChips();
+  sbSync();
 }
 window.setUploadMode = setUploadMode;
 
@@ -19211,6 +19281,8 @@ function autoPopulateSampleName() {
   const whole = FRESH_NAME_SCRIPTS.includes(document.getElementById('sel').value);
   el.value = whole ? name : name.slice(0, 18);
   sampleNameReplaceable = true;
+  // The cell build as the store holds it for that name, folded if it is stored.
+  sbSync();
 }
 
 // After a submit the name belongs to that upload, unless it was retyped
@@ -19634,7 +19706,7 @@ function renderSampleTable() {
       <td><span class="sample-folder">${esc(s.displayName)}/</span></td>
       <td><input type="text" data-sample-name value="${esc(s.sampleName)}"
                  oninput="markSampleName(this, null); validateAllSampleNames();"
-                 onchange="samples[${i}].sampleName=this.value; lkRowNotes()"></td>
+                 onchange="samples[${i}].sampleName=this.value; lkRowNotes(); sbSync()"></td>
       <td>${s.files.length}</td>
     </tr>`;
   });
@@ -19649,6 +19721,7 @@ function renderSampleTable() {
   sel.innerHTML = samples.map((s, i) =>
     `<option value="${i}">${esc(s.sampleName || s.displayName)}</option>`
   ).join('');
+  sbSync();
 }
 
 // A sample's parameters as compared for "edited per sample". The name field
@@ -19679,6 +19752,7 @@ function toggleAllMatched() {
     document.getElementById('sample-select').value = '0';
     loadSampleParams(0);
   }
+  sbSync();
 }
 window.toggleAllMatched = toggleAllMatched;
 
@@ -19758,21 +19832,28 @@ function checkStandMismatch() {
 //
 // The store is asked with a time limit, after which the upload goes ahead as
 // for a failed lookup: a slow JSONBin should not hold up every upload.
+//
+// `prefetched`, when given, is the run list already read for this upload
+// (sbFreshRuns), or null when it couldn't be: the store isn't asked again.
 let STAND_LOOKUP_MS = 10000;
-async function samplesNeedingStand(script, entries) {
+async function samplesNeedingStand(script, entries, prefetched) {
   const keep = entries
     .filter(e => e.stand === 'keep')
     .map(e => ({ name: String(e.name || '').trim() }))
     .filter(e => e.name);
   if (!keep.length) return [];
+  if (prefetched === null) return [];
   const ctl = new AbortController();
   const timer = setTimeout(() => ctl.abort(), STAND_LOOKUP_MS);
   try {
-    // Fresh, not from the server's 30 s cache: the sample may have been
-    // pushed a moment ago.
-    const r = await fetch('/api/view/runs?force=true', { signal: ctl.signal });
-    if (!r.ok) return [];
-    const runs = (await r.json()).runs || [];
+    let runs = prefetched;
+    if (!runs) {
+      // Fresh, not from the server's 30 s cache: the sample may have been
+      // pushed a moment ago.
+      const r = await fetch('/api/view/runs?force=true', { signal: ctl.signal });
+      if (!r.ok) return [];
+      runs = (await r.json()).runs || [];
+    }
     const stored = new Set(), withStand = new Set();
     runs.forEach(x => {
       const n = String(x.sample_name || '').trim();
@@ -19797,53 +19878,83 @@ async function samplesNeedingStand(script, entries) {
 // parameters while some of them are already stored: a stand chosen here goes
 // to every sample and replaces the stored ones' stands too, which the person
 // choosing it to get the new ones through would not expect.
-function showStandRequired(needing, shared) {
+function showStandRequired(needing, shared, build) {
   const sel = document.getElementById('param-stand');
+  const row = document.getElementById('sb-sample-row');
+  const nb = build || [];
   let box = document.getElementById('standRequired');
-  if (!needing.length) { if (box) box.remove(); return; }
-  if (!sel) return;
+  if (!needing.length && !nb.length) { if (box) box.remove(); return; }
+  if (!row && !(needing.length && sel)) return;
   // With parameters set per sample the stand field is the sample being
   // edited, which may be a stored one: a stand chosen there would relabel it
-  // and clear this question. Show the first sample that needs a stand.
+  // and clear this question. Show the first sample that needs a stand (or,
+  // asked only for builds, a build).
   let showing = '';
+  const first = needing.length ? needing[0].name : nb[0];
   if (uploadMode === 'multi' && samples.length && !allMatched) {
-    const i = samples.findIndex(x => String(x.sampleName || '').trim() === needing[0].name);
+    const i = samples.findIndex(x => String(x.sampleName || '').trim() === first);
     if (i >= 0) {
       if (i !== editingSampleIdx) {
         document.getElementById('sample-select').value = String(i);
         switchEditingSample();
       }
-      showing = needing[0].name;
+      showing = first;
     }
   }
   if (!box) {
     box = document.createElement('div');
     box.id = 'standRequired';
-    box.className = 'stand-warn';
-    sel.parentElement.appendChild(box);
   }
+  // Under the Sample row on a form that has one (the cell build's), else under the stand.
+  if (row) {
+    box.className = 'stand-warn sb-ask';
+    if (row.nextElementSibling !== box) row.after(box);
+  } else {
+    box.className = 'stand-warn';
+    if (box.parentElement !== sel.parentElement) sel.parentElement.appendChild(box);
+  }
+  box.textContent = standAskText(needing, shared, nb, !!sel && [...sel.options].some(o => o.value === ''), showing);
+  const firstBuild = document.querySelector('#sb-body input[data-param]:not([type="hidden"])');
+  if (needing.length && sel) sel.focus();
+  else if (firstBuild) firstBuild.focus();
+}
+
+// What the ask says: the stand of the samples in `needing` ({name, stored}), and the cell build of the new samples in
+// `build` (their names, sbNeedingBuild), in one sentence when both are asked of the same new samples. autoDetect: the
+// stand offers Auto-detect; showing: the sample whose parameters the per-sample editor shows.
+function standAskText(needing, shared, build, autoDetect, showing) {
+  const nb = build || [];
   const list = arr => arr.map(e => e.name).join(', ');
   const verb = (arr, one, many) => arr.length === 1 ? one : many;
   const fresh = needing.filter(e => !e.stored);
   const bare = needing.filter(e => e.stored);
-  const why = [
-    fresh.length ? `${list(fresh)} ${verb(fresh, 'is', 'are')} not in the store yet` : '',
-    bare.length ? `${list(bare)} ${verb(bare, 'has', 'have')} no stand stored` : '',
-  ].filter(Boolean).join(' and ');
-  let text = `${why}, so there is no stand to keep. Choose the stand `
-    + `${verb(needing, 'it', 'they')} ran on.`;
-  if ([...sel.options].some(o => o.value === '')) {
+  let text = '';
+  const together = needing.length && !bare.length && fresh.length === nb.length && fresh.every(e => nb.includes(e.name));
+  if (together) {
+    const one = nb.length === 1;
+    text = `${list(fresh)} ${verb(fresh, 'is', 'are')} not in the store yet, so there is no stand or cell build to keep. `
+      + `Choose the stand ${verb(needing, 'it', 'they')} ran on, and enter `
+      + `${one ? 'its build' : shared ? 'their build' : 'their builds'} below or leave ${one || shared ? 'it' : 'them'} blank.`;
+  } else if (needing.length) {
+    const why = [
+      fresh.length ? `${list(fresh)} ${verb(fresh, 'is', 'are')} not in the store yet` : '',
+      bare.length ? `${list(bare)} ${verb(bare, 'has', 'have')} no stand stored` : '',
+    ].filter(Boolean).join(' and ');
+    text = `${why}, so there is no stand to keep. Choose the stand `
+      + `${verb(needing, 'it', 'they')} ran on.`;
+  }
+  if (needing.length && autoDetect) {
     text += ' Auto-detect records only Scribner or FCTS, from the file types.';
   }
-  if (shared) {
+  if (needing.length && shared) {
     text += ' With "All samples use same parameters?" ticked, the stand chosen here '
       + 'goes to every sample in this upload and replaces the stand of those '
       + 'already stored. To set it for the new ones only, untick it and choose '
       + 'the stand on each of them.';
   }
+  if (nb.length && !together) text = (text ? text + ' ' : '') + sbAskText(nb, shared);
   if (showing) text += ` The parameters shown are ${showing}'s.`;
-  box.textContent = text;
-  sel.focus();
+  return text;
 }
 
 function wireSampleNameField() {
@@ -19852,7 +19963,9 @@ function wireSampleNameField() {
   if (el) lkAttach(el, -1);
   if (!el || el.dataset.nameWired) return;
   el.dataset.nameWired = '1';
-  el.addEventListener('input', () => { sampleNameReplaceable = false; validateAllSampleNames(); });
+  el.addEventListener('input', () => { sampleNameReplaceable = false; validateAllSampleNames(); sbSync(); });
+  el.addEventListener('focus', () => { if (!LK_FILL) SB_BEFORE = sbSnapshot(); });
+  el.addEventListener('blur', () => { SB_BEFORE = null; });
   const st = document.getElementById('param-stand');
   if (st && !st.dataset.standWired) {
     st.dataset.standWired = '1';
@@ -19872,6 +19985,7 @@ function loadSampleParams(idx) {
       el.value = s.params[key];
     }
   });
+  sbSync();
 }
 
 // Characters Windows forbids in a file or directory name. Sample names become
@@ -19958,7 +20072,693 @@ document.getElementById('sel').addEventListener('change', () => {
   // A fill from a stored sample is made again for the new script's form, the table's too.
   lkRefill();
   lkRefillRows();
+  sbConformSamples(lkFormFields(document.getElementById('sel').value));
 });
+
+// Settings kept per sample (Multi-Sample) from the form before a change of script: a blank the new form doesn't take
+// (an electrolyzer form's cathode loading under a fuel-cell form) goes, so the analysis takes its own default, as it
+// did before that loading was on the electrolyzer forms; a choice the new form doesn't offer (a GDL anode under an
+// electrolyzer form) takes the new form's default.
+function sbConformSamples(fields) {
+  samples.forEach(x => {
+    if (!x.params) return;
+    const same = paramsSig(x.params) === x.fromForm;
+    Object.keys(x.params).forEach(k => {
+      const f = (fields || []).find(y => y && y.key === k);
+      if (!f) return;
+      if (f.type === 'number' && sbText(x.params[k]) === '' && sbText(f.default) !== '') delete x.params[k];
+      else if (f.type === 'select' && !(f.options || []).some(o => String(o.value) === String(x.params[k]))) {
+        x.params[k] = String(f.default === undefined ? '' : f.default);
+      }
+    });
+    if (same) x.fromForm = paramsSig(x.params);
+  });
+}
+
+// ── The cell build (December 2026) ───────────────────────────────────────────────────────────────────────────────
+// The menu's forms record what the cell was built from (scripts._build_fields): Base Membrane and its lot, then a
+// table with a column for the anode and one for the cathode, each side's layer (GDL or GDE; an electrolyzer anode PTL
+// or PTE), its type and lot, the catalyst tape and its lot (none with a GDE or PTE) and the catalyst loading.
+//   - A stored sample keeps its build as stored: the section folds to one line, and a run sends the build as stored
+//     (sbSendParams) unless Change opened it. The stored builds are the index entries' (record.sample_build), which
+//     also give each field its suggestions.
+//   - A new sample is asked for its build once before the upload, with its stand where the form has one
+//     (showStandRequired); Run again goes ahead with it blank.
+//   - Multi-Sample with "All samples use same parameters?" ticked gives the build to the samples with none stored; a
+//     sample with one keeps it.
+const SB_ROWS = [['layer', 'Layer'], ['type', 'Type'], ['lot', 'Lot'], ['tape', 'Catalyst Tape'],
+                 ['tape_lot', 'Catalyst Tape Lot'], ['loading', 'Catalyst Loading']];
+const SB_SIDES = ['anode', 'cathode'];
+const SB_GAS = { fc: { anode: 'H₂', cathode: 'air' }, elx: { anode: 'O₂', cathode: 'H₂' } };
+const SB_BARE = ['GDE', 'PTE'];
+// A lot suggests the lots stored with the type beside it; a type or lot, those stored on the same layer.
+const SB_LOT_OF = { membrane_lot: 'membrane', anode_lot: 'anode_type', anode_tape_lot: 'anode_tape',
+                    cathode_lot: 'cathode_type', cathode_tape_lot: 'cathode_tape' };
+const SB_LAYER_OF = { anode_type: 'anode_layer', anode_lot: 'anode_layer', cathode_type: 'cathode_layer',
+                      cathode_lot: 'cathode_layer' };
+const SB_MAX = 6;
+const SB_ICON_PEN = '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>';
+var SB_OPEN = { name: null };   // the one-sample form: the stored sample whose build Change opened, and its script
+var SB_LOADED = '';             // the one-sample form: the stored sample whose build Change or a fill put in the table
+var SB_TOUCHED = new Set();     // the build fields changed by hand since Run was last clicked (sbTouched)
+var SB_RUN = null;              // the run being uploaded: {name, open} as Run was clicked
+var SB_ASKED = new Set();       // the samples asked for their build since the last upload
+var SB_LIST = null;             // the suggestions open: {wrap, input, key, items, hi, seq}
+
+// A side's key for a row: anode_type, cathode_lot…; the cathode's loading keeps its old key, `loading`.
+function sbKey(side, row) { return side === 'cathode' && row === 'loading' ? 'loading' : `${side}_${row}`; }
+function sbBuildFields(fields) { return (fields || []).filter(f => f && f.group === 'build'); }
+// Whether a value of this key makes a build (record.BUILD_ENTERED): a layer is always chosen, and the cathode's
+// loading has a default on a fuel-cell form.
+function sbEntered(key) { return !/_layer$/.test(String(key)) && key !== 'loading'; }
+// Whether a form's cathode loading is the build's alone, with no default (the electrolyzer forms:
+// record.BUILD_LOADING_ENTERED), so that entering it makes a build; on a fuel-cell form it is an analysis setting.
+function sbLoadingEntered(fields) {
+  const f = (fields || []).find(x => x && x.key === 'loading' && x.group === 'build');
+  return !!f && sbText(f.default) === '';
+}
+// sbEntered for a form: its cathode loading too where that is the build's alone.
+function sbEnteredIn(fields) {
+  const loading = sbLoadingEntered(fields);
+  return key => sbEntered(key) || (loading && key === 'loading');
+}
+function sbBare(layer) { return SB_BARE.includes(String(layer || '').trim().toUpperCase()); }
+function sbText(v) { return v === undefined || v === null ? '' : String(v).trim(); }
+
+// The loading's unit on each side, from the form's labels: {anode: 'mg Ir/cm²', cathode: 'mg Pt/cm²'}.
+function sbUnits(fields) {
+  const unit = k => { const f = (fields || []).find(x => x && x.key === k); return f ? lkFieldWords(f.label).unit : ''; };
+  return { anode: unit(sbKey('anode', 'loading')), cathode: unit(sbKey('cathode', 'loading')) };
+}
+
+// A sample's stored build, from the index entries (record.sample_build): {values, at, script, key}, or null. Names
+// are compared trimmed; of two entries with one name (duplicates not merged yet), the newest.
+function sbStoredOf(name, runs) {
+  const n = sbText(name);
+  if (!n) return null;
+  let best = null;
+  (runs || []).forEach(r => {
+    if (r && sbText(r.sample_name) === n && (!best || String(r.timestamp || '') > String(best.timestamp || ''))) best = r;
+  });
+  const b = best && best.build;
+  if (!b || typeof b !== 'object' || !b.values || typeof b.values !== 'object') return null;
+  const values = {};
+  Object.entries(b.values).forEach(([k, v]) => { if (sbText(v) !== '') values[k] = v; });
+  // An electrolyzer's cathode loading alone is a build (its run's form had no default for it); a layer alone isn't.
+  const loading = 'loading' in values && typeof lkFormFields === 'function' && sbLoadingEntered(lkFormFields(b.script));
+  if (!Object.keys(values).some(sbEntered) && !loading) return null;
+  return { values, at: String(b.at || ''), script: String(b.script || ''), key: runKey(best) };
+}
+
+// The folded build's lines: [['Membrane', 'BM-15R · lot ML-2611-04'],
+// ['Anode', 'GDL GDL-C230 · lot GL-2609-12 · tape CT-Pt10-03, lot CTL-2610-07 · 0.1 mg Pt/cm²'], …].
+function sbSummaryLines(values, units) {
+  const v = values || {};
+  const t = k => sbText(v[k]);
+  const lines = [];
+  const mem = [t('membrane'), t('membrane_lot') && `lot ${t('membrane_lot')}`].filter(Boolean);
+  if (mem.length) lines.push(['Membrane', mem.join(' · ')]);
+  SB_SIDES.forEach(side => {
+    const k = row => sbKey(side, row);
+    const layer = t(k('layer'));
+    const parts = [[layer, t(k('type'))].filter(Boolean).join(' '), t(k('lot')) && `lot ${t(k('lot'))}`];
+    if (!sbBare(layer)) {
+      const tape = t(k('tape')), lot = t(k('tape_lot'));
+      parts.push(tape ? `tape ${tape}${lot ? `, lot ${lot}` : ''}` : (lot ? `tape lot ${lot}` : ''));
+    }
+    const load = v[k('loading')];
+    if (sbText(load) !== '') parts.push(lkValueText(typeof load === 'number' ? load : sbText(load), (units || {})[side] || 'mg/cm²'));
+    const text = parts.filter(Boolean).join(' · ');
+    if (text) lines.push([side === 'anode' ? 'Anode' : 'Cathode', text]);
+  });
+  return lines;
+}
+
+// Where a stored build came from: "from its Fuel Cell Durability run of 18 Dec 2026".
+function sbFromText(stored, label) {
+  const s = stored || {};
+  const day = lkDate(s.at);
+  return `from its ${s.script ? (label ? label(s.script) : s.script) + ' ' : ''}run${day ? ' of ' + day : ''}`;
+}
+
+// What a run sends of the build. For a build kept as stored (`stored`, sbKeptOf; not opened by Change, `open`),
+// nothing: the store keeps it as it is, whatever the page last read of it. A fuel-cell form's cathode loading, an
+// analysis setting, is still sent, the stored build's where it has one. Otherwise the form's build. Then what doesn't
+// belong goes: a bare side's tape and its lot, and, but for a build Change opened, the layer of a side with nothing
+// else entered (a layer is always chosen, so alone it would record a build nobody entered). A build Change opened
+// keeps both layers: the run records the whole build, so a part emptied there is emptied (record.sample_build).
+function sbSendParams(params, fields, stored, open) {
+  const out = Object.assign({}, params);
+  const keys = sbBuildFields(fields).map(f => f.key);
+  if (!keys.length) return out;
+  if (stored && !open) {
+    const loading = !sbLoadingEntered(fields);
+    keys.forEach(k => {
+      if (k !== 'loading' || !loading) out[k] = '';
+      else if (stored.values[k] !== undefined) out[k] = String(stored.values[k]);
+    });
+  }
+  const entered = sbEnteredIn(fields);
+  SB_SIDES.forEach(side => {
+    const layer = sbKey(side, 'layer');
+    if (!keys.includes(layer)) return;
+    if (sbBare(out[layer])) {
+      out[sbKey(side, 'tape')] = '';
+      out[sbKey(side, 'tape_lot')] = '';
+    }
+    if (open) return;
+    const own = SB_ROWS.map(([row]) => sbKey(side, row)).filter(k => k !== layer && entered(k) && keys.includes(k));
+    if (!own.some(k => sbText(out[k]) !== '')) delete out[layer];
+  });
+  return out;
+}
+
+// The stored build a run keeps, as the form shows it: none when the form shows the build open (Change opened it, or
+// the runs it was drawn from, `shownRuns`, hold none), else the store's as just read (`freshRuns`, null when it
+// couldn't be), or failing that the one shown. So a table shown open is sent as it is, and a folded build is kept
+// as the store now holds it.
+function sbKeptOf(name, shownRuns, freshRuns, open) {
+  if (open) return null;
+  const shown = sbStoredOf(name, shownRuns);
+  if (!shown) return null;
+  return (freshRuns && sbStoredOf(name, freshRuns)) || shown;
+}
+
+// The samples a run asks for their build: new ones (none of `stored`, the stored names) with nothing of a build
+// entered, each once until the next upload (`asked`). entries: [{name, params}].
+function sbNeedingBuild(entries, fields, stored, asked) {
+  const keys = sbBuildFields(fields).map(f => f.key).filter(sbEnteredIn(fields));
+  if (!keys.length) return [];
+  const seen = new Set();
+  const out = [];
+  (entries || []).forEach(e => {
+    const n = sbText(e && e.name);
+    if (!n || seen.has(n)) return;
+    seen.add(n);
+    if ((stored && stored.has(n)) || (asked && asked.has(n))) return;
+    if (!keys.some(k => sbText(((e && e.params) || {})[k]) !== '')) out.push(n);
+  });
+  return out;
+}
+
+// The ask for a build alone: one sample's, several sharing the form's, or several with their own.
+function sbAskText(names, shared) {
+  const one = names.length === 1;
+  return `${names.join(', ')} ${one ? 'is' : 'are'} not in the store yet, so there is no cell build to keep. `
+    + `Enter ${one ? 'its build' : shared ? 'their build' : 'their builds'} below, or run again to leave `
+    + `${one || shared ? 'it' : 'them'} blank.`;
+}
+
+// Multi-Sample with shared settings (B-11): the form's build goes to the new samples; a stored one keeps its own, or
+// none if none was stored.
+function sbSharedSplit(names, runs) {
+  const get = [], keep = [], seen = new Set();
+  const stored = new Set((runs || []).map(r => sbText(r && r.sample_name)));
+  (names || []).forEach(x => {
+    const n = sbText(x);
+    if (!n || seen.has(n)) return;
+    seen.add(n);
+    (stored.has(n) ? keep : get).push(n);
+  });
+  return { get, keep };
+}
+
+// The line under Cell Build that says so ('' when every sample takes it).
+function sbSharedText(split) {
+  const get = (split && split.get) || [], keep = (split && split.keep) || [];
+  if (!keep.length) return '';
+  if (!get.length) {
+    return 'Every sample in this upload is stored and keeps its build. To change one, untick “All samples use '
+      + 'same parameters?” and choose Change on it.';
+  }
+  const to = get.length === 1 ? `Goes to ${get[0]}, the one new sample in this upload.`
+    : `Goes to the ${get.length} new samples in this upload, ${lkAnd(get)}.`;
+  return `${to} ${lkAnd(keep)} ${keep.length === 1 ? 'is stored and keeps its build' : 'are stored and keep their builds'}.`;
+}
+
+// What a field suggests: the values the stored builds hold for it, the most samples first, then by name, those that
+// contain what is typed. A lot's are those stored with the type beside it on the form; a type's and a lot's, those
+// stored on the side's layer. [{value, n}], n samples each.
+function sbSuggest(runs, key, typed, form) {
+  const f = form || {};
+  const q = sbText(typed).toLowerCase();
+  const by = sbText(f[SB_LOT_OF[key]]), layer = sbText(f[SB_LAYER_OF[key]]);
+  const counts = new Map(), seen = new Set();
+  (runs || []).forEach(r => {
+    const name = sbText(r && r.sample_name);
+    const v = r && r.build && r.build.values;
+    if (!name || seen.has(name) || !v || typeof v !== 'object') return;
+    const val = sbText(v[key]);
+    if (!val) return;
+    if (SB_LOT_OF[key] && by && sbText(v[SB_LOT_OF[key]]) !== by) return;
+    if (SB_LAYER_OF[key] && layer && sbText(v[SB_LAYER_OF[key]]) && sbText(v[SB_LAYER_OF[key]]) !== layer) return;
+    seen.add(name);
+    counts.set(val, (counts.get(val) || 0) + 1);
+  });
+  return [...counts].map(([value, n]) => ({ value, n }))
+    .filter(x => !q || x.value.toLowerCase().includes(q))
+    .sort((a, b) => b.n - a.n || a.value.localeCompare(b.value))
+    .slice(0, SB_MAX);
+}
+
+// ── its fields on the page ──
+function sbSuggestWrap(input) {
+  return `<div class="sb-wrap">${input}<div class="sb-list" role="listbox"></div></div>`;
+}
+
+// The Cell Build table: a row per part, a column per side. The loading's unit is in its row's name when both sides
+// share it, else beside each box.
+function sbTableHtml(fields, fam) {
+  const byKey = {};
+  fields.forEach(f => { byKey[f.key] = f; });
+  const units = sbUnits(fields);
+  const one = units.anode === units.cathode;
+  const gas = SB_GAS[fam] || SB_GAS.fc;
+  const head = '<thead><tr><th scope="col"><span class="sb-sr">Part</span></th>'
+    + SB_SIDES.map(side => `<th scope="col">${side === 'anode' ? 'Anode' : 'Cathode'}<span class="sb-gas">${gas[side]}</span></th>`).join('')
+    + '</tr></thead>';
+  const layerOf = side => {
+    const l = byKey[sbKey(side, 'layer')];
+    return l ? String(l.default || ((l.options || [])[0] || {}).value || '') : '';
+  };
+  const rows = SB_ROWS.map(([row, label]) => {
+    const name = row === 'loading' && one && units.anode ? `${label} (${units.anode})` : label;
+    return `<tr><th scope="row">${esc(name)}</th>`
+      + SB_SIDES.map(side => `<td>${sbCellHtml(byKey[sbKey(side, row)], side, row, one ? '' : units[side], layerOf(side))}</td>`).join('')
+      + '</tr>';
+  }).join('');
+  return `<div class="sb-table-wrap"><table class="sb-table">${head}<tbody>${rows}</tbody></table></div>`;
+}
+
+// A field's name for a screen reader: "Anode layer", "Cathode GDE type" (its layer's, sbDrawSides), "Anode catalyst
+// tape lot".
+function sbFieldName(side, row, layer) {
+  const s = side === 'anode' ? 'Anode' : 'Cathode';
+  if (row === 'type' || row === 'lot') return `${s} ${layer ? layer + ' ' : ''}${row}`;
+  return `${s} ${row === 'layer' ? 'layer' : 'catalyst ' + row.replace('_', ' ')}`;
+}
+
+// `layer`: the side's layer as the form starts, which a type's and a lot's names follow (sbDrawSides).
+function sbCellHtml(f, side, row, unit, layer) {
+  if (!f) return '';
+  const key = f.key;
+  const label = esc(sbFieldName(side, row, layer || ''));
+  if (row === 'layer') {
+    const opts = (f.options || []).map(o => String(o.value));
+    return `<input type="hidden" id="param-${key}" data-param="${key}" value="${esc(String(f.default || opts[0] || ''))}">`
+      + `<div class="sb-seg" role="group" aria-label="${label}">`
+      + opts.map(o => `<button type="button" data-v="${esc(o)}" data-help="an.build.layer" aria-pressed="false" `
+        + `onclick="sbSetLayer('${side}', this.dataset.v)">${esc(o)}</button>`).join('')
+      + '</div>';
+  }
+  if (f.type === 'number') {
+    const attrs = ['type="number"', `id="param-${key}"`, `data-param="${key}"`,
+                   `value="${f.default === undefined ? '' : f.default}"`, `aria-label="${label}"`];
+    if (f.step !== undefined) attrs.push(`step="${f.step}"`);
+    if (f.min !== undefined) attrs.push(`min="${f.min}"`);
+    if (f.max !== undefined) attrs.push(`max="${f.max}"`);
+    return `<div class="sb-cell"><input ${attrs.join(' ')}>${unit ? `<span class="sb-unit">${esc(unit)}</span>` : ''}</div>`;
+  }
+  const input = `<input type="text" id="param-${key}" data-param="${key}" autocomplete="off" placeholder="Type or pick" `
+    + `aria-label="${label}" data-list-label="${esc(f.label)}" value="${esc(String(f.default || ''))}">`;
+  const none = row === 'tape' || row === 'tape_lot' ? '<div class="sb-none" hidden></div>' : '';
+  return `<div class="sb-cell">${sbSuggestWrap(input)}</div>${none}`;
+}
+
+// The sample whose build the form shows, and whether Change opened its stored build: the form's name, or in
+// Multi-Sample with settings per sample, the sample being edited.
+function sbCurrent() {
+  if (uploadMode === 'multi' && samples.length > 0 && !allMatched) {
+    const s = samples[editingSampleIdx] || {};
+    return { name: sbText(s.sampleName), open: sbRowOpen(s), sample: s };
+  }
+  const el = document.getElementById('param-sample_name');
+  const name = sbText(el && el.value);
+  return { name, open: sbOpenFor(name), sample: null };
+}
+
+// Whether Change has the build of the sample named open, on this script's form: the one-sample form's (SB_OPEN), or a
+// Multi-Sample row's (its sbOpen). A row renamed, filled from another sample, or under another script has none open.
+function sbOpenFor(name) {
+  return !!name && SB_OPEN.name === name && SB_OPEN.script === lkScript() && !(uploadMode === 'multi' && samples.length > 0);
+}
+function sbRowOpen(row) {
+  const o = row && row.sbOpen;
+  return !!o && o.name === sbText(row.sampleName) && o.script === lkScript();
+}
+
+// Each side as its layer says: the layer's button pressed, and no tape on a bare one.
+function sbDrawSides() {
+  SB_SIDES.forEach(side => {
+    const input = document.getElementById(`param-${sbKey(side, 'layer')}`);
+    if (!input) return;
+    const layer = input.value;
+    const seg = input.nextElementSibling;
+    if (seg) seg.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === layer)));
+    const bare = sbBare(layer);
+    ['tape', 'tape_lot'].forEach(row => {
+      const el = document.getElementById(`param-${sbKey(side, row)}`);
+      const cell = el && el.closest('.sb-cell');
+      const none = cell && cell.parentElement.querySelector('.sb-none');
+      if (cell) cell.hidden = bare;
+      if (none) {
+        none.hidden = !bare;
+        none.innerHTML = row === 'tape' ? esc(`None with a ${layer}`) : '<span aria-hidden="true">—</span><span class="sb-sr">None</span>';
+      }
+    });
+    ['type', 'lot'].forEach(row => {
+      const el = document.getElementById(`param-${sbKey(side, row)}`);
+      if (el) el.setAttribute('aria-label', sbFieldName(side, row, layer));
+    });
+  });
+}
+
+// The build back to the form's defaults (after a run, lkAfterSubmit; a build a run sent, once the form names another
+// sample, sbSync): a build goes with the sample it was entered for, and the next, which may be another, is asked for
+// its own, as the stand goes back to Keep stored stand. A fuel-cell form's cathode loading, an analysis setting with
+// a default, stays as it is, as the form's other settings do.
+// keep: build fields left as they are (after a run, those changed by hand while it was uploading).
+function sbReset(keep) {
+  SB_LOADED = '';
+  sbBuildFields(lkFormFields(lkScript())).forEach(f => {
+    const el = document.getElementById(`param-${f.key}`);
+    if (!el || (keep && keep.has(f.key))) return;
+    lkUnmarkOne(el);
+    if (f.key === 'loading' && sbText(f.default) !== '') return;
+    el.value = f.default === undefined || f.default === null ? '' : String(f.default);
+  });
+  sbDrawSides();
+}
+
+// The build as the form has it, for Undo to put back: a search typed in the name field ends a Change it passes
+// (sbSync), so the state it started from is kept when the field is entered (wireSampleNameField) and taken by the fill
+// it ends in (lkFill).
+var SB_BEFORE = null;
+function sbSnapshot() {
+  const values = {};
+  sbBuildFields(lkFormFields(lkScript())).forEach(f => {
+    const el = document.getElementById(`param-${f.key}`);
+    if (el) values[f.key] = el.value;
+  });
+  return { values, open: SB_OPEN, loaded: SB_LOADED };
+}
+
+// The section as the form now stands: a stored sample's build folded to its line (Change opens it), the table open
+// (with Keep as stored for a stored build Change opened), or with Multi-Sample's shared settings, who takes it.
+function sbSync() {
+  const section = document.getElementById('sb-section');
+  if (!section) return;
+  // The stored builds are the run list's: read once a sample is named, if it hasn't been or a push since left it out
+  // of date (viewIndexChanged). The read draws the section again (loadViewRuns).
+  const multi = uploadMode === 'multi' && samples.length > 0;
+  const named = multi ? samples.some(s => sbText(s.sampleName)) : !!sbCurrent().name;
+  if (named && !_viewLoaded) lkRuns();
+  // Change lasts while the form names its sample. A build Change or a fill took from a stored sample (SB_LOADED) is
+  // that sample's: another name takes it along only from a fill (Use a past sample: its build is for whatever name the
+  // form ends up with), else it goes back to the form's defaults, so it isn't recorded as another sample's (sbReset). A
+  // build typed by hand is a draft that stays as the name changes, until a run.
+  if (!multi) {
+    const name = sbText((document.getElementById('param-sample_name') || {}).value);
+    if (SB_OPEN.name && name !== SB_OPEN.name) SB_OPEN = { name: null };
+    if (SB_LOADED && name && name !== SB_LOADED) {
+      if (LK_FILL && LK_FILL.build) SB_LOADED = name;
+      else sbReset();
+    }
+  } else if (!allMatched) {
+    // A row whose Change no longer holds (renamed, filled from another sample, another script): closed, and a row
+    // renamed gives up the stored build Change put in it.
+    samples.forEach((row, i) => {
+      if (!row.sbOpen || sbRowOpen(row)) return;
+      const renamed = row.sbOpen.name !== sbText(row.sampleName);
+      row.sbOpen = null;
+      if (!renamed) return;
+      if (i === editingSampleIdx) sbReset();
+      else sbBuildFields(lkFormFields(lkScript())).forEach(f => {
+        if (f.key === 'loading' && sbText(f.default) !== '') return;
+        if (row.params) row.params[f.key] = f.default === undefined || f.default === null ? '' : String(f.default);
+      });
+    });
+  }
+  sbDrawSides();
+  const note = document.getElementById('sb-note'), fold = document.getElementById('sb-fold');
+  const body = document.getElementById('sb-body'), right = document.getElementById('sb-head-right');
+  if (uploadMode === 'multi' && samples.length > 0 && allMatched) {
+    const split = sbSharedSplit(samples.map(s => s.sampleName), _viewRuns);
+    const text = sbSharedText(split);
+    note.textContent = text;
+    note.hidden = !text;
+    fold.hidden = true;
+    sbHtml(fold, '');
+    body.hidden = !!split.keep.length && !split.get.length;
+    sbHtml(right, '');
+    return;
+  }
+  note.hidden = true;
+  note.textContent = '';
+  const cur = sbCurrent();
+  const stored = sbStoredOf(cur.name, _viewRuns);
+  if (stored && !cur.open) {
+    const lines = sbSummaryLines(stored.values, sbUnits(lkFormFields(lkScript())));
+    sbHtml(fold, `<div class="lk-head"><span class="lk-title">Kept as stored</span>`
+      + `<span class="lk-meta">${esc(sbFromText(stored, scriptDisplayName))}</span><span class="lk-btns">`
+      + `<button type="button" class="lk-btn" data-help="an.build.change" onclick="sbChange()">${SB_ICON_PEN}Change</button>`
+      + '</span></div>'
+      + lines.map(([k, v]) => `<div class="lk-line"><span class="lk-k">${esc(k)}</span><span>${esc(v)}</span></div>`).join(''));
+    fold.hidden = false;
+    body.hidden = true;
+    sbHtml(right, '');
+    return;
+  }
+  fold.hidden = true;
+  sbHtml(fold, '');
+  body.hidden = false;
+  sbHtml(right, stored ? `<button type="button" class="lk-btn" data-help="an.build.keep" onclick="sbKeep()">`
+    + `${LK_ICON_UNDO}Keep as stored</button>` : '');
+}
+
+// Draw markup only when it changed, so a read of the store in the background leaves the focus where it was.
+function sbHtml(el, html) {
+  if (el.dataset.sbHtml === html) return;
+  el.dataset.sbHtml = html;
+  el.innerHTML = html;
+}
+
+// Put a build in the form's fields: each build field takes the value given, empty when none, but for the cathode's
+// loading, an analysis setting too, which then stays as it is. `mark` marks those given as filled.
+function sbSetValues(values, mark) {
+  const v = values || {};
+  sbBuildFields(lkFormFields(lkScript())).forEach(f => {
+    const el = document.getElementById(`param-${f.key}`);
+    if (!el) return;
+    const given = v[f.key];
+    if (f.type === 'select') {
+      const opts = (f.options || []).map(o => String(o.value));
+      el.value = opts.includes(sbText(given)) ? sbText(given) : String(f.default || opts[0] || '');
+      return;
+    }
+    if (sbText(given) === '') {
+      if (f.key !== 'loading') {
+        el.value = '';
+        lkUnmarkOne(el);
+      }
+      return;
+    }
+    el.value = typeof given === 'number' ? lkValueText(given, '') : String(given);
+    if (mark) lkMark(el);
+  });
+  sbDrawSides();
+}
+
+// Change: the stored build opens in the table, its values marked filled; the run sends it as shown.
+function sbChange() {
+  const cur = sbCurrent();
+  const stored = sbStoredOf(cur.name, _viewRuns);
+  if (!stored) return;
+  if (cur.sample) cur.sample.sbOpen = { name: cur.name, script: lkScript() };
+  else {
+    SB_OPEN = { name: cur.name, script: lkScript() };
+    SB_LOADED = cur.name;
+  }
+  sbSetValues(stored.values, true);
+  sbSync();
+  const first = document.querySelector('#sb-body input[data-param]:not([type="hidden"])');
+  if (first) first.focus();
+}
+
+// Keep as stored: the build folds again, and the run keeps it as stored, whatever the table holds.
+function sbKeep() {
+  const cur = sbCurrent();
+  if (cur.sample) cur.sample.sbOpen = null;
+  else SB_OPEN = { name: null };
+  sbSync();
+  const change = document.querySelector('#sb-fold button[data-help="an.build.change"]');
+  if (change) change.focus();
+}
+
+function sbSetLayer(side, value) {
+  const input = document.getElementById(`param-${sbKey(side, 'layer')}`);
+  if (!input || input.value === value) return;
+  input.value = value;
+  sbTouched(input.dataset.param);
+  sbDrawSides();
+}
+
+// A build field changed by hand: a run keeps the fields changed while it was uploading (lkAfterSubmit).
+function sbTouched(key) {
+  if (key) SB_TOUCHED.add(key);
+}
+
+// ── suggestions ──
+function sbWire() {
+  // Typing or picking in a build field, the loadings too (sbTouched).
+  const host = document.getElementById('params-container');
+  if (host && !host.dataset.sbTouch) {
+    host.dataset.sbTouch = '1';
+    const touched = e => {
+      const key = e.target && e.target.dataset && e.target.dataset.param;
+      if (key && sbBuildFields(lkFormFields(lkScript())).some(f => f.key === key)) sbTouched(key);
+    };
+    host.addEventListener('input', touched);
+    host.addEventListener('change', touched);
+  }
+  document.querySelectorAll('#params-container .sb-wrap > input').forEach(input => {
+    if (input.dataset.sbWired) return;
+    input.dataset.sbWired = '1';
+    const list = input.parentElement.querySelector('.sb-list');
+    list.id = `sb-list-${input.dataset.param}`;
+    list.setAttribute('aria-label', `${input.dataset.listLabel || input.getAttribute('aria-label') || ''} suggestions`);
+    input.setAttribute('role', 'combobox');
+    input.setAttribute('aria-controls', list.id);
+    input.setAttribute('aria-autocomplete', 'list');
+    input.setAttribute('aria-expanded', 'false');
+    input.addEventListener('focus', () => sbOpenList(input, false));
+    input.addEventListener('input', () => sbOpenList(input, true));
+    input.addEventListener('keydown', e => sbListKey(e, input));
+    input.addEventListener('blur', () => setTimeout(() => {
+      if (SB_LIST && SB_LIST.input === input && document.activeElement !== input) sbCloseList();
+    }, 150));
+  });
+}
+
+// typed: opened by typing, which highlights the first suggestion (Enter takes it); entering the field highlights none.
+async function sbOpenList(input, typed) {
+  if (SB_LIST && SB_LIST.input !== input) sbCloseList();
+  const wrap = input.closest('.sb-wrap');
+  if (!wrap) return;
+  if (!SB_LIST) SB_LIST = { wrap, input, key: input.dataset.param, items: [], hi: 0, seq: 0 };
+  const seq = ++SB_LIST.seq;
+  await lkRuns();
+  if (!SB_LIST || SB_LIST.input !== input || seq !== SB_LIST.seq) return;
+  SB_LIST.hi = typed ? 0 : -1;
+  sbRenderList();
+}
+
+function sbRenderList() {
+  const s = SB_LIST;
+  if (!s) return;
+  const all = sbSuggest(_viewRuns, s.key, s.input.value, collectParams());
+  // Typed in full and the only one left: nothing to suggest.
+  s.items = all.length === 1 && all[0].value === sbText(s.input.value) ? [] : all;
+  const list = s.wrap.querySelector('.sb-list');
+  if (!s.items.length) {
+    s.wrap.classList.remove('open');
+    s.input.setAttribute('aria-expanded', 'false');
+    s.input.removeAttribute('aria-activedescendant');
+    list.innerHTML = '';
+    return;
+  }
+  if (s.hi >= s.items.length) s.hi = 0;
+  list.innerHTML = s.items.map((x, i) => `<button type="button" class="sb-opt${i === s.hi ? ' hi' : ''}" role="option" `
+    + `id="sb-opt-${s.key}-${i}" tabindex="-1" aria-selected="${i === s.hi}" data-help="an.build.pick" `
+    + `onmousedown="event.preventDefault()" onmouseenter="sbListHi(${i})" onclick="sbPick(${i})"><span>${esc(x.value)}</span>`
+    + `<span class="sb-n">${x.n} sample${x.n === 1 ? '' : 's'}</span></button>`).join('');
+  s.wrap.classList.add('open');
+  s.input.setAttribute('aria-expanded', 'true');
+  if (s.hi >= 0) s.input.setAttribute('aria-activedescendant', `sb-opt-${s.key}-${s.hi}`);
+  else s.input.removeAttribute('aria-activedescendant');
+  sbPlaceList();
+}
+
+// The list where the page shows it whole, under its field or, near the window's foot, above it: fixed, so the
+// table's edges don't cut it off.
+function sbPlaceList() {
+  const s = SB_LIST;
+  if (!s) return;
+  const list = s.wrap.querySelector('.sb-list');
+  const r = s.input.getBoundingClientRect();
+  const h = list.offsetHeight;
+  const below = innerHeight - r.bottom - 8, above = r.top - 8;
+  list.style.position = 'fixed';
+  list.style.left = `${r.left}px`;
+  list.style.right = 'auto';
+  list.style.width = `${r.width}px`;
+  list.style.top = `${h > below && above > below ? Math.max(8, r.top - 4 - h) : r.bottom + 4}px`;
+}
+window.addEventListener('scroll', () => { if (SB_LIST) sbPlaceList(); }, true);
+window.addEventListener('resize', () => { if (SB_LIST) sbPlaceList(); });
+
+function sbListHi(i) {
+  if (!SB_LIST || i === SB_LIST.hi) return;
+  SB_LIST.hi = i;
+  sbRenderList();
+}
+
+function sbCloseList() {
+  if (!SB_LIST) return;
+  SB_LIST.wrap.classList.remove('open');
+  SB_LIST.input.setAttribute('aria-expanded', 'false');
+  SB_LIST.input.removeAttribute('aria-activedescendant');
+  SB_LIST = null;
+}
+
+function sbPick(i) {
+  const s = SB_LIST;
+  if (!s || !s.items[i]) return;
+  s.input.value = s.items[i].value;
+  sbCloseList();
+  // As a typed value: a filled mark goes.
+  s.input.dispatchEvent(new Event('change', { bubbles: true }));
+}
+
+function sbListKey(e, input) {
+  const s = SB_LIST;
+  // Tab goes on to the next field, the list closed behind it.
+  if (e.key === 'Tab') { if (s && s.input === input) sbCloseList(); return; }
+  const open = s && s.input === input && s.items.length && s.wrap.classList.contains('open');
+  if (!open) {
+    if (e.key === 'ArrowDown') { e.preventDefault(); sbOpenList(input, true); }
+    return;
+  }
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+    e.preventDefault();
+    const from = s.hi < 0 ? (e.key === 'ArrowDown' ? -1 : 0) : s.hi;
+    s.hi = (from + (e.key === 'ArrowDown' ? 1 : -1) + s.items.length) % s.items.length;
+    sbRenderList();
+  } else if (e.key === 'Enter') {
+    if (s.hi < 0) return;
+    e.preventDefault();
+    sbPick(s.hi);
+  } else if (e.key === 'Escape') {
+    e.preventDefault();
+    sbCloseList();
+  }
+}
+
+// The stored samples as they are now, not from the server's 30 s cache: a sample may have been pushed a moment ago.
+// null when the store can't be asked in time; the upload then goes ahead, as it does for the stand.
+async function sbFreshRuns() {
+  const ctl = new AbortController();
+  const timer = setTimeout(() => ctl.abort(), STAND_LOOKUP_MS);
+  try {
+    const r = await fetch('/api/view/runs?force=true', { signal: ctl.signal });
+    if (!r.ok) return null;
+    return (await r.json()).runs || [];
+  } catch (e) {
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
+}
 
 function renderParams() {
   const container = document.getElementById('params-container');
@@ -19970,38 +20770,62 @@ function renderParams() {
     return;
   }
 
-  let html = '<div class="params-head">Parameters</div><div class="params-grid">';
-  for (const p of def.params) {
-    html += '<div class="field">';
-    html += `<label class="field-label">${esc(p.label)}</label>`;
-
-    if (p.type === 'select') {
-      html += `<select id="param-${p.key}" data-param="${p.key}">`;
-      for (const opt of p.options) {
-        const sel = opt.value === String(p.default) ? ' selected' : '';
-        html += `<option value="${opt.value}"${sel}>${esc(opt.label)}</option>`;
-      }
-      html += '</select>';
-    } else if (p.type === 'text') {
-      html += `<input type="text" id="param-${p.key}" data-param="${p.key}"${p.key === 'sample_name' ? ' data-step="an.name"' : ''} value="${p.default || ''}">`;
-    } else {
-      const attrs = [
-        `type="number"`,
-        `id="param-${p.key}"`,
-        `data-param="${p.key}"`,
-        `value="${p.default}"`,
-      ];
-      if (p.step !== undefined) attrs.push(`step="${p.step}"`);
-      if (p.min !== undefined) attrs.push(`min="${p.min}"`);
-      if (p.max !== undefined) attrs.push(`max="${p.max}"`);
-      html += `<input ${attrs.join(' ')}>`;
-    }
-    html += '</div>';
+  // The menu's forms come in three parts (scripts._sample, _build_fields): Sample, Cell Build and Parameters.
+  // A form without build fields is one Parameters grid, as every form was before.
+  const build = sbBuildFields(def.params);
+  const grid = (ps, cls) => `<div class="params-grid${cls ? ' ' + cls : ''}"${cls === 'sb-sample' ? ' id="sb-sample-row"' : ''}>`
+    + ps.map(paramFieldHtml).join('') + '</div>';
+  let html;
+  if (!build.length) {
+    html = '<div class="params-head">Parameters</div>' + grid(def.params);
+  } else {
+    const sample = def.params.filter(p => p.group === 'sample');
+    const rest = def.params.filter(p => p.group !== 'sample' && p.group !== 'build');
+    html = '<div class="params-head" id="sb-sample-head">Sample</div>' + grid(sample, 'sb-sample')
+      + '<div class="params-head sb-head"><span>Cell Build</span><span id="sb-head-right"></span></div>'
+      + '<div id="sb-section"><p class="sb-note" id="sb-note" hidden></p><div class="sb-fold" id="sb-fold" hidden></div>'
+      + `<div id="sb-body">${grid(build.filter(p => p.key === 'membrane' || p.key === 'membrane_lot'))}`
+      + `${sbTableHtml(build, lkFamilyOfScript(script))}</div></div>`
+      + '<div class="params-head">Parameters</div>' + grid(rest);
   }
-  html += '</div>';
   container.innerHTML = html;
+  SB_OPEN = { name: null };
+  SB_LOADED = '';
   wireSampleNameField();
   checkStandMismatch();
+  sbWire();
+  sbSync();
+}
+
+// One field of the form, its label above it.
+function paramFieldHtml(p) {
+  let html = '<div class="field">';
+  html += `<label class="field-label">${esc(p.label)}</label>`;
+  if (p.type === 'select') {
+    html += `<select id="param-${p.key}" data-param="${p.key}">`;
+    for (const opt of p.options) {
+      const sel = opt.value === String(p.default) ? ' selected' : '';
+      html += `<option value="${opt.value}"${sel}>${esc(opt.label)}</option>`;
+    }
+    html += '</select>';
+  } else if (p.type === 'text') {
+    const field = `<input type="text" id="param-${p.key}" data-param="${p.key}"${p.key === 'sample_name' ? ' data-step="an.name"' : ''}`
+      + `${p.group === 'build' ? ` autocomplete="off" placeholder="Type or pick" aria-label="${esc(p.label)}"` : ''} value="${p.default || ''}">`;
+    html += p.group === 'build' ? sbSuggestWrap(field) : field;
+  } else {
+    const attrs = [
+      `type="number"`,
+      `id="param-${p.key}"`,
+      `data-param="${p.key}"`,
+      `value="${p.default}"`,
+    ];
+    if (p.step !== undefined) attrs.push(`step="${p.step}"`);
+    if (p.min !== undefined) attrs.push(`min="${p.min}"`);
+    if (p.max !== undefined) attrs.push(`max="${p.max}"`);
+    html += `<input ${attrs.join(' ')}>`;
+  }
+  html += '</div>';
+  return html;
 }
 
 function collectParams() {
@@ -20053,25 +20877,67 @@ document.getElementById('go').addEventListener('click', async () => {
   submitting = true;
   document.getElementById('folder-order-container').classList.add('busy');
   const submittedName = (document.getElementById('param-sample_name') || {}).value;
+  // The cell build as the form showed it when Run was clicked (sbKeptOf): the stored samples it was drawn from, the
+  // builds Change opened, and whether Multi-Sample's settings were shared. What is clicked while the store is read is
+  // the next run's.
+  const shownRuns = _viewRuns;
+  const shownStored = new Set(shownRuns.map(r => sbText(r && r.sample_name)));
+  const openNow = sbOpenFor(sbText(submittedName));
+  SB_RUN = { name: sbText(submittedName), open: openNow };
+  SB_TOUCHED = new Set();
+  const sharedNow = allMatched;
+  const openSamples = samples.map(sbRowOpen);
 
   try {
     const multi = uploadMode === 'multi' && samples.length > 0;
+    const fields = lkFormFields(script);
+    let manifest = multi ? buildMultiManifest() : null;
+    const formParams = multi ? null : collectParams();
     const entries = multi
-      ? buildMultiManifest().map(m => ({ name: m.sample_name, stand: (m.params || {}).stand }))
-      : [{ name: String(submittedName || '').trim(), stand: collectParams().stand }];
+      ? manifest.map(m => ({ name: m.sample_name, stand: (m.params || {}).stand }))
+      : [{ name: String(submittedName || '').trim(), stand: formParams.stand }];
     // Only a form with a stand field can answer the question: parameters set
-    // per sample under another script's form may still say Keep.
+    // per sample under another script's form may still say Keep. A new sample
+    // is asked for its cell build once (sbNeedingBuild): the store is read for
+    // that too.
+    const askStand = !!document.getElementById('param-stand') && entries.some(e => e.stand === 'keep');
+    // A sample the form shows as stored isn't asked, and its run doesn't wait for the store.
+    const askBuild = sbBuildFields(fields).length > 0
+      && entries.some(e => sbText(e.name) && !SB_ASKED.has(sbText(e.name)) && !shownStored.has(sbText(e.name)));
+    let fresh = null;
+    if (askStand || askBuild) {
+      btn.textContent = 'Checking…';
+      fresh = await sbFreshRuns();
+    }
     let needing = [];
-    if (document.getElementById('param-stand')) {
-      if (entries.some(e => e.stand === 'keep')) btn.textContent = 'Checking…';
-      needing = await samplesNeedingStand(script, entries);
+    if (askStand) needing = await samplesNeedingStand(script, entries, fresh);
+    // What each run sends of the build, as the form shows it (sbKeptOf): a
+    // folded build kept as the store now holds it, a table shown open as it is.
+    // With shared settings a stored sample keeps its build, none if none was stored: the form's goes to the new ones
+    // (B-11).
+    if (multi) {
+      manifest = manifest.map((m, i) => {
+        const open = !sharedNow && !!openSamples[i];
+        let kept = sbKeptOf(m.sample_name, shownRuns, fresh, open);
+        if (!kept && sharedNow && shownStored.has(sbText(m.sample_name))) kept = { values: {} };
+        return Object.assign({}, m, { params: sbSendParams(m.params, fields, kept, open) });
+      });
+    }
+    const sendParams = multi ? null
+      : sbSendParams(formParams, fields, sbKeptOf(submittedName, shownRuns, fresh, openNow), openNow);
+    let buildNeeding = [];
+    if (askBuild && fresh) {
+      const storedNames = new Set(fresh.map(x => sbText(x.sample_name)));
+      buildNeeding = sbNeedingBuild(multi ? manifest.map(m => ({ name: m.sample_name, params: m.params }))
+                                    : [{ name: submittedName, params: sendParams }], fields, storedNames, SB_ASKED);
+      buildNeeding.forEach(n => SB_ASKED.add(n));
     }
     // Shared parameters with some samples already stored: the stand would
     // replace theirs too (see showStandRequired).
     const keepNames = new Set(entries.filter(e => e.stand === 'keep')
       .map(e => String(e.name || '').trim()).filter(Boolean));
-    showStandRequired(needing, multi && allMatched && keepNames.size > needing.length);
-    if (needing.length) return;
+    showStandRequired(needing, multi && sharedNow && keepNames.size > needing.length, buildNeeding);
+    if (needing.length || buildNeeding.length) return;
 
     const isSeq = SEQUENTIAL_FOLDER_SCRIPTS.includes(script);
 
@@ -20083,7 +20949,7 @@ document.getElementById('go').addEventListener('click', async () => {
       btn.textContent = shouldZip ? 'Compressing…' : 'Uploading…';
       const fd = new FormData();
       fd.append('script', script);
-      fd.append('manifest', JSON.stringify(buildMultiManifest()));
+      fd.append('manifest', JSON.stringify(manifest));
 
       if (shouldZip) {
         const zipBlob = await buildZipBlob(files, pct => {
@@ -20112,6 +20978,7 @@ document.getElementById('go').addEventListener('click', async () => {
       files = []; samples = [];
       document.getElementById('sample-container').style.display = 'none';
       renderChips();
+      sbSync();
 
     } else if (uploadMode === 'folder' && isSeq && orderedFolders.length > 0) {
       // Sequential folder ordering: single job with folder_order param.
@@ -20123,7 +20990,7 @@ document.getElementById('go').addEventListener('click', async () => {
       const sendFiles = files.filter(f => !leftFiles.has(f));
       if (!sendFiles.length || !kept.length) return;
       btn.textContent = shouldZip ? 'Compressing…' : 'Uploading…';
-      const params = collectParams();
+      const params = Object.assign({}, sendParams);
       params.folder_order = kept.map(f => f.folder);
       if (left.length) params.skipped_folders = left.map(f => f.folder);
 
@@ -20164,7 +21031,7 @@ document.getElementById('go').addEventListener('click', async () => {
 
       const fd = new FormData();
       fd.append('script', script);
-      fd.append('params', JSON.stringify(collectParams()));
+      fd.append('params', JSON.stringify(sendParams));
 
       if (shouldZip) {
         const zipBlob = await buildZipBlob(files, pct => {
@@ -21189,6 +22056,9 @@ function lkFillPlan(settings, fields, current) {
     const key = f && f.key;
     if (!key || LK_NEVER.includes(key)) return;
     const g = got[key] || { status: 'not_recorded' };
+    // A build is filled whole from the sample's index entry (sbSetValues), never field by field from its runs; the
+    // cathode's loading, an analysis setting too, is filled from them when recorded, and otherwise left unsaid.
+    if (f.group === 'build' && (key !== 'loading' || (g.status !== 'run' && g.status !== 'results'))) return;
     if (g.status === 'run' || g.status === 'results') {
       let text = typeof g.value === 'number' ? String(Math.round(g.value * 1e6) / 1e6) : String(g.value);
       if (f.type === 'select') {
@@ -21238,6 +22108,8 @@ function lkBoxLines(settings, plan, ctx) {
   const name = (settings && settings.name) || '';
   const last = (settings && settings.last) || {};
   const out = { title: (c.mode === 'own' ? 'Settings from ' : 'Filled from ') + name, lines: [], buttons: [] };
+  // A cell build filled (c.build, how the box names it) is one item of what was filled, its loading in it.
+  if (c.build) plan = Object.assign({}, plan, { filled: plan.filled.filter(k => k !== 'loading') });
   const who = last.by ? (c.me && last.by === c.me.email ? 'you' : (last.by_name || lkPerson(last.by, c.people))) : '';
   out.meta = [last.script ? (c.scriptLabel ? c.scriptLabel(last.script) : last.script) : '',
               last.at ? `analysed ${lkDate(last.at)}${who ? ' by ' + who : ''}` : ''].filter(Boolean).join(' · ');
@@ -21252,6 +22124,7 @@ function lkBoxLines(settings, plan, ctx) {
   } else {
     out.lines.push(['Filled', 'Nothing: none of this form’s settings were recorded for this sample']);
   }
+  if (c.build) out.lines[0][1] = plan.filled.length ? `${out.lines[0][1]} · ${c.build}` : c.build;
   const unchanged = [];
   if (c.imageText) unchanged.push(`Image format ${c.imageText}`);
   if (c.hasStand && !c.standWas) unchanged.push(`Test stand: ${c.standText || 'Keep stored stand'}`);
@@ -21280,6 +22153,7 @@ function lkBoxLines(settings, plan, ctx) {
         : `${lkAnd(ws.map(w => w.name))}: left as the form had them`]);
     }
   }
+  if (c.noBuild) out.lines.push(['Cell build', 'None stored for this sample, so the table is empty']);
   if (c.mode === 'own') {
     out.lines.push(['Name', !c.own ? 'None yet: type one, or use the stored sample’s.'
       : c.stored ? `${c.own}: this run is added to that stored sample, with these settings.`
@@ -21664,7 +22538,14 @@ function lkFill(settings, opts) {
   const names = LK_FILL ? { own: LK_FILL.own, also: LK_FILL.also } : (o.names || lkOwnNames(o.before, o.typed, settings.name));
   const own = names.own;
   // Undo puts back the form as it was before the first fill, however many follow.
-  const prev = LK_FILL ? LK_FILL.prev : { values: lkCurrent(fields), replaceable: sampleNameReplaceable };
+  const prev = LK_FILL ? LK_FILL.prev
+    : { values: lkCurrent(fields), replaceable: sampleNameReplaceable, open: SB_OPEN, loaded: SB_LOADED };
+  if (!LK_FILL && SB_BEFORE) {
+    Object.assign(prev.values, SB_BEFORE.values);
+    prev.open = SB_BEFORE.open;
+    prev.loaded = SB_BEFORE.loaded;
+  }
+  SB_BEFORE = null;
   if (!LK_FILL) prev.values.sample_name = own;
   lkUnmark();
   const plan = lkFillPlan(settings, fields, lkCurrent(fields));
@@ -21674,8 +22555,19 @@ function lkFill(settings, opts) {
     el.value = v;
     lkMark(el);
   });
+  // Its cell build, whole, from its index entry: folded under its own name (sbSync), in the table under another, for
+  // whatever name the form ends up with. A sample with none leaves the table empty, not with a build an earlier fill or
+  // another sample put there.
+  const build = sbStoredOf(settings.name, _viewRuns);
+  if (build) sbSetValues(build.values, true);
+  else sbReset();
+  // Made while an upload is out, it is for the next sample: the run's end leaves it (lkAfterSubmit).
+  if (SB_RUN) sbBuildFields(fields).forEach(f => SB_TOUCHED.add(f.key));
+  SB_OPEN = { name: null };
+  SB_LOADED = build ? sbText(o.name !== undefined ? o.name : settings.name) : '';
   LK_NOTICE = '';
-  LK_FILL = { settings, plan, prev, own, also: names.also || '', script, fams: lkSampleFams(settings), name: settings.name };
+  LK_FILL = { settings, plan, prev, own, also: names.also || '', script, fams: lkSampleFams(settings), name: settings.name,
+              build: !!build, noBuild: !build && sbBuildFields(fields).length > 0 };
   lkSetName(o.name !== undefined ? o.name : settings.name);
   renderFillBox();
   validateAllSampleNames();
@@ -21700,6 +22592,7 @@ function lkSetName(value) {
   lkMark(el, sample);
   const st = document.getElementById('param-stand');
   if (st && sample && [...st.options].some(x => x.value === 'keep')) st.value = 'keep';
+  sbSync();
 }
 
 // The name typed over after a fill: the box says what the run now joins.
@@ -21746,7 +22639,8 @@ function renderFillBox() {
     box = document.createElement('div');
     box.id = 'lkBox';
     const head = host.querySelector('.params-head');
-    if (head) head.after(box); else host.prepend(box);
+    // Above the Sample row on a form that has one, else under the Parameters head.
+    if (head && head.id !== 'sb-sample-head') head.after(box); else host.prepend(box);
   }
   if (!LK_FILL) {
     box.className = 'lk-box lk-notice';
@@ -21771,7 +22665,7 @@ function renderFillBox() {
     fields, script: f.script, scriptLabel: scriptDisplayName, me: LK_ME, people: _viewPeople, mode,
     own: name, also: mode === 'sample' ? f.also : '', stored: !!name && _viewRuns.some(r => r.sample_name === name),
     hasStand: !!st, label: lkLabel,
-    current: f.prev.values,
+    current: f.prev.values, build: f.build ? 'the cell build, below' : '', noBuild: !!f.noBuild,
     standText: st && st.value === 'keep' && mode === 'sample' && f.settings.stand
       ? `Keep stored stand, which is ${f.settings.stand}` : (st ? standOf(st.value) : ''),
     standWas: st && was !== undefined && was !== st.value ? standOf(was) : '',
@@ -21801,9 +22695,12 @@ function lkUndo() {
   lkUnmark();
   Object.entries(f.prev.values).forEach(([k, v]) => { const el = lkFieldEl(k); if (el) el.value = v; });
   sampleNameReplaceable = f.prev.replaceable;
+  SB_OPEN = f.prev.open && f.prev.open.name ? f.prev.open : { name: null };
+  SB_LOADED = f.prev.loaded || '';
   renderFillBox();
   validateAllSampleNames();
   checkStandMismatch();
+  sbSync();
 }
 
 // Take a fill off a form it doesn't carry to (lkRefill): the name goes back to what it was before the pick, the
@@ -21850,6 +22747,7 @@ async function lkRefill() {
 // the samples sent: a box a pick turned off goes back on, with the shared settings as they were then, so the next
 // table starts from them rather than from a pick's.
 function lkAfterSubmit() {
+  SB_ASKED.clear();
   LK_FILL = null;
   LK_NOTICE = '';
   lkUnmark();
@@ -21864,6 +22762,17 @@ function lkAfterSubmit() {
   LK_ROWBASE = null;
   LK_ROWNOTE = '';
   lkRowNotes();
+  // The build goes with the sample it was sent for: it goes back to the form's defaults, so the next sample is asked
+  // for its own (sbReset), as the stand goes back to Keep stored stand. Not a build Change has open on the sample the
+  // form names (the one just run, which a second run sends again until the first one's push lands, or one opened while
+  // the upload was out); nor the fields changed by hand, or filled, while the upload was out: they're the next sample's.
+  SB_RUN = null;
+  const name = sbText((document.getElementById('param-sample_name') || {}).value);
+  if (!(uploadMode !== 'multi' && sbOpenFor(name))) {
+    SB_OPEN = { name: null };
+    sbReset(SB_TOUCHED);
+  }
+  sbSync();
 }
 
 // ── a sample-table row ───────────────────────────────────────────────────────────────────────────────────────────

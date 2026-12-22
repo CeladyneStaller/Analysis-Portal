@@ -31,7 +31,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 from scripts.helpers import deaths, jsonbin                          # noqa: E402
 from scripts.helpers.record import (                                 # noqa: E402
-    decode_sidecars, merge_detail_record, merge_index_entry, merged_entry_units,
+    decode_sidecars, entry_build, merge_detail_record, merge_index_entry, merged_entry_units,
 )
 
 OK, BAD, INFO = "  ok  ", " FAIL ", "      "
@@ -150,6 +150,13 @@ for name, group in dupes.items():
     # than the entries' own merge does (a durability re-run's measurements),
     # and re-file what it keeps (record.normalise_steps), as a push gives them.
     merged_entry_units(merged_entry, merged_detail, merged_entry['bin_id'])
+    # The cell build, from the merged record's runs, as the admin panel's merge
+    # gives it: the members' entries each describe their own.
+    build = entry_build(merged_detail)
+    if build:
+        merged_entry['build'] = build
+    else:
+        merged_entry.pop('build', None)
     filed = {n for plots in (merged_detail.get('metrics') or {}).values() for n in plots}
     all_sidecars = {n: sc for n, sc in all_sidecars.items() if n in filed}
     # The sample's dismissals of false OCV deaths, judged against its newest

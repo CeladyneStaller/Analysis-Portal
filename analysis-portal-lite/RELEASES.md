@@ -8,6 +8,10 @@ read New for 21 days), `quiet: yes` (listed, lighting nothing) and `admin: yes` 
 an Admin tag, lighting nothing), then a few sentences. A change to the words alone needs no note. The check
 (scripts/helpers/test_help.py) reads this file, and `--release` stamps it once a note is at the top.
 
+## 2026-12-21 · Cell build on the Analysis form
+show: an.build.layer, an.build.change
+The four scripts’ forms open with the sample (its name, area, and stand or cell), then its cell build: the base membrane and its lot, and a table of the anode and the cathode, each a GDL or a GDE (an electrolyzer anode a PTL or a PTE) with its type, lot, catalyst tape and its lot, and loading. A stored sample keeps its build as stored, folded to one line, until Change opens it. A new sample is asked for its build once, with its stand on a fuel-cell form, and after a run the table empties for the next sample. With Multi-Sample's shared parameters the build goes to the new samples only. Each field suggests what other samples were built from.
+
 ## 2026-12-17 · Fuel-cell rebuild in Admin
 show: adm.pane.fc
 admin: yes

@@ -1757,7 +1757,11 @@ check('form: no "No Images", which would store nothing (V6)',
 check('form: the stand kept or declared, no Auto-detect (the CSVs are the same on both stands)',
       ([o['value'] for o in form.get('stand', {}).get('options', [])], form.get('stand', {}).get('default')),
       (['keep', 'Scribner 1', 'Scribner 2', 'FCTS 1', 'FCTS 2', 'FCTS 3', 'FCTS 4'], 'keep'))
-numbers = {k: f for k, f in form.items() if f['type'] == 'number'}
+# The cell build's fields (December 2026) describe the cell: of them, run() reads only the cathode's loading.
+check('form: the cell build\'s numbers, the anode\'s loading kept with the build and the cathode\'s read by run()',
+      sorted(k for k, f in form.items() if f['type'] == 'number' and f.get('group') == 'build'),
+      ['anode_loading', 'loading'])
+numbers = {k: f for k, f in form.items() if f['type'] == 'number' and (f.get('group') != 'build' or k == 'loading')}
 check('form: a field for every parameter run() reads (bar the station step tail)',
       sorted(numbers), sorted(k for k in PARAM_RANGES if k != 'step_tail_s'))
 check('form: defaults as run() has them',

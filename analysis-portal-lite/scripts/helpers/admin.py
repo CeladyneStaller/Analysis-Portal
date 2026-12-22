@@ -35,7 +35,8 @@ from typing import Any, Callable, Dict, Iterable, List, Optional, Set, Tuple
 
 from scripts.helpers import deaths, dupdetect, jsonbin, registry
 from scripts.helpers.record import (
-    FORBIDDEN_NAME_CHARS, PRE_ELX_TYPES, STAND_OPTIONS, build_index_entry, clean_claims, person_email, record_analysts,
+    FORBIDDEN_NAME_CHARS, PRE_ELX_TYPES, STAND_OPTIONS, build_index_entry, clean_claims, entry_build, person_email,
+    record_analysts,
     DURABILITY_SCRIPT, char_block, decode_sidecars, guesses_stand, input_file_keys,
     merge_detail_record, merge_index_entry, merged_entry_units,
     normalise_electrolyzer, normalise_steps, old_electrolyzer_cells, parse_run_date,
@@ -770,6 +771,12 @@ def _plan_group(g: Dict[str, Any], by_key: Dict[str, Dict[str, Any]],
     # The units the merged record files, as a push gives them: the members' entries lack those the merge re-filed
     # (record.normalise_steps).
     merged_entry_units(merged_entry, merged_detail, survivor)
+    # The cell build, from the merged record's runs: the members' entries each describe their own.
+    build = entry_build(merged_detail)
+    if build:
+        merged_entry['build'] = build
+    else:
+        merged_entry.pop('build', None)
     # One sample's dismissals of false OCV deaths, from every record merged,
     # judged against the newest analysis's table, and the entry's deaths read
     # off the merged record.

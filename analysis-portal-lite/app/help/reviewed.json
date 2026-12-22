@@ -1,8 +1,8 @@
 {
- "stamped": "2026-12-17",
+ "stamped": "2026-12-21",
  "files": {
-  "app/templates/index.html": "179085141d4faffaaf154ce3cfb183844cf8b88e9d0db4417fd1d335e4a1f054",
-  "scripts/__init__.py": "39fe84b653dbc6c56716a8eccb5c8008743ab11d2809810fc7b05ee9588fba51",
+  "app/templates/index.html": "54135ef0d5e4a88d6297ad7d9c029942898ee56b02730c9017f53f52a0a1b9b3",
+  "scripts/__init__.py": "b495a3625a142958d38b02748208fb41b5968b0d3d759293cdc8d3b0e6efceec",
   "scripts/electrolyzer_durability.py": "ca600e0c3c11e77a5140b153f17209d3216bdd76d36a117327c0de2b0137c399",
   "scripts/electrolyzer_polcurve.py": "3345ecc104c64dd39246302748adcef5d99fbb61136e0e6240ed10bff510dacf",
   "scripts/fc_durability_analysis.py": "7e98ee6d7b6e4b7d65d4d96bc0e6d4719aba025f0ac794a692c25f6cad0e6616",

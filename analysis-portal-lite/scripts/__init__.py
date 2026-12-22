@@ -134,6 +134,56 @@ _STAND_FIELD = {
 _STAND_DECLARED_FIELD = dict(
     _STAND_FIELD, options=[o for o in _STAND_FIELD["options"] if o["value"] != ""])
 
+
+# ─── The menu's forms: Sample, Cell Build, Parameters (December 2026) ──
+# A field's "group" says where the page puts it: "sample" in the Sample row
+# (what the sample is: its name, stand, area and, on the pol curve, its cell),
+# "build" in the Cell Build table, anything else under Parameters (how to
+# analyse it). A form without build fields is drawn as one Parameters grid.
+def _sample(field):
+    return dict(field, group="sample")
+
+
+# What the cell was built from, kept with each run as its other settings are
+# (record.stored_params): the base membrane, then each side's layer and what it
+# is made of. A gas diffusion layer (GDL) takes its catalyst from a tape on the
+# membrane, with that tape's lot; a gas diffusion electrode (GDE) carries the
+# catalyst itself. An electrolyzer anode has a porous transport layer or
+# electrode instead (PTL / PTE). The page lays the fields out by key; they are
+# properties of the sample (owners.SAMPLE_PROPERTIES), and a sample's build is
+# kept in its index entry (record.sample_build). The cathode's loading keeps its
+# key, `loading`: ECSA's m²/g reads it as before.
+def _build_fields(anode_layers, anode_metal, cathode_loading):
+    def text(key, label):
+        return {"key": key, "label": label, "type": "text", "default": "", "group": "build"}
+
+    def layer(key, label, layers, default):
+        return {"key": key, "label": label, "type": "select", "default": default, "group": "build",
+                "options": [{"value": x, "label": x} for x in layers]}
+
+    return [
+        text("membrane", "Base Membrane"),
+        text("membrane_lot", "Base Membrane Lot"),
+        layer("anode_layer", "Anode Layer", anode_layers, anode_layers[0]),
+        text("anode_type", "Anode Type"),
+        text("anode_lot", "Anode Lot"),
+        text("anode_tape", "Anode Catalyst Tape"),
+        text("anode_tape_lot", "Anode Catalyst Tape Lot"),
+        {"key": "anode_loading", "label": f"Anode Catalyst Loading (mg {anode_metal}/cm²)", "type": "number",
+         "default": "", "step": 0.01, "min": 0, "group": "build"},
+        # A new sample's cathode starts on a GDE, as the mockup's new sample has it (December 2026).
+        layer("cathode_layer", "Cathode Layer", ("GDL", "GDE"), "GDE"),
+        text("cathode_type", "Cathode Type"),
+        text("cathode_lot", "Cathode Lot"),
+        text("cathode_tape", "Cathode Catalyst Tape"),
+        text("cathode_tape_lot", "Cathode Catalyst Tape Lot"),
+        dict(cathode_loading, key="loading", label="Cathode Catalyst Loading (mg Pt/cm²)", group="build"),
+    ]
+
+
+_FC_BUILD = ("GDL", "GDE"), "Pt"
+_ELX_BUILD = ("PTL", "PTE"), "Ir"
+
 SCRIPT_PARAMS = {
     "Fuel Cell ECSA": [
         _SAMPLE_FIELD,
@@ -247,13 +297,12 @@ SCRIPT_PARAMS = {
     # inside its ranges on each field's step grid; run() re-checks every value
     # against those ranges and notes any it replaces.
     "FC Durability": [
-        _SAMPLE_FIELD,
+        _sample(_SAMPLE_FIELD),
         _IMAGE_FORMAT_STORED_FIELD,
-        _STAND_DECLARED_FIELD,
-        {"key": "geo_area", "label": "Geometric Area (cm²)", "type": "number",
-         "default": 5.0, "step": 0.1, "min": 0.1, "max": 1000},
-        {"key": "loading", "label": "Cathode Pt Loading (mg/cm²)", "type": "number",
-         "default": 0.40, "step": 0.01, "min": 0.01, "max": 10},
+        _sample(_STAND_DECLARED_FIELD),
+        _sample({"key": "geo_area", "label": "Geometric Area (cm²)", "type": "number",
+                 "default": 5.0, "step": 0.1, "min": 0.1, "max": 1000}),
+        *_build_fields(*_FC_BUILD, {"type": "number", "default": 0.40, "step": 0.01, "min": 0.01, "max": 10}),
         {"key": "ocv_threshold", "label": "OCV Death Threshold (V)", "type": "number",
          "default": 0.7, "step": 0.01, "min": 0, "max": 1.3},
         {"key": "xover_threshold", "label": "Crossover Death Threshold (mA/cm²)",
@@ -280,12 +329,13 @@ SCRIPT_PARAMS = {
          "default": 0, "step": 1, "min": 0, "max": 1440},
     ],
     "Electrolyzer Pol Curve": [
-        _SAMPLE_FIELD,
+        _sample(_SAMPLE_FIELD),
         _IMAGE_FORMAT_FIELD,
-        {"key": "cell_id", "label": "Cell ID (for folder scan)", "type": "text",
-         "default": "a1"},
-        {"key": "geo_area", "label": "Geometric Area (cm²)", "type": "number",
-         "default": 5.0, "step": 0.1, "min": 0.1},
+        _sample({"key": "cell_id", "label": "Cell ID (for folder scan)", "type": "text",
+                 "default": "a1"}),
+        _sample({"key": "geo_area", "label": "Geometric Area (cm²)", "type": "number",
+                 "default": 5.0, "step": 0.1, "min": 0.1}),
+        *_build_fields(*_ELX_BUILD, {"type": "number", "default": "", "step": 0.01, "min": 0}),
         {"key": "T_C", "label": "Temperature (°C)", "type": "number",
          "default": 80.0, "step": 1, "min": 0},
         {"key": "p_cathode_barg", "label": "Cathode Pressure (barg)", "type": "number",
@@ -296,23 +346,23 @@ SCRIPT_PARAMS = {
          "type": "number", "default": "", "step": 0.01, "min": 0},
     ],
     "Electrolyzer Durability": [
-        _SAMPLE_FIELD,
+        _sample(_SAMPLE_FIELD),
         _IMAGE_FORMAT_FIELD,
-        {"key": "geo_area", "label": "Geometric Area (cm²)", "type": "number",
-         "default": 25.0, "step": 0.1, "min": 0.1},
+        _sample({"key": "geo_area", "label": "Geometric Area (cm²)", "type": "number",
+                 "default": 25.0, "step": 0.1, "min": 0.1}),
+        *_build_fields(*_ELX_BUILD, {"type": "number", "default": "", "step": 0.01, "min": 0}),
         {"key": "eis_ref_voltage", "label": "EIS Reference Voltage (V)",
          "type": "number", "default": 1.25, "step": 0.01, "min": 0},
         {"key": "data_interval_min", "label": "Durability Data Interval (minutes, blank=all)",
          "type": "number", "default": "", "step": 1, "min": 1},
     ],
     "Fuel Cell Full Analysis": [
-        _SAMPLE_FIELD,
+        _sample(_SAMPLE_FIELD),
         _IMAGE_FORMAT_FIELD,
-        _STAND_FIELD,
-        {"key": "geo_area", "label": "Geometric Area (cm²)", "type": "number",
-         "default": 5.0, "step": 0.1, "min": 0.1},
-        {"key": "loading", "label": "Cathode Pt Loading (mg/cm²)", "type": "number",
-         "default": 0.20, "step": 0.01, "min": 0},
+        _sample(_STAND_FIELD),
+        _sample({"key": "geo_area", "label": "Geometric Area (cm²)", "type": "number",
+                 "default": 5.0, "step": 0.1, "min": 0.1}),
+        *_build_fields(*_FC_BUILD, {"type": "number", "default": 0.20, "step": 0.01, "min": 0}),
         {"key": "interval_s", "label": "OCV Resampling Interval (seconds)", "type": "number",
          "default": 60.0, "step": 1, "min": 1},
     ],

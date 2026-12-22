@@ -1372,6 +1372,102 @@ def stored_params(params: Optional[Dict[str, Any]],
     return out
 
 
+# ─── A sample's cell build (December 2026) ───────────────────────────
+# The menu's forms record what the cell was built from (scripts._build_fields):
+# the base membrane, then each side's layer, type, lot, catalyst tape and its
+# lot, and loading. Each part comes whole from the latest run that recorded it —
+# the membrane, the anode, the cathode — so a part changed on the form replaces
+# that part, and a field emptied there goes with it. A run that recorded both
+# layers recorded the whole build (the page sends both for a build kept as
+# stored or opened by Change, and for a new one with both sides entered): it
+# stands whole, a part it left empty emptied, and the runs before it no longer
+# count. The cathode's catalyst loading is an analysis setting on the fuel-cell
+# forms, which every fuel-cell run sends with or without a build, so it comes on
+# its own from the latest run that recorded it, and alone it is not a build; on
+# the electrolyzer forms it has no default, and is the build's like the rest.
+BUILD_MEMBRANE = ('membrane', 'membrane_lot')
+BUILD_SIDES = {
+    'anode': ('anode_layer', 'anode_type', 'anode_lot', 'anode_tape', 'anode_tape_lot', 'anode_loading'),
+    'cathode': ('cathode_layer', 'cathode_type', 'cathode_lot', 'cathode_tape', 'cathode_tape_lot'),
+}
+BUILD_LOADING = 'loading'
+BUILD_KEYS = BUILD_MEMBRANE + BUILD_SIDES['anode'] + BUILD_SIDES['cathode'] + (BUILD_LOADING,)
+# Layers that carry the catalyst themselves, a GDE or an electrolyzer's PTE:
+# no tape goes with them.
+BARE_LAYERS = {'GDE', 'PTE'}
+# What makes a build. A layer is always chosen on the form and the cathode's
+# loading has a default on a fuel-cell form, so neither alone says anything was
+# entered.
+BUILD_ENTERED = tuple(k for k in BUILD_KEYS if not k.endswith('_layer') and k != BUILD_LOADING)
+# The scripts whose form's cathode loading has no default (scripts.SCRIPT_PARAMS;
+# test_sample_build checks): a loading their run recorded was entered.
+BUILD_LOADING_ENTERED = ('Electrolyzer Pol Curve', 'Electrolyzer Durability')
+
+
+def _given(value: Any) -> bool:
+    return value is not None and str(value).strip() != ''
+
+
+def sample_build(record: Dict[str, Any]) -> Tuple[Dict[str, Any], Dict[str, str]]:
+    """A sample's cell build, from its runs' settings (`params`).
+
+    ({key: value as stored}, {'at', 'script'} of the latest run it came from),
+    or ({}, {}) when no run recorded one. A side on a bare layer (GDE, PTE)
+    has no tape, whatever an earlier run recorded for it, and a side with
+    nothing but its layer has no layer either.
+    """
+    jobs = sorted(record_jobs(record), key=lambda j: str(j.get('timestamp') or ''))
+
+    def params_of(job: Dict[str, Any]) -> Dict[str, Any]:
+        params = job.get('params')
+        return params if isinstance(params, dict) else {}
+
+    # From the latest run that recorded the whole build (both layers), if any.
+    whole = [i for i, job in enumerate(jobs)
+             if all(_given(params_of(job).get(f'{side}_layer')) for side in BUILD_SIDES)]
+    if whole:
+        jobs = jobs[whole[-1]:]
+    newest_first = list(reversed(jobs))
+
+    values: Dict[str, Any] = {}
+    source: Optional[Dict[str, Any]] = None
+    for keys in (BUILD_MEMBRANE, BUILD_SIDES['anode'], BUILD_SIDES['cathode']):
+        entered = [k for k in keys if k in BUILD_ENTERED]
+        for job in newest_first:
+            params = params_of(job)
+            if not any(_given(params.get(k)) for k in entered):
+                continue
+            values.update({k: params[k] for k in keys if _given(params.get(k))})
+            if source is None or str(job.get('timestamp') or '') > str(source.get('timestamp') or ''):
+                source = job
+            break
+    for side, keys in BUILD_SIDES.items():
+        if str(values.get(f'{side}_layer') or '').strip().upper() in BARE_LAYERS:
+            values.pop(f'{side}_tape', None)
+            values.pop(f'{side}_tape_lot', None)
+        if not any(k in values for k in keys if k != f'{side}_layer'):
+            values.pop(f'{side}_layer', None)
+    loading = next((job for job in newest_first if _given(params_of(job).get(BUILD_LOADING))), None)
+    if loading is not None and str(loading.get('script') or '') in BUILD_LOADING_ENTERED:
+        values[BUILD_LOADING] = params_of(loading)[BUILD_LOADING]
+        if source is None or str(loading.get('timestamp') or '') > str(source.get('timestamp') or ''):
+            source = loading
+    if source is None or not any(k in values for k in BUILD_ENTERED + (BUILD_LOADING,)):
+        return {}, {}
+    if loading is not None:
+        values[BUILD_LOADING] = params_of(loading)[BUILD_LOADING]
+    came = {'at': str(source.get('timestamp') or '')}
+    if source.get('script'):
+        came['script'] = str(source['script'])
+    return {k: values[k] for k in BUILD_KEYS if k in values}, came
+
+
+def entry_build(record: Dict[str, Any]) -> Optional[Dict[str, Any]]:
+    """The build an index entry carries: {'values', 'at', 'script'}, or None."""
+    values, came = sample_build(record)
+    return dict(came, values=values) if values else None
+
+
 def job_entry(record: Dict[str, Any]) -> Dict[str, Any]:
     """One run's entry in a record's `jobs`, from that run's own record.
 
@@ -1488,6 +1584,12 @@ def build_index_entry(detail_record: Dict[str, Any], bin_id: str) -> Dict[str, A
     summary = deaths.index_summary(detail_record)
     if summary:
         entry['ocv_deaths'] = summary
+    # What the cell was built from, by the latest runs that recorded it: the
+    # Analysis form keeps a stored sample's build as stored and suggests what
+    # other samples were built from.
+    build = entry_build(detail_record)
+    if build:
+        entry['build'] = build
     return entry
 
 
@@ -2382,4 +2484,9 @@ def merge_index_entry(existing: Optional[Dict[str, Any]],
         merged['ocv_deaths'] = json.loads(json.dumps(incoming['ocv_deaths']))
     else:
         merged.pop('ocv_deaths', None)
+    # Likewise its build (sample_build).
+    if incoming.get('build'):
+        merged['build'] = json.loads(json.dumps(incoming['build']))
+    else:
+        merged.pop('build', None)
     return merged

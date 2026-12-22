@@ -24,7 +24,7 @@ os.environ.update(JSONBIN_API_KEY='k', JSONBIN_COLLECTION_ID='c',
 from scripts import SCRIPT_MENU, SCRIPT_PARAMS                      # noqa: E402
 from scripts.helpers import admin, jsonbin, owners, viewstore       # noqa: E402
 from scripts.helpers.record import (                                 # noqa: E402
-    build_detail_record, build_index_entry, clean_claims, is_claimable, job_entry,
+    BUILD_KEYS, build_detail_record, build_index_entry, clean_claims, is_claimable, job_entry,
     merge_detail_record, merge_index_entry, person_email, person_name, record_analysts,
     record_jobs, union_claims,
 )
@@ -286,15 +286,17 @@ def fields(rec_, script, **kw):
 new = stored(run('j1', '2027-01-08T10:00:00Z', ALEX, 'Alex Kim', FULL,
                  {'geo_area': 25.0, 'loading': 0.25, 'interval_s': 60.0}))
 f = fields(new, FULL)
+# The cell build (December 2026) is on the form too: a run that didn't record one leaves it not recorded.
+NO_BUILD = {k: ('not_recorded', None) for k in BUILD_KEYS if k != 'loading'}
 check('a run kept its settings: each from it', {k: (v['status'], v.get('value')) for k, v in f.items()},
-      {'geo_area': ('run', 25.0), 'loading': ('run', 0.25), 'interval_s': ('run', 60.0)})
+      dict(NO_BUILD, geo_area=('run', 25.0), loading=('run', 0.25), interval_s=('run', 60.0)))
 check('with when and which script', (f['geo_area']['at'], f['geo_area']['script']), ('2027-01-08T10:00:00Z', FULL))
 check('never the name, image format or stand', [k for k in ('sample_name', 'image_format', 'stand') if k in f], [])
 f = fields(new, FCD)
 check('another script\'s form: the sample\'s properties carry over, its own settings don\'t',
       (f['geo_area']['value'], f['loading']['value'], f['ocv_threshold']['status'], f['hold_min_h']['status']),
       (25.0, 0.25, 'not_recorded', 'not_recorded'))
-check('every durability setting accounted for', len(f), 12)
+check('every durability setting accounted for: its 12, and the build\'s other 13', len(f), 12 + 13)
 
 two = stored(run('j1', '2026-12-22T10:00:00Z', ALEX, 'Alex Kim', FCD,
                  {'geo_area': 5.0, 'loading': 0.4, 'ocv_threshold': 0.65, 'hold_min_h': 3.0}),
@@ -392,9 +394,9 @@ def elx(cells, script=ELXP):
 f = fields(elx([('a2', 80.0, 3.0, 0.0)]), ELXP)
 check('an electrolyzer cell: its ID, temperature and pressures',
       {k: (v['status'], v.get('value')) for k, v in f.items()},
-      {'cell_id': ('results', 'a2'), 'geo_area': ('not_recorded', None), 'T_C': ('results', 80.0),
-       'p_cathode_barg': ('results', 3.0), 'p_anode_barg': ('results', 0.0),
-       'eis_ref_voltage': ('not_recorded', None)})
+      dict(NO_BUILD, cell_id=('results', 'a2'), geo_area=('not_recorded', None), loading=('not_recorded', None),
+           T_C=('results', 80.0), p_cathode_barg=('results', 3.0), p_anode_barg=('results', 0.0),
+           eis_ref_voltage=('not_recorded', None)))
 f = fields(elx([('a1', 80.0, 3.0, 0.0), ('a2', 70.0, 3.0, 0.0)]), ELXP)
 check('two cells: what they disagree on is not filled', (f['cell_id']['status'], f['cell_id']['values'],
                                                           f['T_C']['status'], f['p_cathode_barg']['status']),

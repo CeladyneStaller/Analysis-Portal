@@ -201,6 +201,33 @@
    "does": "Unselects every plot selected for comparison.",
    "group": "Comparing plots",
    "where": "Bottom right, beside Compare Selected."
+  },
+  "an.build.layer": {
+   "label": "Layer",
+   "does": "Says what this side was built with. A GDL takes its catalyst from a tape on the membrane, so the tape and its lot are asked for; a GDE carries the catalyst itself. An electrolyzer anode has a PTL or a PTE.",
+   "group": "The form",
+   "where": "In Cell Build’s table, a pair for each side.",
+   "find": "gdl gde ptl pte layer electrode diffusion transport cell build"
+  },
+  "an.build.change": {
+   "label": "Change",
+   "does": "Opens a stored sample’s cell build in the table, its stored values filled. The run records the build as the table then shows it.",
+   "group": "The form",
+   "where": "On a stored sample’s Cell Build line, Kept as stored.",
+   "find": "cell build membrane edit stored"
+  },
+  "an.build.keep": {
+   "label": "Keep as stored",
+   "does": "Folds the cell build back to its stored line: the run keeps the build as stored, whatever the table holds.",
+   "group": "The form",
+   "where": "Beside Cell Build, once Change has opened a stored build."
+  },
+  "an.build.pick": {
+   "label": "A suggestion",
+   "does": "Puts this value in the field: what the stored samples were built from, the most used first, with how many samples use it. A lot lists the lots stored with the type beside it.",
+   "group": "The form",
+   "where": "Under a Cell Build field, as you type in it.",
+   "find": "suggestion membrane lot tape type cell build"
   }
  },
  "guides": {
@@ -360,6 +387,58 @@
      "why": "The cell’s active area, 0.1 to 1,000.",
      "sample": true
     },
+    "membrane": {
+     "why": "The base membrane the cell was built on. A stored sample keeps its build as stored unless Change opens it.",
+     "sample": true
+    },
+    "membrane_lot": {
+     "why": "The base membrane’s lot.",
+     "sample": true
+    },
+    "anode_layer": {
+     "why": "GDL, with the catalyst from a tape on the membrane, or GDE, with the catalyst on the layer itself.",
+     "sample": true
+    },
+    "anode_type": {
+     "why": "The anode’s GDL or GDE, as you name it.",
+     "sample": true
+    },
+    "anode_lot": {
+     "why": "That layer’s lot.",
+     "sample": true
+    },
+    "anode_tape": {
+     "why": "The catalyst tape on the anode side, with a GDL.",
+     "sample": true
+    },
+    "anode_tape_lot": {
+     "why": "That tape’s lot.",
+     "sample": true
+    },
+    "anode_loading": {
+     "why": "The anode’s catalyst loading, kept with the build: nothing in the analysis reads it.",
+     "sample": true
+    },
+    "cathode_layer": {
+     "why": "GDL, with the catalyst from a tape on the membrane, or GDE, with the catalyst on the layer itself.",
+     "sample": true
+    },
+    "cathode_type": {
+     "why": "The cathode’s GDL or GDE, as you name it.",
+     "sample": true
+    },
+    "cathode_lot": {
+     "why": "That layer’s lot.",
+     "sample": true
+    },
+    "cathode_tape": {
+     "why": "The catalyst tape on the cathode side, with a GDL.",
+     "sample": true
+    },
+    "cathode_tape_lot": {
+     "why": "That tape’s lot.",
+     "sample": true
+    },
     "loading": {
      "why": "Turns each ECSA, the electrode cleaning’s too, into m² per gram of platinum.",
      "sample": true
@@ -429,6 +508,58 @@
      "why": "The cell’s active area. Every current density divides by it.",
      "sample": true
     },
+    "membrane": {
+     "why": "The base membrane the cell was built on. A stored sample keeps its build as stored unless Change opens it.",
+     "sample": true
+    },
+    "membrane_lot": {
+     "why": "The base membrane’s lot.",
+     "sample": true
+    },
+    "anode_layer": {
+     "why": "GDL, with the catalyst from a tape on the membrane, or GDE, with the catalyst on the layer itself.",
+     "sample": true
+    },
+    "anode_type": {
+     "why": "The anode’s GDL or GDE, as you name it.",
+     "sample": true
+    },
+    "anode_lot": {
+     "why": "That layer’s lot.",
+     "sample": true
+    },
+    "anode_tape": {
+     "why": "The catalyst tape on the anode side, with a GDL.",
+     "sample": true
+    },
+    "anode_tape_lot": {
+     "why": "That tape’s lot.",
+     "sample": true
+    },
+    "anode_loading": {
+     "why": "The anode’s catalyst loading, kept with the build: nothing in the analysis reads it.",
+     "sample": true
+    },
+    "cathode_layer": {
+     "why": "GDL, with the catalyst from a tape on the membrane, or GDE, with the catalyst on the layer itself.",
+     "sample": true
+    },
+    "cathode_type": {
+     "why": "The cathode’s GDL or GDE, as you name it.",
+     "sample": true
+    },
+    "cathode_lot": {
+     "why": "That layer’s lot.",
+     "sample": true
+    },
+    "cathode_tape": {
+     "why": "The catalyst tape on the cathode side, with a GDL.",
+     "sample": true
+    },
+    "cathode_tape_lot": {
+     "why": "That tape’s lot.",
+     "sample": true
+    },
     "loading": {
      "why": "Turns ECSA, the electrode cleaning’s too, into m² per gram of platinum.",
      "sample": true
@@ -460,6 +591,62 @@
     },
     "geo_area": {
      "why": "The cell’s active area. Every current density divides by it.",
+     "sample": true
+    },
+    "membrane": {
+     "why": "The base membrane the cell was built on. A stored sample keeps its build as stored unless Change opens it.",
+     "sample": true
+    },
+    "membrane_lot": {
+     "why": "The base membrane’s lot.",
+     "sample": true
+    },
+    "anode_layer": {
+     "why": "PTL, with the catalyst from a tape on the membrane, or PTE, with the catalyst on the layer itself.",
+     "sample": true
+    },
+    "anode_type": {
+     "why": "The anode’s PTL or PTE, as you name it.",
+     "sample": true
+    },
+    "anode_lot": {
+     "why": "That layer’s lot.",
+     "sample": true
+    },
+    "anode_tape": {
+     "why": "The catalyst tape on the anode side, with a PTL.",
+     "sample": true
+    },
+    "anode_tape_lot": {
+     "why": "That tape’s lot.",
+     "sample": true
+    },
+    "anode_loading": {
+     "why": "The anode’s catalyst loading, kept with the build: nothing in the analysis reads it.",
+     "sample": true
+    },
+    "cathode_layer": {
+     "why": "GDL, with the catalyst from a tape on the membrane, or GDE, with the catalyst on the layer itself.",
+     "sample": true
+    },
+    "cathode_type": {
+     "why": "The cathode’s GDL or GDE, as you name it.",
+     "sample": true
+    },
+    "cathode_lot": {
+     "why": "That layer’s lot.",
+     "sample": true
+    },
+    "cathode_tape": {
+     "why": "The catalyst tape on the cathode side, with a GDL.",
+     "sample": true
+    },
+    "cathode_tape_lot": {
+     "why": "That tape’s lot.",
+     "sample": true
+    },
+    "loading": {
+     "why": "The cathode’s catalyst loading, kept with the build: nothing in the analysis reads it.",
      "sample": true
     },
     "T_C": {
@@ -497,6 +684,62 @@
     },
     "geo_area": {
      "why": "The cell’s active area. Current density and HFR per area use it.",
+     "sample": true
+    },
+    "membrane": {
+     "why": "The base membrane the cell was built on. A stored sample keeps its build as stored unless Change opens it.",
+     "sample": true
+    },
+    "membrane_lot": {
+     "why": "The base membrane’s lot.",
+     "sample": true
+    },
+    "anode_layer": {
+     "why": "PTL, with the catalyst from a tape on the membrane, or PTE, with the catalyst on the layer itself.",
+     "sample": true
+    },
+    "anode_type": {
+     "why": "The anode’s PTL or PTE, as you name it.",
+     "sample": true
+    },
+    "anode_lot": {
+     "why": "That layer’s lot.",
+     "sample": true
+    },
+    "anode_tape": {
+     "why": "The catalyst tape on the anode side, with a PTL.",
+     "sample": true
+    },
+    "anode_tape_lot": {
+     "why": "That tape’s lot.",
+     "sample": true
+    },
+    "anode_loading": {
+     "why": "The anode’s catalyst loading, kept with the build: nothing in the analysis reads it.",
+     "sample": true
+    },
+    "cathode_layer": {
+     "why": "GDL, with the catalyst from a tape on the membrane, or GDE, with the catalyst on the layer itself.",
+     "sample": true
+    },
+    "cathode_type": {
+     "why": "The cathode’s GDL or GDE, as you name it.",
+     "sample": true
+    },
+    "cathode_lot": {
+     "why": "That layer’s lot.",
+     "sample": true
+    },
+    "cathode_tape": {
+     "why": "The catalyst tape on the cathode side, with a GDL.",
+     "sample": true
+    },
+    "cathode_tape_lot": {
+     "why": "That tape’s lot.",
+     "sample": true
+    },
+    "loading": {
+     "why": "The cathode’s catalyst loading, kept with the build: nothing in the analysis reads it.",
      "sample": true
     },
     "eis_ref_voltage": {

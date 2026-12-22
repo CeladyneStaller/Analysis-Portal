@@ -667,8 +667,10 @@ function real(src) {
   P.H.open();
   const q = P.helpEl().querySelector('.ph-q');
   q.value = 'pt loading'; q.on.input({ target: q });
-  eq('real words: “pt loading” finds the two scripts that ask for it, not the empty words',
-     P.win.phSearch(D, 'pt loading', Object.values(menu)).scripts.map(s => s.name).sort(), ['FC Durability', 'Fuel Cell Full Analysis']);
+  // Every script asks for a Pt loading since the cell build (December 21): the electrolyzer forms' cathode's too.
+  eq('real words: “pt loading” finds the scripts that ask for it, not the empty words',
+     P.win.phSearch(D, 'pt loading', Object.values(menu)).scripts.map(s => s.name).sort(),
+     ['Electrolyzer Durability', 'Electrolyzer Pol Curve', 'FC Durability', 'Fuel Cell Full Analysis']);
   eq('real words: every guide starts', Object.keys(D.guides).every(g => { P.H.open(); P.ph('sec', 'guides'); P.ph('start', g); const ok = P.peek().guide && P.peek().guide.id === g; P.ph('end'); return ok; }), true);
   eq('real words: 42 capabilities, 33 without the admin code', [D.caps.reduce((n, a) => n + a.items.length, 0), D.caps.reduce((n, a) => n + a.items.filter(c => !c.admin).length, 0)], [42, 33]);
 }
