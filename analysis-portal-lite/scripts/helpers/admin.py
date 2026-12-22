@@ -28,15 +28,17 @@ import functools
 import hashlib
 import inspect
 import json
+import math
 import re
 from collections import Counter
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from typing import Any, Callable, Dict, Iterable, List, Optional, Set, Tuple
 
-from scripts.helpers import deaths, dupdetect, jsonbin, registry
+from scripts.helpers import deaths, dupdetect, jsonbin, registry, viewstore
 from scripts.helpers.record import (
-    FORBIDDEN_NAME_CHARS, PRE_ELX_TYPES, STAND_OPTIONS, build_index_entry, clean_claims, entry_build, person_email,
-    record_analysts,
+    BUILD_KEYS, BUILD_LOADING, BUILD_SIDES, FORBIDDEN_NAME_CHARS, MAX_SETTING_TEXT, PRE_ELX_TYPES, STAND_OPTIONS,
+    build_edits, build_index_entry, clean_claims, entry_build, is_bare, person_email, record_analysts, record_jobs,
+    sample_build, trim_build, union_build_edits,
     DURABILITY_SCRIPT, char_block, decode_sidecars, guesses_stand, input_file_keys,
     merge_detail_record, merge_index_entry, merged_entry_units,
     normalise_electrolyzer, normalise_steps, old_electrolyzer_cells, parse_run_date,
@@ -174,6 +176,10 @@ def list_samples() -> Dict[str, Any]:
             'stand': e.get('stand') or '',
             'script': e.get('script') or '',
             'units': len(e.get('Data') or []),
+            # For the Cell build pane: which form's table it takes, and what
+            # its cell was built from ({values, at, script or admin}), if known.
+            'family': _build_family(e),
+            'build': e.get('build') or None,
         })
     out.sort(key=lambda r: (r['run_date'], r['sample_name']), reverse=True)
     return {'samples': out, 'total': len(out), 'stands': list(STAND_OPTIONS)}
@@ -1143,6 +1149,291 @@ def set_stand(keys: List[str], stand: str, apply: bool = False,
                                for e in runs])
     preview['applied'] = True
     return preview
+
+
+# ─────────────────────────────────────────────────────────────────────
+#  Cell build (December 2026)
+# ─────────────────────────────────────────────────────────────────────
+#
+# What stored samples' cells were built from, added or edited here. An edit is
+# kept in the sample's record (`build_edits`: the fields it changed, and when)
+# beside its runs, whose own settings stay as they recorded them. It counts from
+# the time it was made (record.sample_build): a later run that records a build
+# replaces what it records of it, and a merge or an index rebuild keeps it. A
+# fuel cell's cathode loading is not the build's to edit: its analyses were run
+# with it (ECSA's m²/g), so it changes only with a run.
+
+def _build_family(entry: Dict[str, Any]) -> str:
+    """'elx' or 'fc': whose build a sample has, by the script that last stored
+    it, or by its analyses where none is named."""
+    script = entry.get('script')
+    if script:
+        return 'elx' if script in ELECTROLYZER_SCRIPTS else 'fc'
+    units = entry.get('Data') or []
+    return 'elx' if units and all(_elx_unit(u.get('Analysis')) for u in units) else 'fc'
+
+
+def _build_form(forms: Dict[str, List[Dict[str, Any]]], family: str) -> Dict[str, Dict[str, Any]]:
+    """The cell-build fields of a family's forms, by key (scripts.SCRIPT_PARAMS):
+    each family's forms ask for the same, but for the fuel-cell cathode
+    loading's default and bounds, which isn't edited here."""
+    for script, fields in (forms or {}).items():
+        build = {f['key']: f for f in fields or [] if f.get('group') == 'build'}
+        if build and (script in ELECTROLYZER_SCRIPTS) == (family == 'elx'):
+            return build
+    raise ValueError('no form asks for a cell build')
+
+
+def _build_changes(changes: Any, form: Dict[str, Dict[str, Any]], family: str) -> Dict[str, Any]:
+    """What an edit sets, checked against the form: {key: the value as a run
+    would store it (record.stored_params), or None to empty it}."""
+    if not isinstance(changes, dict):
+        raise ValueError('an edit is a set of cell-build fields')
+    out: Dict[str, Any] = {}
+    for key, value in changes.items():
+        f = form.get(key)
+        if f is None:
+            raise ValueError(f'{key!r} is not part of a cell build')
+        if key == BUILD_LOADING and family == 'fc':
+            raise ValueError("A fuel cell's cathode loading is what its analyses were run with, so it isn't edited "
+                             "here: run the sample again with Change to alter it.")
+        label = str(f.get('label') or key)
+        text = '' if value is None else str(value).strip()
+        if f.get('type') == 'select':
+            options = [str(o.get('value')) for o in f.get('options') or []]
+            if text not in options:
+                raise ValueError(f'{label}: choose {" or ".join(options)}.')
+            out[key] = text
+        elif not text:
+            out[key] = None
+        elif f.get('type') == 'number':
+            try:
+                num = float(text)
+            except ValueError:
+                num = math.nan
+            if not math.isfinite(num):
+                raise ValueError(f'{label}: {text!r} is not a number.')
+            if f.get('min') is not None and num < f['min']:
+                raise ValueError(f'{label}: {text} is below {f["min"]}.')
+            if f.get('max') is not None and num > f['max']:
+                raise ValueError(f'{label}: {text} is above {f["max"]}.')
+            out[key] = num
+        else:
+            if len(text) > MAX_SETTING_TEXT:
+                raise ValueError(f'{label}: {MAX_SETTING_TEXT} characters at most.')
+            if any(ord(c) < 32 for c in text):
+                raise ValueError(f'{label}: no line breaks or control characters.')
+            out[key] = text
+    return out
+
+
+def _own_build(values: Dict[str, Any], family: str) -> Dict[str, Any]:
+    """A build as Admin edits it: less a fuel cell's cathode loading."""
+    return {k: v for k, v in values.items() if not (family == 'fc' and k == BUILD_LOADING)}
+
+
+def _edited(before: Dict[str, Any], changes: Dict[str, Any],
+            family: str) -> Tuple[Dict[str, Any], List[Tuple[str, str]], List[str]]:
+    """(the build after the changes, why this sample can't take them, the sides
+    whose layer was given but isn't kept, having nothing else).
+
+    Each reason is (what, side): a side given something but no layer ('layer'),
+    or a tape on a layer that takes none ('tape').
+    """
+    after = dict(before)
+    for key, value in changes.items():
+        if value is None:
+            after.pop(key, None)
+        else:
+            after[key] = value
+    wrong = []
+    for side, keys in BUILD_SIDES.items():
+        own = [k for k in keys if k != f'{side}_layer']
+        if side == 'cathode' and family == 'elx':
+            own.append(BUILD_LOADING)
+        layer = after.get(f'{side}_layer')
+        if not layer and any(changes.get(k) is not None for k in own):
+            wrong.append(('layer', side))
+        elif is_bare(layer) and any(changes.get(f'{side}_{k}') is not None for k in ('tape', 'tape_lot')):
+            wrong.append(('tape', side))
+    after = trim_build(after)
+    lone = [side for side in BUILD_SIDES
+            if changes.get(f'{side}_layer') is not None and f'{side}_layer' not in after]
+    return after, wrong, lone
+
+
+def _refuse_edits(wrong: Dict[Tuple[str, str], List[str]], form: Dict[str, Dict[str, Any]]) -> None:
+    """Refuse an edit some of the samples can't take, naming them."""
+    for (what, side), names in wrong.items():
+        who = ', '.join(names[:3]) + (f' and {len(names) - 3} more' if len(names) > 3 else '')
+        options = [str(o.get('value')) for o in form[f'{side}_layer'].get('options') or []]
+        if what == 'layer':
+            raise ValueError(f"Choose the {side}'s layer, {' or '.join(options)}: none is stored for {who}.")
+        bare = next(o for o in options if is_bare(o))
+        raise ValueError(f"No catalyst tape goes with a {bare}, which the {side} of {who} is on: clear the tape, "
+                         f"or choose the {side}'s layer too.")
+
+
+def _build_rows(before: Dict[str, Any], after: Dict[str, Any]) -> List[Dict[str, Any]]:
+    """What differs, in the table's order: [{key, from, to}], None for nothing."""
+    return [{'key': k, 'from': before.get(k), 'to': after.get(k)}
+            for k in BUILD_KEYS if before.get(k) != after.get(k)]
+
+
+def _edit_time(record: Dict[str, Any]) -> str:
+    """When an edit is dated: now, or a second past the latest time the record
+    holds, so that it comes after everything it was made on."""
+    now = deaths.now()
+    last = max([str(j.get('timestamp') or '') for j in record_jobs(record)] + [e['at'] for e in build_edits(record)]
+               + [''])
+    if now > last:
+        return now
+    try:
+        at = datetime.fromisoformat(last.replace('Z', '+00:00'))
+    except ValueError:
+        return last
+    at = at.replace(tzinfo=at.tzinfo or timezone.utc).astimezone(timezone.utc) + timedelta(seconds=1)
+    return at.isoformat(timespec='seconds').replace('+00:00', 'Z')
+
+
+def _edit_token(todo: List[Dict[str, Any]]) -> str:
+    """A fingerprint of what an edit would change: {field, from, to}, by sample."""
+    items = sorted([p_['key'], p_['changes']] for p_ in todo)
+    return hashlib.sha256(json.dumps(items, sort_keys=True, ensure_ascii=False).encode()).hexdigest()
+
+
+@_locked_when_applied(lambda index, a: _names_for(index, a['keys']))
+def set_build(keys: List[str], changes: Dict[str, Any], forms: Dict[str, List[Dict[str, Any]]],
+              apply: bool = False, token: str = '') -> Dict[str, Any]:
+    """Add to or edit what the given samples' cells were built from.
+
+    `changes`: {field: value}, only the fields to change, '' to empty one; each
+    sample keeps the rest of its own. One family at a time: a fuel cell's anode
+    is on a GDL or GDE, an electrolyzer's on a PTL or PTE. `forms`: the
+    Analysis forms (scripts.SCRIPT_PARAMS), whose cell-build fields these are.
+    `token`: the preview's, to write only what it showed.
+
+    Refused, with nothing written, when any of the samples can't take it: a
+    side given something with no layer stored or chosen, a tape on a bare
+    layer, a value its form wouldn't take, a fuel cell's cathode loading; and
+    when what would change is no longer what the `token` stands for.
+
+    Returns {samples: [{key, sample_name, changes: [{key, from, to}]}] for
+    those that change, total, same: how many have it all already, lone: [{side,
+    names, n}] of those whose layer isn't kept as nothing else is stored on its
+    side, builds: {key: the build stored now}, token, applied}.
+    The preview reads the index alone, whose entries carry each build: the
+    views' copy, which every push and admin change drops, as the page asks at
+    each change typed. Applied: also the backup taken first, any record that
+    couldn't be written (`failed`), how many were (`saved`), and `index_error`
+    when the records were written but the index couldn't be; saving again
+    finishes it.
+    """
+    wanted = list(dict.fromkeys(str(k) for k in keys or [] if k))
+    if not wanted:
+        raise ValueError('Tick the samples to change.')
+    index = jsonbin.fetch_index() if apply else viewstore.fetch_index()
+    by_key = {_key(e): e for e in _entries(index)}
+    unknown = [k for k in wanted if k not in by_key]
+    if unknown:
+        raise ValueError(f'no stored sample with key(s): {", ".join(unknown)}')
+    entries = [by_key[k] for k in wanted]
+    families = {_build_family(e) for e in entries}
+    if len(families) > 1:
+        raise ValueError('Fuel-cell and electrolyzer samples are built differently: change one kind at a time.')
+    family = families.pop()
+    form = _build_form(forms, family)
+    given = _build_changes(changes, form, family)
+
+    def plan(entry: Dict[str, Any], values: Dict[str, Any], wrong: Dict[Tuple[str, str], List[str]]) -> Dict[str, Any]:
+        before = _own_build(values, family)
+        after, why, lone = _edited(before, given, family)
+        for w in why:
+            wrong.setdefault(w, []).append(str(entry.get('sample_name') or ''))
+        return {'key': _key(entry), 'sample_name': str(entry.get('sample_name') or ''),
+                'changes': _build_rows(before, after), 'lone': lone}
+
+    wrong: Dict[Tuple[str, str], List[str]] = {}
+    plans = [plan(e, (e.get('build') or {}).get('values') or {}, wrong) for e in entries]
+    _refuse_edits(wrong, form)
+    todo = [p_ for p_ in plans if p_['changes']]
+    lone = {side: [p_['sample_name'] for p_ in plans if side in p_['lone']] for side in BUILD_SIDES}
+    out = {'samples': [{k: p_[k] for k in ('key', 'sample_name', 'changes')} for p_ in todo][:MAX_PREVIEW_ROWS],
+           'total': len(todo), 'same': sum(1 for p_ in plans if not p_['changes'] and not p_['lone']),
+           'lone': [{'side': side, 'names': names[:3], 'n': len(names)} for side, names in lone.items() if names],
+           'builds': {_key(e): e.get('build') or None for e in entries}, 'token': _edit_token(todo),
+           'applied': False}
+    if not apply:
+        return out
+    if not given:
+        raise ValueError('Nothing was changed.')
+    if token and token != out['token']:
+        # The next preview must not be the views' copy this one was made from.
+        viewstore.forget_index()
+        raise ValueError('The stored builds have changed since this was worked out, so nothing was saved. '
+                         'Look at what would change now, then save again.')
+    if not todo:
+        return out
+
+    # Decided on the records, as read under the locks, before any is written:
+    # an entry can lag its record where an index write failed.
+    records: Dict[str, Dict[str, Any]] = {}
+    builds: Dict[str, Optional[Dict[str, Any]]] = {}
+    write: List[str] = []
+    wrong = {}
+    for p_ in todo:
+        entry = by_key[p_['key']]
+        if not entry.get('bin_id'):
+            raise ValueError(f'{p_["sample_name"]} has no stored record to change.')
+        rec = jsonbin.fetch_detail_bin(entry['bin_id'], hydrate=False)
+        now = plan(entry, sample_build(rec)[0], wrong)
+        if now['changes']:
+            # All that differs after it, so a tape that went with its layer too.
+            rec['build_edits'] = union_build_edits(rec.get('build_edits'), [
+                {'at': _edit_time(rec), 'set': {c['key']: c['to'] for c in now['changes']}}])
+            write.append(p_['key'])
+        records[p_['key']] = rec
+        builds[p_['key']] = entry_build(rec)
+    _refuse_edits(wrong, form)
+
+    def with_builds(runs: List[Dict[str, Any]], of: Dict[str, Optional[Dict[str, Any]]]) -> List[Dict[str, Any]]:
+        done = []
+        for e in runs:
+            if _key(e) in of:
+                e = {k: v for k, v in e.items() if k != 'build'}
+                if of[_key(e)]:
+                    e['build'] = of[_key(e)]
+            done.append(e)
+        return done
+
+    size = jsonbin.index_bytes(dict(index, runs=with_builds(_entries(index), builds)))
+    if size > jsonbin.MAX_BODY_BYTES - INDEX_HEADROOM and size > jsonbin.index_bytes(index):
+        raise ValueError(_index_too_large({'after': size, 'limit': jsonbin.MAX_BODY_BYTES}))
+
+    out['backup'] = _snapshot([p_['key'] for p_ in todo])
+    unread = out['backup'].get('unreadable') or []
+    if unread:
+        raise RuntimeError(f'{unread[0].get("sample_name", "")} could not be read for the backup '
+                           f'({unread[0].get("error", "")}); nothing was changed')
+    failed = []
+    for k in write:
+        try:
+            jsonbin.update_detail_bin(by_key[k]['bin_id'], records[k], current_blocks=_blocks_of(records[k]))
+        except Exception as exc:
+            failed.append({'key': k, 'sample_name': by_key[k].get('sample_name', ''),
+                           'error': f'{type(exc).__name__}: {exc}'[:240]})
+            del builds[k]
+    out['failed'] = failed
+    if builds:
+        try:
+            _patch_index(lambda runs: with_builds(runs, builds))
+        except Exception as exc:
+            # The records hold the edit and the entries don't: nothing is lost,
+            # and the same edit applied again finds the records done.
+            out['index_error'] = f'{type(exc).__name__}: {exc}'[:240]
+    out['applied'] = bool(builds)
+    out['saved'] = len(builds)
+    return out
 
 
 # ─────────────────────────────────────────────────────────────────────

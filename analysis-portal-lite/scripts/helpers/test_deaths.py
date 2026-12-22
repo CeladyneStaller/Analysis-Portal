@@ -1115,7 +1115,9 @@ class Store:
     def __call__(self, url, method='GET', body=None, extra_headers=None):
         cp = (lambda x: json.loads(json.dumps(x)))
         if method == 'POST':
-            bid = f'BIN{len(self.bins) + 1}'
+            # Padded, so that by name is in the order made: a merge takes two
+            # stored in the same second by their keys.
+            bid = f'BIN{len(self.bins) + 1:04d}'
             self.bins[bid] = cp(body)
             return {'record': body, 'metadata': {'id': bid}}
         if method == 'GET':

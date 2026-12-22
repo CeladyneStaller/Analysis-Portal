@@ -24,106 +24,7 @@ function eq(label, got, want) {
 }
 
 // ── a small fake page ────────────────────────────────────────────────────────────────────────────────────────────
-const VOID = new Set(['input', 'br', 'img', 'meta', 'link', 'hr']);
-class El {
-  constructor(doc, tag, attrs) {
-    this.ownerDocument = doc; this.tagName = tag.toUpperCase(); this.attrs = Object.assign({}, attrs || {});
-    this.children = []; this.parentElement = null; this.style = {}; this.hidden = 'hidden' in this.attrs;
-    this._text = ''; this.value = this.attrs.value || ''; this.disabled = 'disabled' in this.attrs;
-    this.rect = { left: 100, top: 100, width: 80, height: 30 }; this.scrollTop = 0; this.offsetTop = 0;
-    const self = this;
-    this.classList = {
-      contains: (c) => (self.attrs.class || '').split(/\s+/).includes(c),
-      add: (c) => { if (!self.classList.contains(c)) self.attrs.class = ((self.attrs.class || '') + ' ' + c).trim(); },
-      remove: (c) => { self.attrs.class = (self.attrs.class || '').split(/\s+/).filter(x => x && x !== c).join(' '); },
-      toggle: (c, on) => { const v = on === undefined ? !self.classList.contains(c) : !!on; v ? self.classList.add(c) : self.classList.remove(c); return v; }
-    };
-    this.dataset = new Proxy({}, {
-      get: (t, k) => self.getAttribute('data-' + String(k).replace(/[A-Z]/g, m => '-' + m.toLowerCase())) ?? undefined,
-      set: (t, k, v) => { self.setAttribute('data-' + String(k).replace(/[A-Z]/g, m => '-' + m.toLowerCase()), v); return true; },
-      deleteProperty: (t, k) => { self.removeAttribute('data-' + String(k).replace(/[A-Z]/g, m => '-' + m.toLowerCase())); return true; }
-    });
-  }
-  get id() { return this.attrs.id || ''; }
-  set id(v) { this.attrs.id = v; }
-  get className() { return this.attrs.class || ''; }
-  set className(v) { this.attrs.class = v; }
-  getAttribute(n) { return Object.prototype.hasOwnProperty.call(this.attrs, n) ? this.attrs[n] : null; }
-  setAttribute(n, v) { this.attrs[n] = String(v); }
-  removeAttribute(n) { delete this.attrs[n]; }
-  appendChild(c) { c.parentElement = this; this.children.push(c); return c; }
-  contains(o) { for (let n = o; n; n = n.parentElement) if (n === this) return true; return false; }
-  get isConnected() { let n = this; while (n.parentElement) n = n.parentElement; return n === this.ownerDocument.root; }
-  get textContent() { return this._text + this.children.map(c => c.textContent).join(''); }
-  set textContent(v) { this.children = []; this._text = String(v); }
-  get innerText() { return this.textContent; }
-  get innerHTML() { return this._html || ''; }
-  set innerHTML(h) { this._html = h; this.children = []; this._text = ''; parseInto(this, h); }
-  get offsetWidth() { return this.attrs.class && this.attrs.class.includes('mini') ? 120 : 336; }
-  get offsetHeight() { return 140; }
-  getBoundingClientRect() { const r = this.rect; return { left: r.left, top: r.top, width: r.width, height: r.height, right: r.left + r.width, bottom: r.top + r.height }; }
-  getClientRects() {
-    for (let n = this; n; n = n.parentElement) {
-      if (n.hidden || n.style.display === 'none' || n._none) return [];
-      if (n.classList.contains('tabview') && !n.classList.contains('active')) return [];
-    }
-    return this.isConnected ? [{}] : [];
-  }
-  matches(sel) { if (sel === ':focus-visible') return !!this.focusVisible; return matches(this, sel); }
-  closest(sel) { for (let n = this; n; n = n.parentElement) if (matches(n, sel)) return n; return null; }
-  querySelectorAll(sel) { const out = []; const walk = (n) => n.children.forEach(c => { if (matchSel(c, sel)) out.push(c); walk(c); }); walk(this); return out; }
-  querySelector(sel) { return this.querySelectorAll(sel)[0] || null; }
-  scrollIntoView() { this.ownerDocument.scrolled.push(this.getAttribute('data-help') || this.id); }
-  focus() { this.ownerDocument.activeElement = this; }
-  click() { this.ownerDocument.fire('click', this); }
-  addEventListener(t, fn) { (this.on = this.on || {})[t] = fn; }
-}
-function parseInto(parent, html) {
-  const doc = parent.ownerDocument;
-  const stack = [parent];
-  const re = /<(\/?)([a-zA-Z][a-zA-Z0-9]*)((?:\s+[^\s=>\/]+(?:="[^"]*")?)*)\s*(\/?)>|([^<]+)/g;
-  let m;
-  while ((m = re.exec(html))) {
-    const top = stack[stack.length - 1];
-    if (m[5]) { top._text += m[5].replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'"); continue; }
-    if (m[1]) { const i = stack.map(x => x.tagName).lastIndexOf(m[2].toUpperCase()); if (i > 0) stack.length = i; continue; }
-    const attrs = {};
-    m[3].replace(/([^\s=]+)(?:="([^"]*)")?/g, (x, k, v) => { attrs[k] = v === undefined ? '' : v.replace(/&quot;/g, '"').replace(/&amp;/g, '&'); return x; });
-    const el = new El(doc, m[2], attrs);
-    top.appendChild(el);
-    if (!m[4] && !VOID.has(m[2].toLowerCase())) stack.push(el);
-  }
-}
-function matches(el, sel) { return sel.split(',').some(s => matchSel(el, s.trim())); }
-function matchOne(el, part) {
-  if (!el || !el.getAttribute) return false;
-  const re = /^([a-z0-9]+)?((?:[#.][\w-]+|\[[^\]]+\]|:not\(\[[^\]]+\]\))*)$/i;
-  const m = re.exec(part);
-  if (!m) throw new Error('selector not supported: ' + part);
-  if (m[1] && el.tagName !== m[1].toUpperCase()) return false;
-  const bits = m[2].match(/[#.][\w-]+|\[[^\]]+\]|:not\(\[[^\]]+\]\)/g) || [];
-  return bits.every(b => {
-    if (b[0] === '#') return el.id === b.slice(1);
-    if (b[0] === '.') return el.classList.contains(b.slice(1));
-    const not = b.startsWith(':not(');
-    const a = /\[([\w-]+)(?:="([^"]*)")?\]/.exec(b);
-    const has = a[2] === undefined ? el.getAttribute(a[1]) !== null || (a[1] === 'disabled' && el.disabled)
-      : (a[1] === 'disabled' ? el.disabled : el.getAttribute(a[1]) === a[2]);
-    return not ? !has : has;
-  });
-}
-function matchSel(el, sel) {
-  if (sel.includes(',')) return matches(el, sel);
-  const parts = sel.trim().split(/\s+/);
-  if (!matchOne(el, parts[parts.length - 1])) return false;
-  let n = el.parentElement;
-  for (let i = parts.length - 2; i >= 0; i--) {
-    while (n && !matchOne(n, parts[i])) n = n.parentElement;
-    if (!n) return false;
-    n = n.parentElement;
-  }
-  return true;
-}
+const { El } = require('./page_dom.js');
 
 function makePage(o) {
   o = o || {};
@@ -672,7 +573,7 @@ function real(src) {
      P.win.phSearch(D, 'pt loading', Object.values(menu)).scripts.map(s => s.name).sort(),
      ['Electrolyzer Durability', 'Electrolyzer Pol Curve', 'FC Durability', 'Fuel Cell Full Analysis']);
   eq('real words: every guide starts', Object.keys(D.guides).every(g => { P.H.open(); P.ph('sec', 'guides'); P.ph('start', g); const ok = P.peek().guide && P.peek().guide.id === g; P.ph('end'); return ok; }), true);
-  eq('real words: 42 capabilities, 33 without the admin code', [D.caps.reduce((n, a) => n + a.items.length, 0), D.caps.reduce((n, a) => n + a.items.filter(c => !c.admin).length, 0)], [42, 33]);
+  eq('real words: 45 capabilities, 35 without the admin code', [D.caps.reduce((n, a) => n + a.items.length, 0), D.caps.reduce((n, a) => n + a.items.filter(c => !c.admin).length, 0)], [45, 35]);
 }
 
 // ── the page around Help, in its source ──────────────────────────────────────────────────────────────────────────

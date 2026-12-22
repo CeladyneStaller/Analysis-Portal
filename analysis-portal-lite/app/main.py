@@ -29,7 +29,7 @@ import time
 import traceback
 import threading
 import urllib.request
-from datetime import datetime
+from datetime import datetime, timezone
 from pathlib import Path
 from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
 
@@ -261,6 +261,9 @@ def _on_job_done(job_id: str, future):
                     # Who analysed it, from the sign-in (none without one).
                     'by': (job_by.get(job_id) or ('', ''))[0] or None,
                     'by_name': (job_by.get(job_id) or ('', ''))[1] or None,
+                    # When its settings were sent: an admin's edit of the
+                    # sample's cell build made since is the later word.
+                    'sent': _utc(jobs[job_id].get("submitted_at")),
                 }
                 # Set with "complete", so a poll never sees the job finished
                 # with its push still to come. Cleared when the push has
@@ -902,6 +905,16 @@ def file_digest(content: bytes) -> str:
     return digest(content)
 
 
+def _utc(stamp):
+    """A job's time, which is this machine's, as the store writes its times:
+    UTC, to the second. None when there is none to read."""
+    try:
+        return (datetime.fromisoformat(str(stamp)).astimezone(timezone.utc)
+                .isoformat(timespec="seconds").replace("+00:00", "Z"))
+    except ValueError:
+        return None
+
+
 def _settings_of(script_name: str, params: dict):
     """The settings a run was analysed with, as its record keeps them: the
     fields its form declares (scripts.SCRIPT_PARAMS), less the sample name,
@@ -1034,6 +1047,20 @@ def admin_stand(payload: dict):
                        str(payload.get("stand") or ""),
                        apply=bool(payload.get("apply")),
                        allow_family_change=bool(payload.get("allow_family_change")))
+
+
+@app.post("/api/admin/build")
+def admin_build(payload: dict):
+    """Add to or edit stored samples' cell builds: {keys, set: {field: value},
+    apply, token}. Without apply, what would change, and the token that stands
+    for it (admin.set_build)."""
+    _require_admin(payload)
+    from scripts import SCRIPT_PARAMS
+    from scripts.helpers import admin
+    return _admin_call(admin.set_build, payload.get("keys") or [],
+                       payload.get("set") or {}, SCRIPT_PARAMS,
+                       apply=bool(payload.get("apply")),
+                       token=str(payload.get("token") or ""))
 
 
 @app.post("/api/admin/claims")

@@ -34,9 +34,9 @@ function fnSrc(page, name) {
 }
 
 const FNS = ['admPane', 'admPaneFcRebuild', 'admFcNotes', 'admFcRender', 'admFcCount', 'admKb', 'admFcScan',
-             'admRebuildScan', 'admRbValue', 'admRbUnits', 'admRebuildDone', 'adminApply', 'escapeHtml', 'escapeAttr'];
+             'admRebuildScan', 'admRbValue', 'admRbUnits', 'admRebuildDone', 'adminApply', 'admHold', 'escapeHtml', 'escapeAttr'];
 const OTHER_PANES = ['admPaneDuplicates', 'admPaneRename', 'admPaneStand', 'admPaneAddDelete', 'admPaneRebuild',
-                     'admPaneDeaths', 'admPaneClaims'];
+                     'admPaneDeaths', 'admPaneClaims', 'admPaneBuild'];
 
 /* The page, enough of it: elements made as they are asked for, the Admin tabs, and the calls out, logged. An
    answer marked `wait` is held until release(), as a slow scan's is. */
@@ -45,12 +45,12 @@ function load(page) {
     + OTHER_PANES.map(n => `function ${n}() { LOG.push(['pane', '${n}']); }`).join('\n') + `
     function admRebuildRender(d) { return 'the electrolyzer report: ' + d.total; }
     var ADM_PANE = 0, ADM_STATE = {}, LOG = [], ANSWERS = {}, CONFIRM = true, SAVED = 'portal-backup-fc.json';
-    var ELS = {}, HELD = [];
+    var ELS = {}, HELD = [], ADM_HELD = null, UNREAD = '';
     function el(id) {
       return ELS[id] || (ELS[id] = { id, textContent: '', innerHTML: '', disabled: false, hidden: false,
                                       className: '', dataset: {}, checked: false });
     }
-    var TABS = [0, 1, 2, 4, 7, 3, 5, 6].map(i => ({ dataset: { pane: String(i) }, on: false,
+    var TABS = [0, 1, 2, 8, 4, 7, 3, 5, 6].map(i => ({ dataset: { pane: String(i) }, on: false,
       classList: { toggle(c, v) { this.owner.on = v; } } }));
     TABS.forEach(t => { t.classList.owner = t; });
     var document = { getElementById: el, querySelectorAll: () => TABS };
@@ -63,7 +63,7 @@ function load(page) {
       return JSON.parse(JSON.stringify(v));
     }
     function adminSaveBackup(b, tag) { LOG.push(['save', tag, b && b.kind]); return SAVED; }
-    async function adminRefresh() { LOG.push(['refresh']); }
+    async function adminRefresh() { LOG.push(['refresh']); if (UNREAD) throw new Error(UNREAD); }
     function confirm(t) { LOG.push(['confirm', t]); return CONFIRM; }
     function alert(t) { LOG.push(['alert', t]); }
     function admDupApply() { LOG.push(['dup-apply']); }
@@ -72,6 +72,7 @@ function load(page) {
                                if ('answers' in o) ANSWERS = o.answers;
                                if ('confirm' in o) CONFIRM = o.confirm;
                                if ('saved' in o) SAVED = o.saved;
+                               if ('unread' in o) UNREAD = o.unread;
                                LOG = []; },
                  ${FNS.join(', ')} };`;
   const ctx = {};
@@ -118,7 +119,7 @@ function checks(page) {
   const tabs = [...page.matchAll(/<button class="adm-tab[^"]*" data-pane="(\d)" data-help="([^"]+)" onclick="admPane\((\d),this\)">([^<]+)<\/button>/g)]
     .map(m => [m[1], m[2], m[3], m[4]]);
   eq('the tabs: Fuel cell after Electrolyzer, pane 7, its help', tabs.map(t => t[3]),
-     ['Duplicates', 'Rename', 'Test stand', 'Electrolyzer', 'Fuel cell', 'Add / Delete', 'Deaths', 'Claims']);
+     ['Duplicates', 'Rename', 'Test stand', 'Cell build', 'Electrolyzer', 'Fuel cell', 'Add / Delete', 'Deaths', 'Claims']);
   eq('... its pane and help', tabs.find(t => t[3] === 'Fuel cell'), ['7', 'adm.pane.fc', '7', 'Fuel cell']);
 
   // ── the pane ────────────────────────────────────────────────────────────────────────────────────────────────
@@ -334,12 +335,19 @@ function checks(page) {
        [P.log().filter(x => x[0] === 'alert').map(x => x[1]), P.el('admFoot').textContent],
        [['1 record(s) could not be written and were left as they are:\n261211_Synth-K: RuntimeError: gateway timeout'],
         'Rebuilt 1 entry — backup saved as b.json']);
+    P.set({ unread: 'gateway timeout' });
+    await P.adminApply();
+    eq('rebuilt, but the list not read again: that said, not an error alone', P.log().filter(x => x[0] === 'alert').map(x => x[1]),
+       ['It was saved. The list of samples couldn’t be read again (gateway timeout): reload the page to see it.']);
+    P.set({ unread: '' });
   })();
 }
 
 /* Breaks of the page these checks must catch: [what, the text, what it becomes, the text it comes after]. */
 const MUTANTS = [
-  ['the backup named as the electrolyzer rebuild\'s', "'claims', 'fc-rebuild'][ADM_PANE]", "'claims', 'elx-rebuild'][ADM_PANE]"],
+  ['a rebuild said to have failed when only the list could not be read', "{ apply: true, keys: prep.keys, token: prep.token });\n      written = true;\n",
+   "{ apply: true, keys: prep.keys, token: prep.token });\n", 'ADM_PANE === 7'],
+  ['the backup named as the electrolyzer rebuild\'s', "'claims', 'fc-rebuild', 'cell-build'][ADM_PANE]", "'claims', 'elx-rebuild', 'cell-build'][ADM_PANE]"],
   ['prepare asked of the electrolyzer rebuild', "adminPost('rebuild-fuel-cell', { prepare: true })",
    "adminPost('rebuild-electrolyzer', { prepare: true })"],
   ['apply sent without its token', '{ apply: true, keys: prep.keys, token: prep.token }', '{ apply: true, keys: prep.keys }',
@@ -347,8 +355,8 @@ const MUTANTS = [
   ['applied without the confirm', 'if (!saved || !confirm(', 'if (!saved || false && !confirm(', 'ADM_PANE === 7'],
   ['the pane not drawn afresh', 'admPane(7);\n      admRebuildDone', 'admRebuildDone'],
   ['pane 7 sent to the delete branch', '} else if (ADM_PANE === 7) {', '} else if (ADM_PANE === 77) {'],
-  ['its Rebuild with the electrolyzer\'s help', "'adm.apply.claims', 'adm.apply.fcrebuild'][i]",
-   "'adm.apply.claims', 'adm.apply.rebuild'][i]"],
+  ['its Rebuild with the electrolyzer\'s help', "'adm.apply.claims', 'adm.apply.fcrebuild', 'adm.apply.build'][i]",
+   "'adm.apply.claims', 'adm.apply.rebuild', 'adm.apply.build'][i]"],
   ['its tab another pane\'s', 'data-pane="7" data-help="adm.pane.fc"', 'data-pane="4" data-help="adm.pane.fc"'],
   ['a unit with no step said to have no cell', '${escapeHtml(u.step || none)}', "${escapeHtml(u.step || 'no cell')}"],
   ['Rebuild on with nothing to rebuild', 'apply.disabled = !d.total || !fits;', 'apply.disabled = false;'],

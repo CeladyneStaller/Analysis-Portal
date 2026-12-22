@@ -847,7 +847,8 @@ def push_job_metrics(*,
                      params: Optional[Dict[str, Any]] = None,
                      file_digests: Optional[Dict[str, Any]] = None,
                      by: Optional[str] = None,
-                     by_name: Optional[str] = None) -> Dict[str, Any]:
+                     by_name: Optional[str] = None,
+                     sent: Optional[str] = None) -> Dict[str, Any]:
     """Persist one completed analysis as a detail bin plus an index entry.
 
     `fc_deaths`: an FC Durability analysis's death table. The sample's
@@ -860,7 +861,7 @@ def push_job_metrics(*,
 
     `by`, `by_name`: who analysed it, from the sign-in. Kept with the run, and
     the name in the index's `people` ({email: name}), which the page names
-    people by.
+    people by. `sent`: when it was sent to be analysed (UTC), kept with it.
 
     Returns
     -------
@@ -903,7 +904,7 @@ def push_job_metrics(*,
             timestamp=timestamp, input_files=input_files,
             output_dir=Path(output_dir), summary=summary, stand=stand,
             include_sidecars=False, fc_deaths=fc_deaths,
-            params=params, file_digests=file_digests, by=by, by_name=by_name)
+            params=params, file_digests=file_digests, by=by, by_name=by_name, sent=sent)
         all_sidecars = load_sidecars(Path(output_dir))
     except Exception as e:
         out['reason'] = f'record assembly failed: {e}'

@@ -7,10 +7,11 @@ back (admin.remove_claims). Both make the sample theirs: under "Yours" in the Sa
 by, which filters and sorts Recall, Comparisons and Trends by who analysed or claimed each sample.
 
 The Analysis form can be filled from a stored sample: its name, and the settings of its runs (`settings_for`).
-Area, Pt loading, membrane thickness and the cell build are properties of the sample and come from the latest run
-that kept them, whatever its script; every other setting is a choice of the analysis and comes only from the latest
-run of the same script. Runs stored before each run kept its settings (the duplicates update, December 8) are read from
-what their results carry: the summary rows' area and loading, an electrolyzer cell's conditions and its step.
+Area, Pt loading and membrane thickness are properties of the sample and come from the latest run that kept them,
+whatever its script; so is the cell build, from its runs and Admin's edits (record.sample_build); every other setting is
+a choice of the analysis and comes only from the latest run of the same script. Runs stored before each run kept its
+settings (the duplicates update, December 8) are read from what their results carry: the summary rows' area and loading,
+an electrolyzer cell's conditions and its step.
 """
 
 from __future__ import annotations
@@ -22,11 +23,11 @@ from typing import Any, Dict, Iterable, List, Optional, Set, Tuple
 from scripts.helpers import jsonbin, registry
 from scripts.helpers.record import (
     BUILD_KEYS, NOT_SETTINGS, clean_claims, is_claimable, person_email, person_name, record_analysts, record_jobs,
-    union_claims,
+    sample_build, union_claims,
 )
 
 # Properties of the sample rather than choices of an analysis: filled from any script's run. Its cell build too
-# (record.BUILD_KEYS), though the page keeps a stored sample's build from its index entry (record.sample_build).
+# (record.BUILD_KEYS), which the page keeps from the sample's index entry (record.sample_build).
 SAMPLE_PROPERTIES = ('geo_area', 'loading', 'membrane_thickness') + tuple(k for k in BUILD_KEYS if k != 'loading')
 
 # What a stored result row repeats of the settings it was analysed with: {row field: setting}. FC Durability's
@@ -171,7 +172,8 @@ def settings_for(record: Dict[str, Any], script: str, forms: Dict[str, List[Dict
     """What the `script` form gets from a stored sample.
 
     fields  {key: {status, ...}} for each of the form's settings:
-              run           value, at (the run's time), script (the run's)
+              run           value, at (the run's time), script (the run's); a cell-build field Admin set has
+                            `admin` in place of the script, and the edit's time
               results       value, analyses (the stored results it was read from)
               disagree      values (the results hold several)
               not_recorded
@@ -184,11 +186,17 @@ def settings_for(record: Dict[str, Any], script: str, forms: Dict[str, List[Dict
     scripts = [run_script(j, record_script, settings, menu) for j in jobs]
     readings = result_readings(record)
     people = dict(people or {})
+    build, came = sample_build(record)
 
     fields: Dict[str, Any] = {}
     for f in forms.get(script) or []:
         key = str((f or {}).get('key') or '')
         if not key or key in NOT_SETTINGS:
+            continue
+        # The build as its index entry has it; a fuel-cell form's cathode loading, which has a default, is an
+        # analysis setting and comes as the others do.
+        if f.get('group') == 'build' and (key != 'loading' or f.get('default') in ('', None)):
+            fields[key] = dict(came, status='run', value=build[key]) if key in build else {'status': 'not_recorded'}
             continue
         got: Optional[Dict[str, Any]] = None
         for job, run in zip(reversed(jobs), reversed(scripts)):

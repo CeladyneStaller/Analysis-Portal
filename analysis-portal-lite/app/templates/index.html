@@ -777,6 +777,32 @@
 
   .adm-list { width: 100%; min-height: 120px; }
 
+  /* ── Admin › Cell build ─────────────────────────────────────────
+     The Analysis form's own table (.sb-table): a changed field has the accent, one that varies says so. */
+  #admCbList .adm-picklist { max-height: 194px; }
+  #admCbList .adm-pickrow .last { max-width: 380px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .adm-cb-head { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; margin: 16px 0 12px; }
+  .adm-cb-head b { font-size: 14px; font-weight: 600; overflow-wrap: anywhere; }
+  .adm-cb-mem { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-bottom: 14px; }
+  .adm-cb-mem label { display: block; font-size: 12px; color: var(--text-dim); margin-bottom: 5px; }
+  .adm-cb-mem input[type="text"] { width: 100%; box-sizing: border-box; padding: 9px 12px; font-size: 14px;
+    background: var(--surface-raised); }
+  #admCbForm .sb-table-wrap { margin-bottom: 10px; }
+  #admCbForm .adm-cb-set input { border-color: var(--accent); background: var(--accent-glow); }
+  #admCbForm .adm-cb-set .sb-seg { border-color: var(--accent); }
+  .adm-cb-say { margin-left: 10px; font-size: 12px; color: var(--text-dim); }
+  .adm-cb-ro { font-size: 14px; }
+  /* A field that varies can be emptied on all of them: its button is in the box, there while the box is in use. */
+  #admCbForm .sb-cell { position: relative; }
+  .adm-cb-x { position: absolute; right: 7px; top: 50%; transform: translateY(-50%); opacity: 0; pointer-events: none; background: var(--surface);
+    border: 1px solid var(--border); border-radius: var(--radius); color: var(--text-dim); font-family: var(--font);
+    font-size: 11.5px; padding: 3px 8px; cursor: pointer; white-space: nowrap; }
+  .sb-cell:has(.sb-unit) .adm-cb-x { right: 72px; }
+  .sb-cell:hover .adm-cb-x, .sb-cell:focus-within .adm-cb-x, .adm-cb-x.on { opacity: 1; pointer-events: auto; }
+  .adm-cb-x:hover, .adm-cb-x:focus-visible { color: var(--accent); border-color: var(--accent); }
+  .adm-cb-x[hidden] { display: none; }
+  #admCbOut { margin-top: 14px; }
+
   /* The modal's buttons: .btn has no style of its own elsewhere in the sheet,
      so in here it gets one, and the go/danger/warn states keep theirs over it. */
   .adm-modal .btn { background: var(--surface-raised); border: 1px solid var(--border);
@@ -1568,6 +1594,8 @@
      rather than globally where every other card relies on it. */
   .section.section-menus { overflow: visible; }
   .section.section-menus .section-body { overflow: visible; }
+  /* Comparisons' card, whose chart and lists are wide: only while one of its lists is open (December 2026). */
+  .section:has(.vf-pop.show) { overflow: visible; }
 
   /* ─── Trends tab ───────────────────────────── */
   .tr-tab { display: inline-flex; align-items: center; gap: 7px;
@@ -3267,6 +3295,12 @@
   .sb-table input.lk-filled { border-color: rgba(71, 181, 255, .45); }
   .sb-cell { display: flex; align-items: center; gap: 8px; }
   .sb-cell[hidden], .sb-none[hidden], #sb-body[hidden], .sb-fold[hidden], .sb-note[hidden] { display: none; }
+  /* The cathode's loading alone, where the rest of the table is folded away but the run uses this one (sbSync). */
+  #sb-body.sb-loading-only .params-grid, #sb-body.sb-loading-only .sb-table tbody tr:not(:last-child),
+  #sb-body.sb-loading-only .sb-table tr > :nth-child(2) { display: none; }
+  #sb-body.sb-loading-only .sb-table-wrap { max-width: 560px; }
+  #sb-body.sb-loading-only .sb-table { min-width: 0; }
+  #sb-body.sb-loading-only .sb-table thead th:first-child { width: 44%; }
   .sb-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   .sb-unit { font-size: 12px; color: var(--text-dim); white-space: nowrap; }
   .sb-none { font-size: 13px; color: var(--text-dim); }
@@ -3305,6 +3339,45 @@
   .own-opt .own-me { color: var(--text-dim); margin-left: 4px; }
   .own-opt.none .own-l { font-style: italic; color: var(--text-dim); }
   .own-sep { height: 1px; background: var(--border); margin: 4px 0; }
+  /* The Cell build filter (December 2026): the Cell Build table, a button for each field, beside the values to tick of the
+     one picked, or what the search finds in all of them. It is wide, so it is placed by script (bfPlace), and its two
+     halves stack in a narrow window. While it is open its tab keeps the height it had (--bf-h), so the page doesn't move
+     under the list as what is ticked shortens the one behind it. */
+  .tabview:has(.bf-pop.show) { min-height: var(--bf-h, 0); }
+  .vf-pop.bf-pop { width: 620px; max-width: calc(100vw - 24px); min-width: 0; }
+  .bf-pop .spacer { margin-left: auto; }
+  .bf-val { max-width: 210px; overflow: hidden; text-overflow: ellipsis; }
+  .bf-find { position: relative; padding: 9px 12px; border-bottom: 1px solid var(--border); }
+  .bf-find .vf-mag { left: 21px; top: 14px; }
+  .bf-find input { width: 100%; height: 32px; padding: 6px 10px 6px 28px; background: var(--bg);
+    border: 1px solid var(--border); border-radius: var(--radius); color: var(--text); font-family: var(--font);
+    font-size: 12.5px; }
+  .bf-find input:focus { outline: none; border-color: var(--accent); }
+  .bf-main { display: flex; }
+  .bf-table { flex: 0 0 338px; padding: 10px 12px 12px; border-right: 1px solid var(--border);
+    display: grid; grid-template-columns: 88px minmax(0, 1fr) minmax(0, 1fr); gap: 5px 6px; align-content: start;
+    align-items: center; }
+  .bf-table .bf-row { font-size: 11.5px; color: var(--text-dim); }
+  .bf-table .bf-side { font-size: 11.5px; font-weight: 600; color: var(--text); padding: 6px 2px 0; }
+  .bf-cell { height: 27px; min-width: 0; padding: 0 8px; border: 1px solid var(--border); border-radius: 5px;
+    background: var(--bg); color: var(--text-dim); font-family: var(--font); font-size: 12px; text-align: left;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
+  .bf-cell.wide { grid-column: 2 / 4; }
+  .bf-cell:hover { border-color: var(--border-hover); color: var(--text); }
+  .bf-cell.set { background: var(--accent-glow); border-color: var(--accent-strong); color: var(--accent); }
+  .bf-cell.open { border-color: var(--accent); }
+  .bf-cell:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .bf-pop .vf-popbody { flex: 1 1 0; min-width: 0; max-height: 292px; }
+  .bf-opt .bf-l { min-width: 0; overflow-wrap: anywhere; }
+  .bf-opt .vf-unit { padding-left: 8px; }
+  .bf-opt.none .bf-l { font-style: italic; color: var(--text-dim); }
+  .bf-opt.zero:not(.on) { opacity: .55; }
+  .bf-none { padding: 8px 12px; }
+  @media (max-width: 640px) {
+    .bf-main { flex-direction: column; }
+    .bf-table { flex: none; border-right: 0; border-bottom: 1px solid var(--border); }
+    .bf-pop .vf-popbody { flex: none; max-height: 220px; }
+  }
   .vf-pre.dim { opacity: .45; pointer-events: none; }
   .vf-chip.dim { opacity: .75; padding-right: 10px; }
   .cmp-pwho { font-size: 12px; overflow: hidden; text-overflow: ellipsis; }
@@ -4740,6 +4813,16 @@ PortalHelp.start();
               <option value="">All</option>
             </select>
           </span>
+          <!-- What the cells were built from (December 2026) -->
+          <span class="vf-anchor" onkeydown="bfKey(event, 'rc')">
+            <span class="vf-pre vf-multi" id="vf-build-wrap" data-help="rc.build" onclick="bfToggle('rc')"
+                  tabindex="0" role="button" aria-haspopup="true" onkeydown="ownKeyOpen(event, () => bfToggle('rc'))">
+              <span class="vf-pre-label">Cell build</span>
+              <span class="vf-multi-val bf-val" id="vf-build-val">Any</span>
+              <span class="vf-caret">▾</span>
+            </span>
+            <div class="vf-pop bf-pop" id="vfBuildPop"></div>
+          </span>
           <!-- Analysed by: with a sign-in only (December 2026) -->
           <span class="vf-anchor" id="vf-by-anchor" style="display: none">
             <span class="vf-pre vf-multi" id="vf-by-wrap" data-help="rc.by" onclick="vfToggleByPop()"
@@ -4877,6 +4960,15 @@ PortalHelp.start();
               <option value="none">not yet added</option>
               <option value="some">already added</option>
             </select></span>
+          <span class="vf-anchor" onkeydown="bfKey(event, 'cmp')">
+            <span class="cmp-pre vf-multi" id="cfw-build" data-help="cmp.build" onclick="bfToggle('cmp')"
+                  tabindex="0" role="button" aria-haspopup="true" onkeydown="ownKeyOpen(event, () => bfToggle('cmp'))">
+              <span class="pre">Cell build</span>
+              <span class="vf-multi-val bf-val" id="cfBuildVal">Any</span>
+              <span class="vf-caret">▾</span>
+            </span>
+            <div class="vf-pop bf-pop" id="cfBuildPop"></div>
+          </span>
           <span class="vf-anchor" id="cfw-by-anchor" style="display: none">
             <span class="cmp-pre vf-multi" id="cfw-by" data-help="cmp.by" onclick="cmpToggleByPop()"
                   tabindex="0" role="button" aria-haspopup="true" onkeydown="ownKeyOpen(event, cmpToggleByPop)">
@@ -5115,6 +5207,7 @@ let _viewReload = null;
 let _viewLoadSeq = 0;      // only the latest read of the index is kept
 let _viewGen = 0;          // analyses seen stored (viewIndexChanged)
 let _viewReadAt = 0;       // when the index was last read (ms)
+let _viewBegan = 0;        // when that read was begun (viewTick)
 let _viewShown = '';       // the runs, facets and registry last read, as JSON
 let _viewReading = false;  // the latest read is still out
 let _viewRetryMs = 0;      // the wait before a failed background read is tried again
@@ -5122,6 +5215,9 @@ let _viewRetryMs = 0;      // the wait before a failed background read is tried 
 // one of the three tabs is opened, or the page come back to, this long after
 // the last read: the server's copy of the index is never older.
 const VIEW_REREAD_MS = 30000;
+// What came first, a read of the store begun or a run heard stored (sbRunOver): each takes the next number.
+let _viewTicks = 0;
+function viewTick() { return ++_viewTicks; }
 
 // ── Registry ────────────────────────────────────
 // What each analysis is and what its numbers mean: label, family, letter, the
@@ -5283,12 +5379,16 @@ function switchTab(name) {
 // share is out of date: a sample analysed for the first time is missing from
 // it, and one analysed again carries its old entry. Whichever of them is open
 // reads it again now, the others when next opened. Jobs finishing together
-// read it once.
+// read it once. With none of them open the Analysis form does, if it names a
+// sample: it shows that one's stored build (sbSync).
 function viewIndexChanged() {
   _viewGen += 1;
   _viewLoaded = false;
   _viewForce = true;
-  if (!viewTabOpen()) return;
+  if (!viewTabOpen()) {
+    if (typeof sbSync === 'function') sbSync();
+    return;
+  }
   clearTimeout(_viewReload);
   _viewReload = setTimeout(() => viewReloadQuietly(true), 400);
 }
@@ -5353,7 +5453,7 @@ async function loadViewRuns(force, quiet) {
   }
   // A read overtaken by a later one is dropped: answering last, it could put
   // back an index from before a push the later read already shows.
-  const seq = ++_viewLoadSeq, gen = _viewGen;
+  const seq = ++_viewLoadSeq, gen = _viewGen, began = viewTick();
   _viewReading = true;
   try {
     // Forced (the refresh button, or after a push), the server reads the
@@ -5383,6 +5483,7 @@ async function loadViewRuns(force, quiet) {
       .map(runKey));
     _viewFacets = data.facets || _viewFacets;
     _viewReadAt = Date.now();
+    _viewBegan = began;
     // An analysis seen stored while this read was out may not be in it: the
     // history then stays out of date, to be read again.
     if (gen === _viewGen) {
@@ -5428,13 +5529,16 @@ async function loadViewRuns(force, quiet) {
   } catch (e) {
     if (seq !== _viewLoadSeq) return;
     // One in the background that fails leaves the history shown as it was,
-    // and is tried again, later each time, while one of the three tabs is open.
+    // and is tried again, later each time, while one of the three tabs is open
+    // or the Analysis form names a sample (sbSync).
     if (quiet && _viewRuns.length) {
       console.error('history:', e);
       _viewRetryMs = Math.min((_viewRetryMs || 5000) * 2, 60000);
       clearTimeout(_viewReload);
-      _viewReload = setTimeout(() => { if (viewTabOpen()) viewReloadQuietly(force || _viewForce); },
-                               _viewRetryMs);
+      _viewReload = setTimeout(() => {
+        if (viewTabOpen()) viewReloadQuietly(force || _viewForce);
+        else if (typeof sbSync === 'function') sbSync();
+      }, _viewRetryMs);
       return;
     }
     // Drawn over the placeholder, so the next answer is drawn over it too.
@@ -5490,6 +5594,7 @@ function clearAllFilters() {
   VF_COLS = null;
   VF_COND = {};
   VF_BY = new Set();
+  VF_BUILD = new Map();
   vfOwnSync();
   applyViewFilters();
 }
@@ -5530,6 +5635,11 @@ function renderFilterChips(active) {
       + `<span class="x" aria-label="Use every condition again"`
       + ` data-help="rc.chip.cond" onclick="vfClearSteps('${escapeAttr(a)}')">×</span></span>`);
   });
+  // The cell build: a chip for each field narrowed.
+  bfChips(VF_BUILD).forEach(([key, name, text]) => chips.push(
+    `<span class="vf-chip"><span class="k">${escapeHtml(name)}</span>${escapeHtml(text)}`
+    + `<span class="x" aria-label="Remove this filter"`
+    + ` data-help="rc.chip.x" onclick="bfClear('rc', '${escapeAttr(key)}')">×</span></span>`));
   // Analysed by; in claim mode, which lists only samples nobody is recorded on, set aside.
   if (active.by) chips.push(active.claim
     ? `<span class="vf-chip dim"><span class="k">analysed by</span>${escapeHtml(active.by)} · set aside while claiming</span>`
@@ -5872,7 +5982,8 @@ document.addEventListener('click', ev => {
   if (ev.target.closest('.vf-pop') || ev.target.closest('#vf-analysis-wrap')
       || ev.target.closest('#vfColBtn') || ev.target.closest('.vr-gtitle')
       || ev.target.closest('#trwCond') || ev.target.closest('#trAddBtn')
-      || ev.target.closest('#cfw-cond') || ev.target.closest('#vf-by-wrap')
+      || ev.target.closest('#cfw-cond') || ev.target.closest('#vf-build-wrap')
+      || ev.target.closest('#cfw-build') || ev.target.closest('#vf-by-wrap')
       || ev.target.closest('#cfw-by') || ev.target.closest('#trwBy')) return;
   document.querySelectorAll('.vf-pop').forEach(p => p.classList.remove('show'));
   VF_STEP_POP_FOR = null;
@@ -6010,12 +6121,13 @@ function applyViewFilters() {
   const until = document.getElementById('vf-until').value;
   const fam = vfFamily();
 
-  // `skipBy`: every filter but Analysed by, for the counts in its list.
-  const passes = (r, skipBy) => {
+  // `but`: every filter but this one, 'by' (Analysed by) or 'build' (Cell build), for the counts in its list.
+  const passes = (r, but) => {
     if (samples.length
         && !samples.some(q => String(r.sample_name || '').toLowerCase().includes(q))) return false;
     // Analysed by, set aside in claim mode; in claim mode, only what can be claimed (December 2026).
-    if (!skipBy && LK_ME && !VF_CLAIM && !ownPasses(r, VF_BY)) return false;
+    if (but !== 'by' && LK_ME && !VF_CLAIM && !ownPasses(r, VF_BY)) return false;
+    if (but !== 'build' && !bfPasses(r, VF_BUILD)) return false;
     if (VF_CLAIM && !lkClaimable(r)) return false;
     if (script && r.script !== script) return false;
     if (stand && !standMatches(r.stand, stand)) return false;
@@ -6061,7 +6173,10 @@ function applyViewFilters() {
   if (VF_STEP_POP_FOR) vfSyncStepPop();
   // Analysed by lists the family's people, each counted under the other filters.
   vfRenderBy(_viewRuns.filter(r => inFamily(r, fam)),
-             _viewRuns.filter(r => passes(r, true) && inFamily(r, fam) && holds(r, VF_ANALYSES)));
+             _viewRuns.filter(r => passes(r, 'by') && inFamily(r, fam) && holds(r, VF_ANALYSES)));
+  // Cell build lists what the family's samples were built from, counted the same way.
+  bfSync('rc', _viewRuns.filter(r => inFamily(r, fam)),
+         _viewRuns.filter(r => passes(r, 'build') && inFamily(r, fam) && holds(r, VF_ANALYSES)));
   renderFilterChips({ sample, script, stand, since, until,
                       by: LK_ME && VF_BY.size ? ownText(VF_BY, LK_ME, _viewPeople) : '', claim: VF_CLAIM });
   // The Comparisons picker is built from the same index, so it follows a load.
@@ -8534,7 +8649,8 @@ let CMP_BAND = new Set();           // curve ids whose high–low band is shaded
 let CMP_OPT = { irfree: false, power: false, j065: false, x_cyc: false, bin_h: 0,
                 ecyc: 'last', eir: false, ehold: '', efit: false, clq: false,
                 ajoin: true, ahold: '' };
-let CF = { stand: '', step: '', cond: '', has: '', by: new Set(), sort: '' };   // by, sort: Analysed by (December 2026)
+// by, sort: Analysed by; build: Cell build, {field: the values ticked} (bfPasses) (December 2026)
+let CF = { stand: '', step: '', cond: '', has: '', by: new Set(), build: new Map(), sort: '' };
 let CMP_SERIES = new Map();         // "key::analysis::step" -> series payload
 let CMP_LOADING = false;
 // Bumped when a sample's fetched data is dropped (viewForgetRuns): a fetch
@@ -11370,12 +11486,13 @@ function cmpConditions() {
 function cmpClearFilter(w) {
   if (w === 'cond') { delete CF_COND[cmpCondKey()]; cmpSyncCondPop(); }
   else if (w === 'by') CF.by = new Set();
+  else if (w.startsWith('build:')) CF.build.delete(w.slice(6));
   else CF[w] = '';
   cmpRenderPick();
 }
 // Clears the filters; the list's order is not one of them.
 function cmpClearFilters() {
-  CF = { stand: '', step: '', cond: '', has: '', by: new Set(), sort: CF.sort };
+  CF = { stand: '', step: '', cond: '', has: '', by: new Set(), build: new Map(), sort: CF.sort };
   CF_COND = {};
   const q = document.getElementById('cf-q'); if (q) q.value = '';
   cmpSyncCondPop();
@@ -11424,9 +11541,11 @@ function cmpRenderPick() {
       const n = (CMP_SEL.get(runKey(r)) || new Set()).size;
       return CF.has === 'none' ? n === 0 : CF.has === 'some' ? n > 0 : true;
     });
-  // Analysed by and the order (December 2026): its list counts what the other filters leave.
-  cmpSyncBy(cmpSamples(), others);
-  const rows = ownSortRows(others.filter(r => !LK_ME || ownPasses(r, CF.by)), cmpSortHow(), LK_ME, _viewPeople);
+  // Analysed by, Cell build and the order (December 2026): each one's list counts what the other filters leave.
+  const owned = r => !LK_ME || ownPasses(r, CF.by), built = r => bfPasses(r, CF.build);
+  cmpSyncBy(cmpSamples(), others.filter(built));
+  bfSync('cmp', cmpSamples(), others.filter(owned));
+  const rows = ownSortRows(others.filter(r => owned(r) && built(r)), cmpSortHow(), LK_ME, _viewPeople);
 
   const chips = [];
   if (CF.stand) chips.push(['stand', CF.stand, 'stand']);
@@ -11443,6 +11562,7 @@ function cmpRenderPick() {
     chips.push(['conditions', `${chosen} of ${total}`, 'cond']);
   }
   if (CF.has) chips.push(['showing', CF.has === 'none' ? 'not yet added' : 'already added', 'has']);
+  bfChips(CF.build).forEach(([key, name, text]) => chips.push([name, text, 'build:' + key]));
   if (LK_ME && CF.by.size) chips.push(['analysed by', ownText(CF.by, LK_ME, _viewPeople), 'by']);
   const host = document.getElementById('cmpFChips');
   host.innerHTML = chips.map(([k, v, id]) =>
@@ -14147,8 +14267,8 @@ function cpLostBit(X, lost) {
 }
 // ③ Add curves: the samples that store the quantities on the axes, against
 // this x, a chip for each series (dashed where a sample stores none of a
-// quantity, under "any"). The search and the Stand, Step, Condition and Show
-// filters are the other types': Step where the series have steps (against
+// quantity, under "any"). The search and the filters are the other types':
+// Stand, Cell build, Analysed by, Step where the series have steps (against
 // current density and potential), Condition by the series' own conditions,
 // Show by whether a sample has curves on this plot.
 function cpRenderPick() {
@@ -14191,15 +14311,15 @@ function cpRenderPick() {
   // Show: by the legend's samples, those with curves drawn against this x.
   const onPlot = new Set(cpSamplesOf(fam));
   const rows = [], offX = [], offY = [], shown = [];
-  const others = [];         // listed by every filter but Analysed by, which its list counts (December 2026)
+  const forBy = [], forBuild = [];   // listed by every filter but Analysed by, or Cell build: each one's list counts them
   ownSortRows(famRuns, cmpSortHow(), LK_ME, _viewPeople).forEach(run => {
     const k = runKey(run), name = String(run.sample_name || k);
     if (needle && !name.toLowerCase().includes(needle)) return;
     if (!standMatches(run.stand, CF.stand)) return;
-    const owned = !LK_ME || ownPasses(run, CF.by);
+    const owned = !LK_ME || ownPasses(run, CF.by), built = bfPasses(run, CF.build), asked = owned && built;
     if (CF.has === 'none' ? onPlot.has(k) : CF.has === 'some' ? !onPlot.has(k) : false) return;
     if (!qa.length) return;
-    if (X.key === 'cyc' && !(cpIsTest(run) && cpCounts(run))) { if (owned) offX.push(name); return; }
+    if (X.key === 'cyc' && !(cpIsTest(run) && cpCounts(run))) { if (asked) offX.push(name); return; }
     const info = qa.map(q => {
       const s = cpSeriesOf(run, q);
       return { q, ...s, pass: s.list.filter(se => cpSeriesPasses(run, se, CF.step, csel)) };
@@ -14207,15 +14327,16 @@ function cpRenderPick() {
     const got = info.filter(i => i.list.length);
     const missing = info.filter(i => !i.list.length && !i.loading && !i.failed);
     if (CP.has === 'all' ? missing.length : !got.length && !info.some(i => i.loading || i.failed)) {
-      if (owned) offY.push(name + (CP.has === 'all' ? ` (no ${missing.map(i => i.q.name).join(', no ')})` : ''));
+      if (asked) offY.push(name + (CP.has === 'all' ? ` (no ${missing.map(i => i.q.name).join(', no ')})` : ''));
       return;
     }
     // Narrowed by Step or Condition, a sample is listed with what passes: under
     // "all" something of every quantity it stores, under "any" something.
     if (narrowed && (CP.has === 'all' ? got.some(i => !i.pass.length)
       : !info.some(i => i.pass.length || i.loading || i.failed))) return;
-    others.push(run);
-    if (!owned) return;
+    if (built) forBy.push(run);
+    if (owned) forBuild.push(run);
+    if (!asked) return;
     const chips = [], real = [];
     info.forEach(({ q, list, pass, loading, failed }) => {
       const a = A[q.id];
@@ -14256,7 +14377,8 @@ function cpRenderPick() {
   document.getElementById('cmpPick').innerHTML = !qa.length
     ? '<div class="cmp-empty" style="padding:26px 18px;font-size:12.5px">Send a quantity to the left or right axis above: this list then shows the samples that store it.</div>'
     : rows.join('') || '<div class="cmp-empty" style="padding:26px 18px;font-size:12.5px">No sample in the list matches.</div>';
-  cmpSyncBy(famRuns, others);
+  cmpSyncBy(famRuns, forBy);
+  bfSync('cmp', famRuns, forBuild);
   document.getElementById('cmpPick').classList.toggle('owners', !!LK_ME);
   nameColApply(document.getElementById('cmpPick'));
   const names = qa.map(q => q.name);
@@ -14280,6 +14402,7 @@ function cpRenderPick() {
   const nc = cmpCondCount();
   if (nc.set) fchips.push(['conditions', `${nc.chosen} of ${nc.total}`, 'cond']);
   if (CF.has) fchips.push(['showing', CF.has === 'none' ? 'not yet added' : 'already added', 'has']);
+  bfChips(CF.build).forEach(([key, name, text]) => fchips.push([name, text, 'build:' + key]));
   if (LK_ME && CF.by.size) fchips.push(['analysed by', ownText(CF.by, LK_ME, _viewPeople), 'by']);
   const chipsEl = document.getElementById('cmpFChips');
   chipsEl.innerHTML = fchips.map(([kk, v, w]) =>
@@ -16355,6 +16478,21 @@ function adminShowModal() {
   document.getElementById('admCount').textContent =
     `${ADM_SAMPLES.length} samples`;
   admPane(ADM_PANE);
+  if (ADM_HELD) {                                     // closed and opened while a change is being written
+    document.getElementById('admApply').textContent = 'Working…';
+    document.getElementById('admFoot').textContent = 'Still working on what was last asked: this opens again once it is done.';
+  }
+}
+
+// While a change is being written the tabs and the pane are out of reach (adminApply): what was changed there meanwhile
+// would be lost as the pane is drawn again, and a failure would give the button back to another tab. Returns what lets
+// go of them, once: a change begun since holds them for itself.
+var ADM_HELD = null;
+function admHold() {
+  const me = ADM_HELD = {};
+  const reach = on => document.querySelectorAll('#admModal .adm-tabs, #admBody, #admBack').forEach(el => { el.inert = !on; });
+  reach(false);
+  return () => { if (ADM_HELD === me) { ADM_HELD = null; reach(true); } };
 }
 
 function admPane(i, btn) {
@@ -16365,9 +16503,9 @@ function admPane(i, btn) {
   const apply = document.getElementById('admApply');
   apply.className = 'btn ' + (i === 3 || i === 6 ? 'btn-danger' : 'btn-go');
   apply.textContent = ['Review merges…', 'Rename', 'Set stand', 'Unlist', 'Rebuild',
-                       'Dismiss death', 'Remove claims', 'Rebuild'][i];
+                       'Dismiss death', 'Remove claims', 'Rebuild', 'Save build'][i];
   apply.dataset.help = ['adm.apply.dup', 'adm.apply.rename', 'adm.apply.stand', 'adm.apply.del', 'adm.apply.rebuild',
-                        'adm.apply.deaths', 'adm.apply.claims', 'adm.apply.fcrebuild'][i];
+                        'adm.apply.deaths', 'adm.apply.claims', 'adm.apply.fcrebuild', 'adm.apply.build'][i];
   delete apply.dataset.off;
   apply.disabled = true;
   // Duplicates' review has Back where the other panes have Close.
@@ -16381,9 +16519,10 @@ function admPane(i, btn) {
     'Rewrites the records it re-files, then the index once.',
     'Writes the index and the detail record together. Restore puts a death back.',
     'Writes each sample’s record, then the index once. A backup is taken first and downloads.',
-    'Rewrites the records it re-files, then the index once.'][i];
+    'Rewrites the records it re-files, then the index once.',
+    'Writes each sample’s record, then the index once. A backup is taken first and downloads.'][i];
   [admPaneDuplicates, admPaneRename, admPaneStand, admPaneAddDelete,
-   admPaneRebuild, admPaneDeaths, admPaneClaims, admPaneFcRebuild][i]();
+   admPaneRebuild, admPaneDeaths, admPaneClaims, admPaneFcRebuild, admPaneBuild][i]();
 }
 
 const admOpts = (list, sel) => list.map(v =>
@@ -16418,18 +16557,26 @@ function admStandMatch(entryStand, want) {
   return cur === want;
 }
 
+// What the search and the filter leave of a list: a row by its name, its stand or what its pane adds to look in
+// (`find`), and by its stand or its pane's own filter (opts.filter).
+function admPickShown(host, rows) {
+  const o = host._opts || {};
+  const q = (host.dataset.q || '').toLowerCase(), from = host.dataset.stand || '';
+  return (rows || []).filter(r => (!q || [r.sample_name, r.stand, r.find].some(x => String(x || '').toLowerCase().includes(q)))
+    && (o.filter ? o.filter.match(r, from) : admStandMatch(r.stand, from)));
+}
+
+// opts: standFilter (offer the stands as a filter), filter ({pre, options: [[value, text]], match(row, value)}, a
+// pane's own), col (row => {text, dim}: what the last column says in place of the stand).
 function admPickRender(hostId, rows, onChange, opts) {
   const host = document.getElementById(hostId);
   if (!host) return;
   const o = opts || host._opts || {};
   host._opts = o;
   const sel = ADM_PICKS[hostId] || (ADM_PICKS[hostId] = new Set());
-  const q = (host.dataset.q || '').toLowerCase();
+  const q = host.dataset.q || '';
   const from = host.dataset.stand || '';
-  const shown = rows.filter(r => (!q
-      || String(r.sample_name).toLowerCase().includes(q)
-      || String(r.stand || '').toLowerCase().includes(q))
-    && admStandMatch(r.stand, from));
+  const shown = admPickShown(host, rows);
   // Select-all acts on what is visible, not on everything: with a search
   // active, "all" meaning the hidden rows too would be a trap.
   const allShown = shown.length > 0 && shown.every(r => sel.has(r.key));
@@ -16441,6 +16588,8 @@ function admPickRender(hostId, rows, onChange, opts) {
     .sort().map(f => 'All ' + f);
   const opts2 = ['', ...fams, ...stands.filter(Boolean).sort()]
     .concat(stands.some(v => !v) ? ['(none)'] : []);
+  const filter = o.filter || (o.standFilter && { pre: 'From', options: opts2.map(v => [v, v || 'Any stand']) });
+  const col = o.col || (r => ({ text: r.stand || 'no stand', dim: !r.stand }));
 
   host.innerHTML = `
     <div class="adm-pick">
@@ -16448,11 +16597,11 @@ function admPickRender(hostId, rows, onChange, opts) {
         <input type="text" class="adm-picksearch" placeholder="Filter samples…"
                value="${escapeAttr(host.dataset.q || '')}"
                oninput="admPickSearch('${escapeAttr(hostId)}', this.value)">
-        ${o.standFilter ? `<span class="adm-fpre${from ? ' set' : ''}">
-          <span class="pre">From</span>
-          <select onchange="admPickStand('${escapeAttr(hostId)}', this.value)">
-            ${opts2.map(v => `<option value="${escapeAttr(v)}"
-              ${from === v ? 'selected' : ''}>${v || 'Any stand'}</option>`).join('')}
+        ${filter ? `<span class="adm-fpre${from ? ' set' : ''}">
+          <span class="pre">${escapeHtml(filter.pre)}</span>
+          <select aria-label="${escapeAttr(filter.pre)}" onchange="admPickStand('${escapeAttr(hostId)}', this.value)">
+            ${filter.options.map(([v, text]) => `<option value="${escapeAttr(v)}"
+              ${from === v ? 'selected' : ''}>${escapeHtml(text)}</option>`).join('')}
           </select></span>` : ''}
         <button class="btn btn-sm" data-help="adm.pick.all" onclick="admPickAll('${escapeAttr(hostId)}', true)"
                 ${allShown ? 'disabled' : ''}>Select all${(q || from) ? ' shown' : ''}</button>
@@ -16465,12 +16614,11 @@ function admPickRender(hostId, rows, onChange, opts) {
       <div class="adm-picklist">
         ${shown.length ? shown.map(r => `
           <label class="adm-pickrow${sel.has(r.key) ? ' on' : ''}">
-            <input type="checkbox" ${sel.has(r.key) ? 'checked' : ''}
+            <input type="checkbox" ${sel.has(r.key) ? 'checked' : ''} data-key="${escapeAttr(r.key)}"
                    onchange="admPickToggle('${escapeAttr(hostId)}','${escapeAttr(r.key)}')">
             <span class="nm">${escapeHtml(r.sample_name)}</span>
             <span class="adm-mono adm-dim">${escapeHtml(r.run_date || '')}</span>
-            <span class="adm-mono ${r.stand ? '' : 'adm-dim'}">${
-              escapeHtml(r.stand || 'no stand')}</span>
+            <span class="adm-mono last${col(r).dim ? ' adm-dim' : ''}">${escapeHtml(col(r).text)}</span>
             ${r.badge ? `<span class="adm-pill ${r.badgeClass || ''}">${
               escapeHtml(r.badge)}</span>` : ''}
           </label>`).join('')
@@ -16497,23 +16645,35 @@ function admPickSearch(hostId, q) {
 }
 function admPickAll(hostId, on) {
   const host = document.getElementById(hostId);
-  const q = (host.dataset.q || '').toLowerCase();
-  const from = host.dataset.stand || '';
-  const shown = (host._rows || []).filter(r => (!q
-      || String(r.sample_name).toLowerCase().includes(q)
-      || String(r.stand || '').toLowerCase().includes(q))
-    && admStandMatch(r.stand, from));
+  const shown = admPickShown(host, host._rows);
   const sel = ADM_PICKS[hostId];
   if (on) shown.forEach(r => sel.add(r.key));
   else shown.forEach(r => sel.delete(r.key));
   admPickRender(hostId, host._rows, host._onChange);
   if (host._onChange) host._onChange();
 }
+// The list drawn again as it was: scrolled where the last sample ticked is, the next one being near it, and the focus on
+// the same box (`key`: on that sample's) or in the search.
+function admPickAgain(hostId, rows, key) {
+  const host = document.getElementById(hostId);
+  const top = host.querySelector('.adm-picklist').scrollTop, on = document.activeElement;
+  const here = on && host.contains(on), was = key || (here ? on.dataset.key : '');
+  const caret = !key && here && on.classList.contains('adm-picksearch') ? on.selectionStart : null;
+  admPickRender(hostId, rows || host._rows, host._onChange);
+  host.querySelector('.adm-picklist').scrollTop = top;
+  const box = was && [...host.querySelectorAll('.adm-pickrow input')].find(b => b.dataset.key === was);
+  if (box) box.focus({ preventScroll: true });
+  if (caret !== null) {
+    const search = host.querySelector('.adm-picksearch');
+    search.focus({ preventScroll: true });
+    search.setSelectionRange(caret, caret);
+  }
+  return host;
+}
 function admPickToggle(hostId, key) {
   const sel = ADM_PICKS[hostId];
   sel.has(key) ? sel.delete(key) : sel.add(key);
-  const host = document.getElementById(hostId);
-  admPickRender(hostId, host._rows, host._onChange);
+  const host = admPickAgain(hostId, null, key);
   if (host._onChange) host._onChange();
 }
 const admPicked = hostId => [...(ADM_PICKS[hostId] || [])];
@@ -17629,7 +17789,8 @@ function admDupBack() {
 }
 
 // Apply, on the Duplicates pane: first the review, then the merge.
-async function admDupApply(btn, label) {
+// `free`: lets go of the window (admHold), once the merge is written.
+async function admDupApply(btn, label, free) {
   const st = ADM_STATE.dup;
   if (!st.review) {
     const groups = admDupSpecs();
@@ -17659,11 +17820,15 @@ async function admDupApply(btn, label) {
       + (res.untouched.length ? ` ${admPlural(res.untouched.length, 'group')} after it ${
         res.untouched.length === 1 ? 'was' : 'were'} not touched.` : '');
   }
-  await adminRefresh();
+  await adminRefresh().catch(e => { throw Object.assign(e, { written: msg }); });
   admPane(0);
+  free();                                             // the scan that follows reads every record again
+  const pane = ADM_STATE;
   await admScan();
-  ADM_STATE.dup.flash = msg;
-  admDupFoot();
+  if (ADM_STATE === pane) {                           // another tab may have been opened meanwhile
+    ADM_STATE.dup.flash = msg;
+    admDupFoot();
+  }
   if (res.failed) alert(msg);
 }
 
@@ -18875,13 +19040,17 @@ async function adminApply() {
   const btn = document.getElementById('admApply');
   const label = btn.textContent;
   btn.disabled = true; btn.textContent = 'Working…';
-  const tag = ['merge', 'rename', 'stand', 'delete', 'elx-rebuild', 'deaths', 'claims', 'fc-rebuild'][ADM_PANE];
-  let res = null, ddKey = null;
+  const pane = ADM_STATE;
+  // The button as it was; or, the window closed and opened meanwhile, the pane drawn once more, with its own.
+  const again = () => { if (ADM_STATE === pane) { btn.disabled = false; btn.textContent = label; } else admPane(ADM_PANE); };
+  const free = admHold();
+  const tag = ['merge', 'rename', 'stand', 'delete', 'elx-rebuild', 'deaths', 'claims', 'fc-rebuild', 'cell-build'][ADM_PANE];
+  let res = null, ddKey = null, partly = '', written = false;
   try {
     if (ADM_PANE === 0) {
       // Reviewed first, then merged with the backup the review took
       // (admDupApply), which reports in the pane itself.
-      await admDupApply(btn, label);
+      await admDupApply(btn, label, free);
       return;
     } else if (ADM_PANE === 1) {
       res = await adminPost('rename', { ...ADM_STATE.rename,
@@ -18907,11 +19076,12 @@ async function adminApply() {
             + `Check that it was saved, then press OK to rebuild ${prep.total} `
             + `entr${prep.total === 1 ? 'y' : 'ies'}.`)) {
         if (!saved) alert('The backup could not be saved, so nothing was changed.');
-        btn.disabled = false; btn.textContent = label;
+        again();
         return;
       }
       res = await adminPost('rebuild-electrolyzer',
                             { apply: true, keys: prep.keys, token: prep.token });
+      written = true;
       await adminRefresh();
       admPane(4);
       admRebuildDone(res, saved);
@@ -18930,11 +19100,12 @@ async function adminApply() {
             + `Check that it was saved, then press OK to rebuild ${prep.total} `
             + `entr${prep.total === 1 ? 'y' : 'ies'}.`)) {
         if (!saved) alert('The backup could not be saved, so nothing was changed.');
-        btn.disabled = false; btn.textContent = label;
+        again();
         return;
       }
       res = await adminPost('rebuild-fuel-cell',
                             { apply: true, keys: prep.keys, token: prep.token });
+      written = true;
       await adminRefresh();
       admPane(7);
       admRebuildDone(res, saved);
@@ -18954,6 +19125,12 @@ async function adminApply() {
       // Claims taken back: each record, then the index; the backup the server took first comes back.
       res = await adminPost('claims/remove', { items: admClaimsItems(ADM_STATE.claims), apply: true });
       LK_SETTINGS.clear();
+    } else if (ADM_PANE === 8) {
+      // What the preview showed, and only that (its token): it is Save's while nothing has been typed since.
+      res = await adminPost('build', Object.assign({ apply: true }, ADM_STATE.cb.ready));
+      partly = admCbSaidOf(res);
+      if (!res.applied) throw new Error(partly);
+      LK_SETTINGS.clear();
     } else {
       const purge = document.getElementById('admPurge').checked;
       // A purge is irreversible, so the confirm names what is about to go and
@@ -18961,22 +19138,29 @@ async function adminApply() {
       if (purge && !confirm(
             `Destroy the stored data for ${ADM_STATE.del.keys.length} sample(s)? `
             + `This cannot be undone except from a backup file.`)) {
-        btn.disabled = false; btn.textContent = label; return;
+        again(); return;
       }
       res = await adminPost('delete', { keys: ADM_STATE.del.keys, purge,
                                         apply: true });
     }
+    written = true;
     const saved = adminSaveBackup(res && res.backup, tag);
     await adminRefresh();
     admPane(ADM_PANE);
     document.getElementById('admFoot').textContent = saved
-      ? `Done — backup saved as ${saved}`
-      : 'Done. The backup could not be saved to this browser; '
+      ? (partly ? `${partly} Backup saved as ${saved}.` : `Done — backup saved as ${saved}`)
+      : `${partly || 'Done.'} The backup could not be saved to this browser; `
         + 'use ⭳ Backup before the next change.';
+    if (partly) alert(partly);
     if (ddKey) rdReopenDetail(ddKey);
   } catch (e) {
-    alert(e.message);
-    btn.disabled = false; btn.textContent = label;
+    const did = written ? partly || 'It was saved.' : e.written;
+    alert(did ? `${did} The list of samples couldn’t be read again (${e.message}): reload the page to see it.` : e.message);
+    again();
+    // Its preview is asked again: the store may have changed under it.
+    if (ADM_STATE === pane && ADM_PANE === 8) admCbPreview();
+  } finally {
+    free();
   }
 }
 
@@ -18991,6 +19175,7 @@ async function adminRefresh() {
   // (viewForgetRuns), and an admin change rewrites records without moving
   // theirs, so all of it goes here.
   viewForgetRuns([...new Set(Object.keys(_detailCache).concat(_viewRuns.map(runKey)))]);
+  // The Analysis form's build of a stored sample is from that history too: read again with it (viewIndexChanged).
   viewIndexChanged();
 }
 
@@ -20106,6 +20291,15 @@ function sbConformSamples(fields) {
 //     (showStandRequired); Run again goes ahead with it blank.
 //   - Multi-Sample with "All samples use same parameters?" ticked gives the build to the samples with none stored; a
 //     sample with one keeps it.
+//   - Change and a fill put a stored build in the table, which then follows the store (sbFollow): what an Admin edit or
+//     another's run stores of it meanwhile comes into the table, but for what was changed by hand. Run reads the store
+//     first, so what it sends has that too, and the table shows it.
+//   - A fuel-cell run never uses a cathode loading the form doesn't show: where a stored sample has none stored, its box
+//     stays under the folded build.
+//   - Admin › Cell build adds to or edits stored builds in the same table (admPaneBuild). Its fields are marked data-cb,
+//     never data-param: a run collects every data-param on the page (collectParams), the Admin window's too.
+const SB_FORM = { id: 'param-', data: 'param', runs: () => _viewRuns, beside: () => collectParams() };
+const SB_ADMIN = { id: 'admcb-', data: 'cb', runs: () => ADM_SAMPLES, beside: () => admCbShown() };
 const SB_ROWS = [['layer', 'Layer'], ['type', 'Type'], ['lot', 'Lot'], ['tape', 'Catalyst Tape'],
                  ['tape_lot', 'Catalyst Tape Lot'], ['loading', 'Catalyst Loading']];
 const SB_SIDES = ['anode', 'cathode'];
@@ -20119,9 +20313,13 @@ const SB_LAYER_OF = { anode_type: 'anode_layer', anode_lot: 'anode_layer', catho
 const SB_MAX = 6;
 const SB_ICON_PEN = '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>';
 var SB_OPEN = { name: null };   // the one-sample form: the stored sample whose build Change opened, and its script
-var SB_LOADED = '';             // the one-sample form: the stored sample whose build Change or a fill put in the table
-var SB_TOUCHED = new Set();     // the build fields changed by hand since Run was last clicked (sbTouched)
-var SB_RUN = null;              // the run being uploaded: {name, open} as Run was clicked
+var SB_LOADED = '';             // the one-sample form: the stored sample whose build Change or a fill put in the table (or sbGiveBack)
+var SB_PUT = null;              // …and that build as it was put there (sbPutAs), for the table to follow the store
+var SB_TOUCHED = new Set();     // the build fields changed by hand since the form was last sent, or Run clicked to send it (sbTouched)
+var SB_FILLING = null;          // the sample the form names, once the store was read with no build for it, while its table stands open (sbFilling)
+var SB_RUN = null;              // the upload under way: {name, open} as Run was clicked, and `sent`, its runs once they go
+var SB_SENT = {};               // the runs sent, by their jobs' ids: {name, script, texts: what each records of the build (sbRecorded),
+                                // over: once it is, {stored: whether it was, at: when (viewTick)}} (sbRunOver)
 var SB_ASKED = new Set();       // the samples asked for their build since the last upload
 var SB_LIST = null;             // the suggestions open: {wrap, input, key, items, hi, seq}
 
@@ -20151,8 +20349,9 @@ function sbUnits(fields) {
   return { anode: unit(sbKey('anode', 'loading')), cathode: unit(sbKey('cathode', 'loading')) };
 }
 
-// A sample's stored build, from the index entries (record.sample_build): {values, at, script, key}, or null. Names
-// are compared trimmed; of two entries with one name (duplicates not merged yet), the newest.
+// A sample's stored build, from the index entries (record.sample_build): {values, at, script, admin (set in Admin, by
+// no script), key}, or null. Names are compared trimmed; of two entries with one name (duplicates not merged yet), the
+// newest.
 function sbStoredOf(name, runs) {
   const n = sbText(name);
   if (!n) return null;
@@ -20164,10 +20363,12 @@ function sbStoredOf(name, runs) {
   if (!b || typeof b !== 'object' || !b.values || typeof b.values !== 'object') return null;
   const values = {};
   Object.entries(b.values).forEach(([k, v]) => { if (sbText(v) !== '') values[k] = v; });
-  // An electrolyzer's cathode loading alone is a build (its run's form had no default for it); a layer alone isn't.
-  const loading = 'loading' in values && typeof lkFormFields === 'function' && sbLoadingEntered(lkFormFields(b.script));
+  // An electrolyzer's cathode loading alone is a build (its run's form had no default for it; Admin sets no other); a
+  // layer alone isn't.
+  const loading = 'loading' in values
+    && (!!b.admin || (typeof lkFormFields === 'function' && sbLoadingEntered(lkFormFields(b.script))));
   if (!Object.keys(values).some(sbEntered) && !loading) return null;
-  return { values, at: String(b.at || ''), script: String(b.script || ''), key: runKey(best) };
+  return { values, at: String(b.at || ''), script: String(b.script || ''), admin: !!b.admin, key: runKey(best) };
 }
 
 // The folded build's lines: [['Membrane', 'BM-15R · lot ML-2611-04'],
@@ -20194,16 +20395,18 @@ function sbSummaryLines(values, units) {
   return lines;
 }
 
-// Where a stored build came from: "from its Fuel Cell Durability run of 18 Dec 2026".
+// Where a stored build came from: "from its Fuel Cell Durability run of 18 Dec 2026", "from an Admin edit of 21 Dec 2026".
 function sbFromText(stored, label) {
   const s = stored || {};
   const day = lkDate(s.at);
+  if (s.admin) return `from an Admin edit${day ? ' of ' + day : ''}`;
   return `from its ${s.script ? (label ? label(s.script) : s.script) + ' ' : ''}run${day ? ' of ' + day : ''}`;
 }
 
 // What a run sends of the build. For a build kept as stored (`stored`, sbKeptOf; not opened by Change, `open`),
 // nothing: the store keeps it as it is, whatever the page last read of it. A fuel-cell form's cathode loading, an
-// analysis setting, is still sent, the stored build's where it has one. Otherwise the form's build. Then what doesn't
+// analysis setting, is still sent: the stored build's, or where it has none the form's, whose box then shows
+// (sbWithoutLoading). Otherwise the form's build. Then what doesn't
 // belong goes: a bare side's tape and its lot, and, but for a build Change opened, the layer of a side with nothing
 // else entered (a layer is always chosen, so alone it would record a build nobody entered). A build Change opened
 // keeps both layers: the run records the whole build, so a part emptied there is emptied (record.sample_build).
@@ -20233,6 +20436,18 @@ function sbSendParams(params, fields, stored, open) {
   return out;
 }
 
+// What a run records of the build, {key: text}, from what it sends: what it gives, and what it empties, as it is stored
+// (record.sample_build): the whole of each part it has something entered in (the membrane, a side), or with both layers
+// the whole build. A fuel cell's cathode loading left empty is emptied with the whole build only.
+function sbRecorded(sent, fields) {
+  const keys = sbBuildFields(fields).map(f => f.key), entered = sbEnteredIn(fields), has = k => sbText(sent[k]) !== '';
+  const whole = SB_SIDES.every(side => has(sbKey(side, 'layer')));
+  const parts = [['membrane', 'membrane_lot']].concat(SB_SIDES.map(side => SB_ROWS.map(([row]) => sbKey(side, row))))
+    .filter(part => whole || part.some(k => entered(k) && has(k)));
+  const emptied = k => (whole || k !== 'loading' || entered(k)) && parts.some(part => part.includes(k));
+  return Object.fromEntries(keys.filter(k => has(k) || emptied(k)).map(k => [k, sbText(sent[k])]));
+}
+
 // The stored build a run keeps, as the form shows it: none when the form shows the build open (Change opened it, or
 // the runs it was drawn from, `shownRuns`, hold none), else the store's as just read (`freshRuns`, null when it
 // couldn't be), or failing that the one shown. So a table shown open is sent as it is, and a folded build is kept
@@ -20241,7 +20456,43 @@ function sbKeptOf(name, shownRuns, freshRuns, open) {
   if (open) return null;
   const shown = sbStoredOf(name, shownRuns);
   if (!shown) return null;
-  return (freshRuns && sbStoredOf(name, freshRuns)) || shown;
+  const now = (freshRuns && sbStoredOf(name, freshRuns)) || shown;
+  if (shown.values.loading !== undefined || now.values.loading === undefined) return now;
+  // Shown with no loading, the form's was in sight as the run's (sbWithoutLoading): it is, whatever is stored since.
+  const values = Object.assign({}, now.values);
+  delete values.loading;
+  return Object.assign({}, now, { values });
+}
+
+// Of stored samples, those whose run takes the form's cathode loading, their build having none (or there being none): on
+// a fuel-cell form, where it is an analysis setting. Its box is then kept in sight, and the form says so (sbLoadingText).
+function sbWithoutLoading(names, runs, fields) {
+  if (sbLoadingEntered(fields) || !sbBuildFields(fields).some(f => f.key === 'loading')) return [];
+  return names.filter(n => { const b = sbStoredOf(n, runs); return !b || b.values.loading === undefined; });
+}
+function sbLoadingText(names) {
+  if (!names.length) return '';
+  const who = names.length > 3 ? `${names.length} of them` : lkAnd(names);
+  return `${who} ${names.length === 1 ? 'has no loading in a stored build, so its run uses' : 'have no loading in a stored build, so their runs use'} the one below.`;
+}
+
+// What each run of an upload sends: its settings (`params`), with the build as the form showed it when Run was clicked
+// (`shown`: the stored samples it was drawn from) and as the store, read since, has it (`read`: {runs, at: when it was
+// begun}, null when it couldn't be). runs: [{name, params, open: whether Change has its build open, put: as Change put it
+// there, filling: whether its table stands open otherwise (sbFilling)}]. A build open is sent as the table stood with what
+// was stored since (sbFollowed). One stored, and folded, is kept as stored. Any other is sent as entered. shared:
+// Multi-Sample's shared settings, the form's build going to the new samples alone; a stored one keeps its own, or none if
+// none was stored (B-11). Returned: [{params, build: what the run records of it (sbRecorded), open: whether that is the
+// table Change opened}].
+function sbToSend(runs, fields, shown, read, shared) {
+  const stored = new Set((shown || []).map(r => sbText(r && r.sample_name))), fresh = read && read.runs;
+  return runs.map(({ name, params, open, put, filling }) => {
+    const opened = !!open && !shared, now = opened && put && fresh ? sbStoredNow(name, fresh) : null;
+    const as = Object.assign({}, params, now ? sbFollowed(params, sbPutOver(put, read.at), now, fields, sbInSight(fields)).take : {});
+    const kept = sbKeptOf(name, shown, fresh, opened || (!!filling && !shared)) || (shared && stored.has(sbText(name)) ? { values: {} } : null);
+    const sent = sbSendParams(as, fields, kept, opened);
+    return { params: sent, build: sbRecorded(sent, fields), open: opened };
+  });
 }
 
 // The samples a run asks for their build: new ones (none of `stored`, the stored names) with nothing of a build
@@ -20327,8 +20578,8 @@ function sbSuggestWrap(input) {
 }
 
 // The Cell Build table: a row per part, a column per side. The loading's unit is in its row's name when both sides
-// share it, else beside each box.
-function sbTableHtml(fields, fam) {
+// share it, else beside each box. `at`: where it stands (SB_FORM, SB_ADMIN).
+function sbTableHtml(fields, fam, at = SB_FORM) {
   const byKey = {};
   fields.forEach(f => { byKey[f.key] = f; });
   const units = sbUnits(fields);
@@ -20337,14 +20588,11 @@ function sbTableHtml(fields, fam) {
   const head = '<thead><tr><th scope="col"><span class="sb-sr">Part</span></th>'
     + SB_SIDES.map(side => `<th scope="col">${side === 'anode' ? 'Anode' : 'Cathode'}<span class="sb-gas">${gas[side]}</span></th>`).join('')
     + '</tr></thead>';
-  const layerOf = side => {
-    const l = byKey[sbKey(side, 'layer')];
-    return l ? String(l.default || ((l.options || [])[0] || {}).value || '') : '';
-  };
+  const layerOf = side => sbFirstLayer(byKey[sbKey(side, 'layer')], at);
   const rows = SB_ROWS.map(([row, label]) => {
     const name = row === 'loading' && one && units.anode ? `${label} (${units.anode})` : label;
     return `<tr><th scope="row">${esc(name)}</th>`
-      + SB_SIDES.map(side => `<td>${sbCellHtml(byKey[sbKey(side, row)], side, row, one ? '' : units[side], layerOf(side))}</td>`).join('')
+      + SB_SIDES.map(side => `<td>${sbCellHtml(byKey[sbKey(side, row)], side, row, one ? '' : units[side], layerOf(side), at)}</td>`).join('')
       + '</tr>';
   }).join('');
   return `<div class="sb-table-wrap"><table class="sb-table">${head}<tbody>${rows}</tbody></table></div>`;
@@ -20358,31 +20606,43 @@ function sbFieldName(side, row, layer) {
   return `${s} ${row === 'layer' ? 'layer' : 'catalyst ' + row.replace('_', ' ')}`;
 }
 
-// `layer`: the side's layer as the form starts, which a type's and a lot's names follow (sbDrawSides).
-function sbCellHtml(f, side, row, unit, layer) {
+// The layer a side starts on: the form's default; none in Admin, where only what is stored or chosen is shown.
+function sbFirstLayer(f, at) {
+  return f && at !== SB_ADMIN ? String(f.default || ((f.options || [])[0] || {}).value || '') : '';
+}
+
+// `layer`: the side's layer as the form starts, which a type's and a lot's names follow (sbDrawSides). In Admin a cell
+// also holds what it says of several samples (admCbFill), and a field that isn't edited there is text (`readonly`).
+function sbCellHtml(f, side, row, unit, layer, at = SB_FORM) {
   if (!f) return '';
-  const key = f.key;
+  const key = f.key, admin = at === SB_ADMIN;
   const label = esc(sbFieldName(side, row, layer || ''));
+  const named = `id="${at.id}${key}" data-${at.data}="${key}"`;
   if (row === 'layer') {
     const opts = (f.options || []).map(o => String(o.value));
-    return `<input type="hidden" id="param-${key}" data-param="${key}" value="${esc(String(f.default || opts[0] || ''))}">`
+    return `<input type="hidden" ${named} value="${esc(sbFirstLayer(f, at))}">`
       + `<div class="sb-seg" role="group" aria-label="${label}">`
-      + opts.map(o => `<button type="button" data-v="${esc(o)}" data-help="an.build.layer" aria-pressed="false" `
-        + `onclick="sbSetLayer('${side}', this.dataset.v)">${esc(o)}</button>`).join('')
-      + '</div>';
+      + opts.map(o => `<button type="button" data-v="${esc(o)}" data-help="${admin ? 'adm.build.layer' : 'an.build.layer'}" aria-pressed="false" `
+        + `onclick="${admin ? 'admCbLayer' : 'sbSetLayer'}('${side}', this.dataset.v)">${esc(o)}</button>`).join('')
+      + `</div>${admin ? '<span class="adm-cb-say"></span>' : ''}`;
   }
+  if (f.readonly) return `<div class="adm-cb-ro" id="${at.id}${key}" role="note" aria-label="${label}"></div>`;
   if (f.type === 'number') {
-    const attrs = ['type="number"', `id="param-${key}"`, `data-param="${key}"`,
-                   `value="${f.default === undefined ? '' : f.default}"`, `aria-label="${label}"`];
+    const attrs = ['type="number"', named, `value="${admin || f.default === undefined ? '' : f.default}"`, `aria-label="${label}"`];
     if (f.step !== undefined) attrs.push(`step="${f.step}"`);
     if (f.min !== undefined) attrs.push(`min="${f.min}"`);
     if (f.max !== undefined) attrs.push(`max="${f.max}"`);
-    return `<div class="sb-cell"><input ${attrs.join(' ')}>${unit ? `<span class="sb-unit">${esc(unit)}</span>` : ''}</div>`;
+    return `<div class="sb-cell"><input ${attrs.join(' ')}>${admin ? admCbEmptyHtml(key) : ''}`
+      + `${unit ? `<span class="sb-unit">${esc(unit)}</span>` : ''}</div>`;
   }
-  const input = `<input type="text" id="param-${key}" data-param="${key}" autocomplete="off" placeholder="Type or pick" `
-    + `aria-label="${label}" data-list-label="${esc(f.label)}" value="${esc(String(f.default || ''))}">`;
   const none = row === 'tape' || row === 'tape_lot' ? '<div class="sb-none" hidden></div>' : '';
-  return `<div class="sb-cell">${sbSuggestWrap(input)}</div>${none}`;
+  return `<div class="sb-cell">${sbTextHtml(f, label, at)}${admin ? admCbEmptyHtml(key) : ''}</div>${none}`;
+}
+
+// A type, lot or tape's box, with the suggestions under it.
+function sbTextHtml(f, label, at = SB_FORM) {
+  return sbSuggestWrap(`<input type="text" id="${at.id}${f.key}" data-${at.data}="${f.key}" autocomplete="off" placeholder="Type or pick" `
+    + `aria-label="${label}" data-list-label="${esc(f.label)}" value="${at === SB_ADMIN ? '' : esc(String(f.default || ''))}">`);
 }
 
 // The sample whose build the form shows, and whether Change opened its stored build: the form's name, or in
@@ -20407,17 +20667,26 @@ function sbRowOpen(row) {
   return !!o && o.name === sbText(row.sampleName) && o.script === lkScript();
 }
 
+// Whether the table stays open on a sample stored while it was being filled in for it: what was typed isn't folded away
+// from under the user, and its run sends it as entered. Until the form names another, a run, or Keep as stored. One the
+// store turns out to have had all along (named before it was read) folds, as any stored sample does.
+function sbFilling(cur) {
+  const body = document.getElementById('sb-body');
+  return !!cur.name && !cur.open && SB_FILLING === cur.name
+    && (SB_TOUCHED.size > 0 || (!!body && body.contains(document.activeElement)));
+}
+
 // Each side as its layer says: the layer's button pressed, and no tape on a bare one.
-function sbDrawSides() {
+function sbDrawSides(at = SB_FORM) {
   SB_SIDES.forEach(side => {
-    const input = document.getElementById(`param-${sbKey(side, 'layer')}`);
+    const input = document.getElementById(at.id + sbKey(side, 'layer'));
     if (!input) return;
     const layer = input.value;
     const seg = input.nextElementSibling;
     if (seg) seg.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === layer)));
     const bare = sbBare(layer);
     ['tape', 'tape_lot'].forEach(row => {
-      const el = document.getElementById(`param-${sbKey(side, row)}`);
+      const el = document.getElementById(at.id + sbKey(side, row));
       const cell = el && el.closest('.sb-cell');
       const none = cell && cell.parentElement.querySelector('.sb-none');
       if (cell) cell.hidden = bare;
@@ -20427,7 +20696,7 @@ function sbDrawSides() {
       }
     });
     ['type', 'lot'].forEach(row => {
-      const el = document.getElementById(`param-${sbKey(side, row)}`);
+      const el = document.getElementById(at.id + sbKey(side, row));
       if (el) el.setAttribute('aria-label', sbFieldName(side, row, layer));
     });
   });
@@ -20440,6 +20709,7 @@ function sbDrawSides() {
 // keep: build fields left as they are (after a run, those changed by hand while it was uploading).
 function sbReset(keep) {
   SB_LOADED = '';
+  SB_PUT = null;
   sbBuildFields(lkFormFields(lkScript())).forEach(f => {
     const el = document.getElementById(`param-${f.key}`);
     if (!el || (keep && keep.has(f.key))) return;
@@ -20455,13 +20725,119 @@ function sbReset(keep) {
 // it ends in (lkFill).
 var SB_BEFORE = null;
 function sbSnapshot() {
+  return { values: sbFormTexts(), open: SB_OPEN, loaded: SB_LOADED, put: SB_PUT, filling: SB_FILLING };
+}
+// The build fields as the form has them: {key: text}.
+function sbFormTexts() {
   const values = {};
   sbBuildFields(lkFormFields(lkScript())).forEach(f => {
     const el = document.getElementById(`param-${f.key}`);
     if (el) values[f.key] = el.value;
   });
-  return { values, open: SB_OPEN, loaded: SB_LOADED };
+  return values;
 }
+
+// A stored build as Change or a fill put it in the form, by which the table follows the store:
+//   name  whose it is
+//   seen  {key: text}: with a run of its own out, the build as the store last had it (sbTold); null: not read since
+//         before that run
+//   base  {key: text}: what the table held when it last took that, or when a run sent it: a field that differs was changed
+//         by hand since. A fuel cell's loading not stored isn't in it: the box's is the user's.
+//   out   [{run, seen, base}]: its runs that are out, in order, after the last one stored (sbPutOver): each run
+//         (SB_SENT), and those two as they were before it
+//   past  that sample's runs from before the first of those, until one is stored
+//   asOf  when the read it last went by was begun (viewTick): one begun before has nothing for it
+function sbPutAs(name, stored) {
+  const seen = sbTexts(stored.values, lkFormFields(lkScript()));
+  return { name, seen, base: seen, out: [], past: [], asOf: _viewBegan };
+}
+// …as a run goes out with the table as it is. now: the build as the store was read for the run (sbTold), older than it
+// all; null when it couldn't be.
+function sbPutSent(put, run, now) {
+  const past = put.out.length ? put.past : Object.values(SB_SENT).filter(r => r.name === put.name);
+  return Object.assign({}, put, { seen: now || null, base: run.texts, past,
+    out: put.out.concat([{ run, seen: put.seen, base: put.base }]) });
+}
+// …and as it is for a read of the store begun `at`, its runs that are over gone by:
+//   - one not stored: what it sent is by hand again, as before it went;
+//   - one stored by then: the store has what it sent, and its runs before it no longer count, out or not. With none after
+//     it, the table goes by the store again. (One stored since is still out for this read, which may not have it.)
+function sbPutOver(put, at) {
+  let { seen, base, out, past } = put;
+  const lost = () => out.findIndex(o => o.run.over && !o.run.over.stored);
+  for (let i = lost(); i >= 0; i = lost()) {
+    const was = out[i], sent = was.run.texts;
+    const back = held => Object.fromEntries(Object.entries(held).map(([k, v]) => [k, v === sent[k] ? was.base[k] : v]));
+    out = out.filter(o => o !== was).map((o, n) => (n === i ? { run: o.run, seen: o.seen || was.seen, base: back(o.base) } : o));
+    if (i === out.length) { seen = was.seen || seen; base = back(base); }
+  }
+  const kept = out.map(o => !!o.run.over && o.run.over.at <= at).lastIndexOf(true);
+  if (kept >= 0) [out, past] = [kept < out.length - 1 ? out.slice(kept) : [], []];
+  return Object.assign({}, put, { seen, base, out, past });
+}
+// A run is over: by its job's id (poll), or itself where it never went.
+function sbRunOver(which, stored) {
+  const run = typeof which === 'string' ? SB_SENT[which] : which;
+  if (run && !run.over) run.over = { stored, at: viewTick() };
+}
+// One that wasn't stored, of a build entered in the table: the table was emptied for the next sample as it went
+// (lkAfterSubmit), so what was entered goes back, if the form still names that sample and nothing was entered since. It
+// is that sample's (SB_LOADED): another name empties the table again.
+function sbGiveBack(run) {
+  const cur = sbCurrent(), entered = sbEnteredIn(lkFormFields(lkScript())), now = sbFormTexts();
+  if (!run || run.script !== lkScript() || run.name !== cur.name || cur.open || (uploadMode === 'multi' && samples.length > 0)) return;
+  if (SB_LOADED || SB_TOUCHED.size || sbStoredOf(run.name, _viewRuns)) return;
+  if (!Object.keys(run.texts).some(entered) || Object.keys(now).some(k => entered(k) && sbText(now[k]) !== '')) return;
+  Object.entries(run.texts).forEach(([k, text]) => { const el = document.getElementById(`param-${k}`); if (el) el.value = text; });
+  SB_LOADED = run.name;
+}
+// Whether two texts of a field say the same: a loading of 0.10 is one of 0.1.
+function sbSame(f, a, b) {
+  const x = sbText(a), y = sbText(b);
+  return x === y || (f.type === 'number' && x !== '' && y !== '' && Number(x) === Number(y));
+}
+
+// That sample's build now: none ({}) once emptied, null when no sample of that name is stored any more.
+function sbStoredNow(name, runs) {
+  return sbStoredOf(name, runs) || ((runs || []).some(r => sbText(r && r.sample_name) === sbText(name)) ? { values: {} } : null);
+}
+// What a table takes of its sample's build as stored now (`stored`, sbStoredNow), `texts` ({key: text}) being what it
+// holds: {take: {key: text}, put: as it is put there then}. That is every field the store has otherwise, less any changed
+// by hand and `leave`; the layer of a side the store has nothing of stays as it is. While a run of the table's own is
+// out, the table is ahead of the store and takes only news: a field the store has otherwise than it had, and not as that
+// run or one before it sent it, which may be that run coming: one still out, or heard stored since the read the table last
+// went by.
+function sbFollowed(texts, put, stored, fields, leave) {
+  const now = sbTold(stored.values, fields), take = {}, seen = Object.assign({}, put.seen), base = Object.assign({}, put.base);
+  const mine = put.out.map(o => o.run), coming = put.past.concat(mine).filter(r => !r.over || (r.over.stored && r.over.at > put.asOf));
+  sbBuildFields(fields).forEach(f => {
+    const k = f.key;
+    if (k === leave) return;
+    const own = mine.length > 0 && (!put.seen || now[k] === put.seen[k] || coming.some(r => k in r.texts && sbSame(f, r.texts[k], now[k])));
+    seen[k] = now[k];
+    if (own || !(k in now)) return;
+    if (sbSame(f, texts[k], base[k]) && !sbSame(f, texts[k], now[k])) take[k] = now[k];
+    base[k] = now[k];
+  });
+  // A bare side's tape is out of sight, whatever its box was left at: with a layer it takes that has one, the store's.
+  SB_SIDES.forEach(side => {
+    const layer = sbKey(side, 'layer');
+    if (layer in take && sbBare(texts[layer])) ['tape', 'tape_lot'].map(row => sbKey(side, row)).forEach(k => { take[k] = base[k] = now[k]; });
+  });
+  // Not known before, it is once a read leaves nothing out.
+  return { take, put: Object.assign({}, put, { seen: put.seen || !leave ? seen : null, base }) };
+}
+// The same done, from the stored samples as a read begun `asOf` found them: `set` puts what is taken. The put after.
+function sbFollow(put, runs, asOf, texts, set, leave) {
+  const stored = put && asOf >= put.asOf && sbStoredNow(put.name, runs);
+  if (!stored) return put;
+  const r = sbFollowed(texts, sbPutOver(put, asOf), stored, lkFormFields(lkScript()), leave);
+  Object.entries(r.take).forEach(([k, v]) => set(k, v));
+  return Object.assign(r.put, { asOf });
+}
+// What Run leaves as the table has it, whatever is stored since: a fuel-cell form's cathode loading, which its analysis
+// uses, so the one in sight as Run was clicked.
+function sbInSight(fields) { return sbLoadingEntered(fields) ? '' : 'loading'; }
 
 // The section as the form now stands: a stored sample's build folded to its line (Change opens it), the table open
 // (with Keep as stored for a stored build Change opened), or with Multi-Sample's shared settings, who takes it.
@@ -20484,11 +20860,20 @@ function sbSync() {
       if (LK_FILL && LK_FILL.build) SB_LOADED = name;
       else sbReset();
     }
+    // Not while Run reads the store: it does this itself with what it finds, so the table shows what it sends.
+    const reading = submitting && !(SB_RUN && SB_RUN.sent);
+    if (SB_PUT && SB_PUT.name === name && !reading) SB_PUT = sbFollow(SB_PUT, _viewRuns, _viewBegan, sbFormTexts(), sbPutText);
   } else if (!allMatched) {
     // A row whose Change no longer holds (renamed, filled from another sample, another script): closed, and a row
     // renamed gives up the stored build Change put in it.
     samples.forEach((row, i) => {
-      if (!row.sbOpen || sbRowOpen(row)) return;
+      if (!row.sbOpen) return;
+      if (sbRowOpen(row)) {
+        const here = i === editingSampleIdx;
+        row.sbOpen = Object.assign({}, row.sbOpen, { put: sbFollow(row.sbOpen.put, _viewRuns, _viewBegan, here ? sbFormTexts() : row.params,
+          here ? sbPutText : (k, v) => { row.params[k] = v; }) });
+        return;
+      }
       const renamed = row.sbOpen.name !== sbText(row.sampleName);
       row.sbOpen = null;
       if (!renamed) return;
@@ -20502,14 +20887,21 @@ function sbSync() {
   sbDrawSides();
   const note = document.getElementById('sb-note'), fold = document.getElementById('sb-fold');
   const body = document.getElementById('sb-body'), right = document.getElementById('sb-head-right');
+  const fields = lkFormFields(lkScript());
+  // The table: whole, or of it the cathode's loading alone, or none.
+  const table = (whole, loading) => {
+    body.hidden = !whole && !loading;
+    body.classList.toggle('sb-loading-only', !whole && loading);
+  };
   if (uploadMode === 'multi' && samples.length > 0 && allMatched) {
     const split = sbSharedSplit(samples.map(s => s.sampleName), _viewRuns);
-    const text = sbSharedText(split);
+    const without = sbWithoutLoading(split.keep, _viewRuns, fields);
+    const text = [sbSharedText(split), sbLoadingText(without)].filter(Boolean).join(' ');
     note.textContent = text;
     note.hidden = !text;
     fold.hidden = true;
     sbHtml(fold, '');
-    body.hidden = !!split.keep.length && !split.get.length;
+    table(!split.keep.length || split.get.length > 0, without.length > 0);
     sbHtml(right, '');
     return;
   }
@@ -20517,21 +20909,25 @@ function sbSync() {
   note.textContent = '';
   const cur = sbCurrent();
   const stored = sbStoredOf(cur.name, _viewRuns);
-  if (stored && !cur.open) {
-    const lines = sbSummaryLines(stored.values, sbUnits(lkFormFields(lkScript())));
+  const folded = !!stored && !cur.open && !sbFilling(cur);
+  SB_FILLING = !folded && !cur.open && (_viewLoaded || SB_FILLING === cur.name) ? cur.name : null;
+  if (folded) {
+    const without = sbWithoutLoading([cur.name], _viewRuns, fields).length > 0;
+    const lines = sbSummaryLines(stored.values, sbUnits(fields))
+      .concat(without ? [['Loading', 'None stored, so this run uses the one below']] : []);
     sbHtml(fold, `<div class="lk-head"><span class="lk-title">Kept as stored</span>`
       + `<span class="lk-meta">${esc(sbFromText(stored, scriptDisplayName))}</span><span class="lk-btns">`
       + `<button type="button" class="lk-btn" data-help="an.build.change" onclick="sbChange()">${SB_ICON_PEN}Change</button>`
       + '</span></div>'
       + lines.map(([k, v]) => `<div class="lk-line"><span class="lk-k">${esc(k)}</span><span>${esc(v)}</span></div>`).join(''));
     fold.hidden = false;
-    body.hidden = true;
+    table(false, without);
     sbHtml(right, '');
     return;
   }
   fold.hidden = true;
   sbHtml(fold, '');
-  body.hidden = false;
+  table(true);
   sbHtml(right, stored ? `<button type="button" class="lk-btn" data-help="an.build.keep" onclick="sbKeep()">`
     + `${LK_ICON_UNDO}Keep as stored</button>` : '');
 }
@@ -20543,29 +20939,41 @@ function sbHtml(el, html) {
   el.innerHTML = html;
 }
 
-// Put a build in the form's fields: each build field takes the value given, empty when none, but for the cathode's
-// loading, an analysis setting too, which then stays as it is. `mark` marks those given as filled.
-function sbSetValues(values, mark) {
-  const v = values || {};
-  sbBuildFields(lkFormFields(lkScript())).forEach(f => {
-    const el = document.getElementById(`param-${f.key}`);
-    if (!el) return;
+// The text each build field takes for a build's values: a layer the form offers, or its first; a number as the form
+// shows it; '' where none is given, but for a fuel-cell form's cathode loading, an analysis setting too, which is then
+// left out: its box stays as it is.
+function sbTexts(values, fields) {
+  const v = values || {}, out = {};
+  sbBuildFields(fields).forEach(f => {
     const given = v[f.key];
     if (f.type === 'select') {
       const opts = (f.options || []).map(o => String(o.value));
-      el.value = opts.includes(sbText(given)) ? sbText(given) : String(f.default || opts[0] || '');
-      return;
-    }
-    if (sbText(given) === '') {
-      if (f.key !== 'loading') {
-        el.value = '';
-        lkUnmarkOne(el);
-      }
-      return;
-    }
-    el.value = typeof given === 'number' ? lkValueText(given, '') : String(given);
-    if (mark) lkMark(el);
+      out[f.key] = opts.includes(sbText(given)) ? sbText(given) : String(f.default || opts[0] || '');
+    } else if (sbText(given) !== '') out[f.key] = typeof given === 'number' ? lkValueText(given, '') : String(given);
+    else if (f.key !== 'loading' || sbText(f.default) === '') out[f.key] = '';
   });
+  return out;
+}
+
+// The same as far as the store says: less the layer of a side it has nothing of, which the form shows one for all the same.
+function sbTold(values, fields) {
+  const out = sbTexts(values, fields);
+  sbBuildFields(fields).forEach(f => { if (f.type === 'select' && sbText((values || {})[f.key]) === '') delete out[f.key]; });
+  return out;
+}
+
+// One build field's text put in the form, marked filled where it has one.
+function sbPutText(key, text) {
+  const el = document.getElementById(`param-${key}`);
+  if (!el) return;
+  el.value = text;
+  if (el.type === 'hidden') return;                                  // a layer: its buttons show it (sbDrawSides)
+  if (text === '') lkUnmarkOne(el); else lkMark(el);
+}
+
+// Put a build in the form's fields, whole (sbTexts), those given marked filled.
+function sbSetValues(values) {
+  Object.entries(sbTexts(values, lkFormFields(lkScript()))).forEach(([k, text]) => sbPutText(k, text));
   sbDrawSides();
 }
 
@@ -20574,13 +20982,17 @@ function sbChange() {
   const cur = sbCurrent();
   const stored = sbStoredOf(cur.name, _viewRuns);
   if (!stored) return;
-  if (cur.sample) cur.sample.sbOpen = { name: cur.name, script: lkScript() };
+  sbSetValues(stored.values);
+  const put = sbPutAs(cur.name, stored);
+  if (cur.sample) cur.sample.sbOpen = { name: cur.name, script: lkScript(), put };
   else {
     SB_OPEN = { name: cur.name, script: lkScript() };
     SB_LOADED = cur.name;
+    SB_PUT = put;
   }
-  sbSetValues(stored.values, true);
   sbSync();
+  // The list may have been read a while ago: read again, what was stored since comes into the table (sbFollow).
+  lkRuns();
   const first = document.querySelector('#sb-body input[data-param]:not([type="hidden"])');
   if (first) first.focus();
 }
@@ -20590,6 +21002,7 @@ function sbKeep() {
   const cur = sbCurrent();
   if (cur.sample) cur.sample.sbOpen = null;
   else SB_OPEN = { name: null };
+  SB_FILLING = null;
   sbSync();
   const change = document.querySelector('#sb-fold button[data-help="an.build.change"]');
   if (change) change.focus();
@@ -20621,33 +21034,41 @@ function sbWire() {
     host.addEventListener('input', touched);
     host.addEventListener('change', touched);
   }
-  document.querySelectorAll('#params-container .sb-wrap > input').forEach(input => {
-    if (input.dataset.sbWired) return;
-    input.dataset.sbWired = '1';
-    const list = input.parentElement.querySelector('.sb-list');
-    list.id = `sb-list-${input.dataset.param}`;
-    list.setAttribute('aria-label', `${input.dataset.listLabel || input.getAttribute('aria-label') || ''} suggestions`);
-    input.setAttribute('role', 'combobox');
-    input.setAttribute('aria-controls', list.id);
-    input.setAttribute('aria-autocomplete', 'list');
-    input.setAttribute('aria-expanded', 'false');
-    input.addEventListener('focus', () => sbOpenList(input, false));
-    input.addEventListener('input', () => sbOpenList(input, true));
-    input.addEventListener('keydown', e => sbListKey(e, input));
-    input.addEventListener('blur', () => setTimeout(() => {
-      if (SB_LIST && SB_LIST.input === input && document.activeElement !== input) sbCloseList();
-    }, 150));
-  });
+  document.querySelectorAll('#params-container .sb-wrap > input').forEach(sbWireInput);
 }
+
+// One box's suggestions.
+function sbWireInput(input) {
+  if (input.dataset.sbWired) return;
+  input.dataset.sbWired = '1';
+  const list = input.parentElement.querySelector('.sb-list');
+  list.id = `sb-list-${sbNameIn(input)}`;
+  list.setAttribute('aria-label', `${input.dataset.listLabel || input.getAttribute('aria-label') || ''} suggestions`);
+  input.setAttribute('role', 'combobox');
+  input.setAttribute('aria-controls', list.id);
+  input.setAttribute('aria-autocomplete', 'list');
+  input.setAttribute('aria-expanded', 'false');
+  input.addEventListener('focus', () => sbOpenList(input, false));
+  input.addEventListener('input', () => sbOpenList(input, true));
+  input.addEventListener('keydown', e => sbListKey(e, input));
+  input.addEventListener('blur', () => setTimeout(() => {
+    if (SB_LIST && SB_LIST.input === input && document.activeElement !== input) sbCloseList();
+  }, 150));
+}
+// Where a box stands, and the name its list and options go by: each its own, the form being on the page behind Admin.
+function sbAt(input) { return input.dataset[SB_ADMIN.data] ? SB_ADMIN : SB_FORM; }
+function sbNameIn(input) { return sbAt(input) === SB_ADMIN ? `admin-${input.dataset.cb}` : input.dataset.param; }
 
 // typed: opened by typing, which highlights the first suggestion (Enter takes it); entering the field highlights none.
 async function sbOpenList(input, typed) {
   if (SB_LIST && SB_LIST.input !== input) sbCloseList();
   const wrap = input.closest('.sb-wrap');
   if (!wrap) return;
-  if (!SB_LIST) SB_LIST = { wrap, input, key: input.dataset.param, items: [], hi: 0, seq: 0 };
+  const at = sbAt(input);
+  if (!SB_LIST) SB_LIST = { wrap, input, at, name: sbNameIn(input), key: input.dataset[at.data], items: [], hi: 0, seq: 0 };
   const seq = ++SB_LIST.seq;
-  await lkRuns();
+  // The Admin window has its own list of samples, read as it opened and after each change.
+  if (at === SB_FORM) await lkRuns();
   if (!SB_LIST || SB_LIST.input !== input || seq !== SB_LIST.seq) return;
   SB_LIST.hi = typed ? 0 : -1;
   sbRenderList();
@@ -20656,7 +21077,7 @@ async function sbOpenList(input, typed) {
 function sbRenderList() {
   const s = SB_LIST;
   if (!s) return;
-  const all = sbSuggest(_viewRuns, s.key, s.input.value, collectParams());
+  const all = sbSuggest(s.at.runs(), s.key, s.input.value, s.at.beside());
   // Typed in full and the only one left: nothing to suggest.
   s.items = all.length === 1 && all[0].value === sbText(s.input.value) ? [] : all;
   const list = s.wrap.querySelector('.sb-list');
@@ -20669,12 +21090,12 @@ function sbRenderList() {
   }
   if (s.hi >= s.items.length) s.hi = 0;
   list.innerHTML = s.items.map((x, i) => `<button type="button" class="sb-opt${i === s.hi ? ' hi' : ''}" role="option" `
-    + `id="sb-opt-${s.key}-${i}" tabindex="-1" aria-selected="${i === s.hi}" data-help="an.build.pick" `
+    + `id="sb-opt-${s.name}-${i}" tabindex="-1" aria-selected="${i === s.hi}" data-help="an.build.pick" `
     + `onmousedown="event.preventDefault()" onmouseenter="sbListHi(${i})" onclick="sbPick(${i})"><span>${esc(x.value)}</span>`
     + `<span class="sb-n">${x.n} sample${x.n === 1 ? '' : 's'}</span></button>`).join('');
   s.wrap.classList.add('open');
   s.input.setAttribute('aria-expanded', 'true');
-  if (s.hi >= 0) s.input.setAttribute('aria-activedescendant', `sb-opt-${s.key}-${s.hi}`);
+  if (s.hi >= 0) s.input.setAttribute('aria-activedescendant', `sb-opt-${s.name}-${s.hi}`);
   else s.input.removeAttribute('aria-activedescendant');
   sbPlaceList();
 }
@@ -20791,6 +21212,8 @@ function renderParams() {
   container.innerHTML = html;
   SB_OPEN = { name: null };
   SB_LOADED = '';
+  SB_PUT = null;
+  SB_TOUCHED = new Set();
   wireSampleNameField();
   checkStandMismatch();
   sbWire();
@@ -20882,11 +21305,13 @@ document.getElementById('go').addEventListener('click', async () => {
   // the next run's.
   const shownRuns = _viewRuns;
   const shownStored = new Set(shownRuns.map(r => sbText(r && r.sample_name)));
-  const openNow = sbOpenFor(sbText(submittedName));
+  const openNow = sbOpenFor(sbText(submittedName)), putNow = SB_PUT;
   SB_RUN = { name: sbText(submittedName), open: openNow };
+  const touchedNow = SB_TOUCHED;
   SB_TOUCHED = new Set();
   const sharedNow = allMatched;
-  const openSamples = samples.map(sbRowOpen);
+  const openSamples = samples.map(sbRowOpen), putSamples = samples.map(row => (row.sbOpen || {}).put);
+  const fillingNow = SB_FILLING, rowNow = editingSampleIdx;           // (sbFilling)
 
   try {
     const multi = uploadMode === 'multi' && samples.length > 0;
@@ -20904,27 +21329,34 @@ document.getElementById('go').addEventListener('click', async () => {
     // A sample the form shows as stored isn't asked, and its run doesn't wait for the store.
     const askBuild = sbBuildFields(fields).length > 0
       && entries.some(e => sbText(e.name) && !SB_ASKED.has(sbText(e.name)) && !shownStored.has(sbText(e.name)));
-    let fresh = null;
-    if (askStand || askBuild) {
+    // A build Change has open is read again as well: what was stored of it since (an Admin edit, another's run) goes
+    // with the run (sbToSend).
+    const shared = multi && sharedNow;
+    const filling = (name, here) => here && !!fillingNow && fillingNow === sbText(name);
+    const runs = multi ? manifest.map((m, i) => ({ name: m.sample_name, params: m.params, open: openSamples[i], put: putSamples[i], filling: filling(m.sample_name, i === rowNow) }))
+      : [{ name: submittedName, params: formParams, open: openNow, put: putNow, filling: filling(submittedName, true) }];
+    const anyOpen = !shared && runs.some(r => r.open);
+    let read = null;                                                  // {runs, at: when it was begun (viewTick)}
+    if (askStand || askBuild || anyOpen) {
       btn.textContent = 'Checking…';
-      fresh = await sbFreshRuns();
+      const at = viewTick(), found = await sbFreshRuns();
+      // The history may have been read again meanwhile, one of the runs out being stored (poll): the later of the two.
+      read = _viewBegan > at ? { runs: _viewRuns, at: _viewBegan } : found && { runs: found, at };
     }
+    const fresh = read && read.runs;
     let needing = [];
     if (askStand) needing = await samplesNeedingStand(script, entries, fresh);
-    // What each run sends of the build, as the form shows it (sbKeptOf): a
-    // folded build kept as the store now holds it, a table shown open as it is.
-    // With shared settings a stored sample keeps its build, none if none was stored: the form's goes to the new ones
-    // (B-11).
-    if (multi) {
-      manifest = manifest.map((m, i) => {
-        const open = !sharedNow && !!openSamples[i];
-        let kept = sbKeptOf(m.sample_name, shownRuns, fresh, open);
-        if (!kept && sharedNow && shownStored.has(sbText(m.sample_name))) kept = { values: {} };
-        return Object.assign({}, m, { params: sbSendParams(m.params, fields, kept, open) });
-      });
+    const toSend = sbToSend(runs, fields, shownRuns, read, shared);
+    if (multi) manifest = manifest.map((m, i) => Object.assign({}, m, { params: toSend[i].params }));
+    const sendParams = multi ? null : toSend[0].params;
+    // The table, if it is still the one clicked on, takes what the run does, so it shows what is sent; but for a field
+    // changed since, which is the next run's.
+    const table = !multi && toSend[0].open && !!putNow && SB_PUT === putNow;
+    if (table && read) {
+      const since = sbFormTexts();
+      SB_PUT = sbFollow(SB_PUT, read.runs, read.at, formParams, (k, text) => { if (since[k] === formParams[k]) sbPutText(k, text); }, sbInSight(fields));
+      sbDrawSides();
     }
-    const sendParams = multi ? null
-      : sbSendParams(formParams, fields, sbKeptOf(submittedName, shownRuns, fresh, openNow), openNow);
     let buildNeeding = [];
     if (askBuild && fresh) {
       const storedNames = new Set(fresh.map(x => sbText(x.sample_name)));
@@ -20936,8 +21368,12 @@ document.getElementById('go').addEventListener('click', async () => {
     // replace theirs too (see showStandRequired).
     const keepNames = new Set(entries.filter(e => e.stand === 'keep')
       .map(e => String(e.name || '').trim()).filter(Boolean));
-    showStandRequired(needing, multi && sharedNow && keepNames.size > needing.length, buildNeeding);
+    showStandRequired(needing, shared && keepNames.size > needing.length, buildNeeding);
     if (needing.length || buildNeeding.length) return;
+    // On its way: what the table differs in from here on was changed by hand since (sbPutSent).
+    SB_RUN.sent = runs.map((r, i) => ({ name: sbText(r.name), script, texts: toSend[i].build }));
+    const now = table && fresh && sbStoredNow(SB_PUT.name, fresh);
+    if (table) SB_PUT = sbPutSent(SB_PUT, SB_RUN.sent[0], now && sbTold(now.values, fields));
 
     const isSeq = SEQUENTIAL_FOLDER_SCRIPTS.includes(script);
 
@@ -20974,7 +21410,7 @@ document.getElementById('go').addEventListener('click', async () => {
 
       markSubmittedName(submittedName);
       resetStandToKeep();
-      lkAfterSubmit();
+      lkAfterSubmit((d.jobs || []).map(j => j.job_id));
       files = []; samples = [];
       document.getElementById('sample-container').style.display = 'none';
       renderChips();
@@ -21019,7 +21455,7 @@ document.getElementById('go').addEventListener('click', async () => {
 
       markSubmittedName(submittedName);
       resetStandToKeep();
-      lkAfterSubmit();
+      lkAfterSubmit([d.job_id]);
       files = []; orderedFolders = [];
       document.getElementById('folder-order-container').style.display = 'none';
       renderChips();
@@ -21054,7 +21490,7 @@ document.getElementById('go').addEventListener('click', async () => {
 
       markSubmittedName(submittedName);
       resetStandToKeep();
-      lkAfterSubmit();
+      lkAfterSubmit([d.job_id]);
       files = [];
       renderChips();
     }
@@ -21062,6 +21498,14 @@ document.getElementById('go').addEventListener('click', async () => {
     alert('Error: ' + e.message);
   } finally {
     submitting = false;
+    // It asked for something first, or the upload was refused (lkAfterSubmit clears SB_RUN): none of its runs went, and
+    // what was changed by hand is still to go.
+    if (SB_RUN) {
+      (SB_RUN.sent || []).forEach(run => sbRunOver(run, false));
+      SB_RUN = null;
+      touchedNow.forEach(k => SB_TOUCHED.add(k));
+      sbSync();
+    }
     document.getElementById('folder-order-container').classList.remove('busy');
     btn.disabled = false;
     btn.textContent = 'Run Analysis';
@@ -21090,6 +21534,9 @@ async function poll(id) {
         renderJob(id, { ...last, status: 'failed',
                         message: 'This job is no longer on the server: it was restarted, or the job expired.' });
       }
+      sbRunOver(id, false);
+      sbGiveBack(SB_SENT[id]);
+      sbSync();
       return;
     }
     if (!r.ok) return;                 // a passing error: asked again next time
@@ -21108,7 +21555,13 @@ async function poll(id) {
     if (d.status === 'failed' || (d.status === 'complete' && !d.push_pending)) {
       clearInterval(polling[id]);
       delete polling[id];
-      if (d.status === 'complete' && d.metrics_push && d.metrics_push.pushed) viewIndexChanged();
+      const stored = d.status === 'complete' && !!d.metrics_push && d.metrics_push.pushed;
+      sbRunOver(id, stored);
+      if (stored) viewIndexChanged();
+      else {
+        sbGiveBack(SB_SENT[id]);
+        sbSync();
+      }
     }
   } catch(e) { console.error(e); }
   finally { _pollBusy.delete(id); }
@@ -21778,6 +22231,7 @@ var LK_ROWNOTE = '';           // what became of the table's fills when the scri
 var LK_NOTICE = '';            // what became of the form's fill when the script changed
 var LK_SETTINGS = new Map();   // "key\u0000script" -> the settings read (or the promise of them)
 var VF_BY = new Set();         // Recall: Analysed by, the owner keys ticked (ownKeys); none ticked shows everyone
+var VF_BUILD = new Map();      // Recall: Cell build, {field: the values ticked} (bfPasses); a field with none is not in it
 var VF_CLAIM = false;          // Recall: claim mode
 var VF_TICKS = new Set();      // claim mode: the samples ticked
 var VF_CLAIMED = null;         // claim mode: what the last claim said
@@ -21836,6 +22290,11 @@ function lkValueText(value, unit) {
 function lkAnd(items) {
   const xs = (items || []).filter(Boolean);
   return xs.length < 2 ? (xs[0] || '') : xs.slice(0, -1).join(', ') + ' and ' + xs[xs.length - 1];
+}
+
+// What is ticked in a list, in a line: all of it up to three, past that the first two "and N more".
+function lkSome(names) {
+  return names.length > 3 ? `${names.slice(0, 2).join(', ')} and ${names.length - 2} more` : names.join(', ');
 }
 
 // A person by name: the people map's, else the email's first part.
@@ -21931,8 +22390,7 @@ function ownText(sel, me, people) {
   if (!sel || !sel.size) return 'Anyone';
   const label = k => !k ? 'Not recorded' : (me && k === me.email) ? 'Me' : lkPerson(k, people);
   const rank = k => !k ? 2 : (me && k === me.email) ? 0 : 1;
-  const names = [...sel].sort((a, b) => rank(a) - rank(b) || label(a).localeCompare(label(b))).map(label);
-  return names.length > 3 ? `${names.slice(0, 2).join(', ')} and ${names.length - 2} more` : names.join(', ');
+  return lkSome([...sel].sort((a, b) => rank(a) - rank(b) || label(a).localeCompare(label(b))).map(label));
 }
 
 // The list's markup: `toggle` names the tab's function that ticks a key, `clear` the call that clears them, `tab` ('rc',
@@ -22056,9 +22514,10 @@ function lkFillPlan(settings, fields, current) {
     const key = f && f.key;
     if (!key || LK_NEVER.includes(key)) return;
     const g = got[key] || { status: 'not_recorded' };
-    // A build is filled whole from the sample's index entry (sbSetValues), never field by field from its runs; the
-    // cathode's loading, an analysis setting too, is filled from them when recorded, and otherwise left unsaid.
-    if (f.group === 'build' && (key !== 'loading' || (g.status !== 'run' && g.status !== 'results'))) return;
+    // A build is filled whole from the sample's index entry (sbSetValues), never field by field from its runs; a
+    // fuel-cell form's cathode loading, an analysis setting too, is filled from them when recorded, and otherwise left
+    // unsaid.
+    if (f.group === 'build' && (key !== 'loading' || sbText(f.default) === '' || (g.status !== 'run' && g.status !== 'results'))) return;
     if (g.status === 'run' || g.status === 'results') {
       let text = typeof g.value === 'number' ? String(Math.round(g.value * 1e6) / 1e6) : String(g.value);
       if (f.type === 'select') {
@@ -22239,10 +22698,11 @@ function lkSettings(key, script) {
   return LK_SETTINGS.get(k);
 }
 
-// A sample's index entry as far as its settings go: a push, a rename, a merge, a stand or a claim changes it.
+// A sample's index entry as far as its settings go: a push, a rename, a merge, a stand, a claim or an Admin edit of its
+// cell build changes it.
 function lkEntryStamp(e) {
   return JSON.stringify([e.timestamp || '', e.job_id || '', e.n_jobs || '', e.sample_name || '', e.stand || '',
-                         lkBy(e), lkClaims(e)]);
+                         lkBy(e), lkClaims(e), e.build || null]);
 }
 
 // The run list read again (loadViewRuns): the settings read for each sample whose entry changed or went are dropped,
@@ -22260,16 +22720,19 @@ function lkForgetSettings(before, after) {
 // than VIEW_REREAD_MS ago is read again in the background, and an open search drawn again when it's in.
 var _lkRunsRead = null;
 async function lkRuns() {
-  if (!_viewRuns.length || !_viewLoaded) {
-    if (!_lkRunsRead) _lkRunsRead = loadViewRuns(_viewForce, true).catch(() => {}).finally(() => { _lkRunsRead = null; });
-    await _lkRunsRead;
-  } else if (!_lkRunsRead && !_viewReading && Date.now() - _viewReadAt >= VIEW_REREAD_MS) {
-    _lkRunsRead = loadViewRuns(false, true).catch(() => {}).finally(() => {
-      _lkRunsRead = null;
-      if (LK_NS) lkRender();
-    });
-  }
+  if (!_viewRuns.length || !_viewLoaded) await (_lkRunsRead || lkRead(_viewForce));
+  else if (!_lkRunsRead && !_viewReading && Date.now() - _viewReadAt >= VIEW_REREAD_MS) lkRead(false);
   return _viewRuns;
+}
+function lkRead(force) {
+  const gen = _viewGen;
+  _lkRunsRead = loadViewRuns(force, true).catch(() => {}).finally(() => {
+    _lkRunsRead = null;
+    if (LK_NS) lkRender();
+    // A run stored while it was out may not be in it: read again for the form (sbSync), as the three tabs are.
+    if (_viewGen !== gen && !viewTabOpen()) sbSync();
+  });
+  return _lkRunsRead;
 }
 
 function lkFormFields(script) {
@@ -22539,11 +23002,13 @@ function lkFill(settings, opts) {
   const own = names.own;
   // Undo puts back the form as it was before the first fill, however many follow.
   const prev = LK_FILL ? LK_FILL.prev
-    : { values: lkCurrent(fields), replaceable: sampleNameReplaceable, open: SB_OPEN, loaded: SB_LOADED };
+    : { values: lkCurrent(fields), replaceable: sampleNameReplaceable, open: SB_OPEN, loaded: SB_LOADED, put: SB_PUT, filling: SB_FILLING };
   if (!LK_FILL && SB_BEFORE) {
     Object.assign(prev.values, SB_BEFORE.values);
     prev.open = SB_BEFORE.open;
     prev.loaded = SB_BEFORE.loaded;
+    prev.put = SB_BEFORE.put;
+    prev.filling = SB_BEFORE.filling;
   }
   SB_BEFORE = null;
   if (!LK_FILL) prev.values.sample_name = own;
@@ -22559,8 +23024,10 @@ function lkFill(settings, opts) {
   // whatever name the form ends up with. A sample with none leaves the table empty, not with a build an earlier fill or
   // another sample put there.
   const build = sbStoredOf(settings.name, _viewRuns);
-  if (build) sbSetValues(build.values, true);
+  if (build) sbSetValues(build.values);
   else sbReset();
+  SB_PUT = build ? sbPutAs(settings.name, build) : null;
+  SB_FILLING = null;
   // Made while an upload is out, it is for the next sample: the run's end leaves it (lkAfterSubmit).
   if (SB_RUN) sbBuildFields(fields).forEach(f => SB_TOUCHED.add(f.key));
   SB_OPEN = { name: null };
@@ -22697,6 +23164,8 @@ function lkUndo() {
   sampleNameReplaceable = f.prev.replaceable;
   SB_OPEN = f.prev.open && f.prev.open.name ? f.prev.open : { name: null };
   SB_LOADED = f.prev.loaded || '';
+  SB_PUT = f.prev.put || null;
+  SB_FILLING = f.prev.filling || null;
   renderFillBox();
   validateAllSampleNames();
   checkStandMismatch();
@@ -22746,7 +23215,7 @@ async function lkRefill() {
 // A run sent: the boxes go, and the marks; the form's values stay, as typed ones do. A sample table's picks were for
 // the samples sent: a box a pick turned off goes back on, with the shared settings as they were then, so the next
 // table starts from them rather than from a pick's.
-function lkAfterSubmit() {
+function lkAfterSubmit(jobIds) {
   SB_ASKED.clear();
   LK_FILL = null;
   LK_NOTICE = '';
@@ -22766,6 +23235,7 @@ function lkAfterSubmit() {
   // for its own (sbReset), as the stand goes back to Keep stored stand. Not a build Change has open on the sample the
   // form names (the one just run, which a second run sends again until the first one's push lands, or one opened while
   // the upload was out); nor the fields changed by hand, or filled, while the upload was out: they're the next sample's.
+  ((SB_RUN && SB_RUN.sent) || []).forEach((run, i) => { SB_SENT[jobIds[i]] = run; });
   SB_RUN = null;
   const name = sbText((document.getElementById('param-sample_name') || {}).value);
   if (!(uploadMode !== 'multi' && sbOpenFor(name))) {
@@ -23111,6 +23581,266 @@ function trSetBy(keys) {
   trRender();
 }
 
+// ── Cell build: what Recall and Comparisons filter samples by what their cells were built from (December 2026) ──────
+// One control in each tab, over the Cell Build table: a button for each field (the membrane, its lot, and each side's
+// layer, type, lot, tape, tape lot and loading), which lists what the samples have for it, to tick. The values ticked in
+// a field are alternatives; every field with one must hold. The search finds a value in any field. A sample's build is
+// its index entry's (record.entry_build), so this reads nothing more; a tab's ticks are its own ({field: values}).
+const BF_ROWS = [['layer', 'Layer'], ['type', 'Type'], ['lot', 'Lot'], ['tape', 'Tape'], ['tape_lot', 'Tape lot'],
+                 ['loading', 'Loading']];
+const BF_KEYS = ['membrane', 'membrane_lot', ...SB_SIDES.flatMap(side => BF_ROWS.map(([row]) => sbKey(side, row)))];
+const BF_TABS = {
+  rc: { wrap: 'vf-build-wrap', val: 'vf-build-val', pop: 'vfBuildPop', sel: () => VF_BUILD, draw: () => applyViewFilters() },
+  cmp: { wrap: 'cfw-build', val: 'cfBuildVal', pop: 'cfBuildPop', sel: () => CF.build, draw: () => cmpRenderPick() },
+};
+// Each tab's list: the field picked, the search, the samples its values are of (`all`) and those its other filters
+// leave (`rows`), as last drawn (bfSync), and where it opened (`place`, bfPlace).
+const BF_AT = { rc: { key: 'membrane', q: '', all: [], rows: [], place: null },
+                cmp: { key: 'membrane', q: '', all: [], rows: [], place: null } };
+
+// A field's name: "membrane lot", "anode tape lot", "cathode loading".
+function bfName(key) {
+  return key === sbKey('cathode', 'loading') ? 'cathode loading' : key.replace(/_/g, ' ');
+}
+
+// What a sample has for a field, as the filter keeps it: the value as text (a loading as a number reads), '' for none
+// stored, or the layer after a space (' GDE') for a tape on a side whose layer takes none. A stored value never starts
+// with a space.
+function bfValue(entry, key) {
+  const v = ((entry || {}).build || {}).values || {};
+  const text = sbText(v[key]);
+  if (text) return /loading$/.test(key) && isFinite(text) ? lkValueText(Number(text), '') : text;
+  const side = SB_SIDES.find(s => key === sbKey(s, 'tape') || key === sbKey(s, 'tape_lot'));
+  const layer = side ? sbText(v[sbKey(side, 'layer')]) : '';
+  return sbBare(layer) ? ' ' + layer : '';
+}
+
+// How one reads: "GDL-C230", "0.4 mg/cm²", "None with a GDE", "Not recorded".
+function bfText(key, value) {
+  if (!value) return 'Not recorded';
+  if (value[0] === ' ') return `None with a ${value.slice(1)}`;
+  return /loading$/.test(key) && isFinite(value) ? `${value} mg/cm²` : value;
+}
+
+// Whether a sample passes the filter: for every field with a value ticked, it has one of them. `but`: a field not
+// asked, for the counts in its own list.
+function bfPasses(entry, sel, but) {
+  for (const [key, want] of sel) {
+    if (key !== but && want.size && !want.has(bfValue(entry, key))) return false;
+  }
+  return true;
+}
+
+// A field's values in order: A–Z with numbers as numbers (loadings by size), then no tape, then Not recorded. Two that
+// read alike as numbers ("ML-02", "ML-2") still have an order of their own, so a tick never moves them.
+function bfOrder(key, values) {
+  const rank = v => (!v ? 2 : v[0] === ' ' ? 1 : 0);
+  return values.slice().sort((a, b) => rank(a) - rank(b)
+    || (/loading$/.test(key) ? (Number(a) - Number(b)) || 0 : 0) || a.localeCompare(b, undefined, { numeric: true })
+    || (a < b ? -1 : a > b ? 1 : 0));
+}
+
+// How many samples have each value of a field, of those the other filters, and the other fields' ticks, leave; a value
+// ticked is there though none does.
+function bfCounts(rows, sel, key) {
+  const n = new Map([...(sel.get(key) || [])].map(v => [v, 0]));
+  rows.forEach(r => {
+    if (!bfPasses(r, sel, key)) return;
+    const v = bfValue(r, key);
+    n.set(v, (n.get(v) || 0) + 1);
+  });
+  return n;
+}
+// Values to tick, in order: [{key, v, text, n}].
+function bfOpts(key, values, n) {
+  return bfOrder(key, values).map(v => ({ key, v, text: bfText(key, v), n: n.get(v) || 0 }));
+}
+function bfOptions(rows, sel, key) {
+  const n = bfCounts(rows, sel, key);
+  return bfOpts(key, [...n.keys()], n);
+}
+
+// What the search finds: each field's stored values that read as what is typed does, in part, or are the loading typed
+// ("0.40"), whatever the other filters leave (0 for one they leave out), so a lot is found whichever field it is in:
+// [{key, opts}], the fields in the table's order.
+function bfFind(all, rows, sel, q) {
+  const want = q.trim().toLowerCase();
+  const hit = (key, v) => v && v[0] !== ' ' && (bfText(key, v).toLowerCase().includes(want)
+    || (/loading$/.test(key) && Number(v) === Number(want)));
+  return BF_KEYS.map(key => ({ key, opts: bfOpts(key, [...new Set(all.map(r => bfValue(r, key)).filter(v => hit(key, v)))],
+                                                 bfCounts(rows, sel, key)) })).filter(g => g.opts.length);
+}
+
+// A field's ticks as they read, in its list's order: "GDL-C230, GDL-H14"; past three, the first two "and N more".
+function bfTicked(sel, key) {
+  return lkSome(bfOrder(key, [...(sel.get(key) || [])]).map(v => bfText(key, v)));
+}
+// The narrowed fields for the chips, in the table's order: [[key, "anode type", "GDL-C230"], …].
+function bfChips(sel) {
+  return BF_KEYS.filter(key => sel.has(key)).map(key => [key, bfName(key), bfTicked(sel, key)]);
+}
+// What the control reads: "Any", the one field narrowed ("anode type GDL-C230"), or how many are.
+function bfControlText(sel) {
+  const on = bfChips(sel);
+  return !on.length ? 'Any' : on.length === 1 ? `${on[0][1]} ${on[0][2]}` : `${on.length} fields`;
+}
+// A table cell: "Any", the value ticked, or how many are: a cell is too narrow for a value and how many more.
+function bfCellText(sel, key) {
+  const n = (sel.get(key) || new Set()).size;
+  return !n ? 'Any' : n > 1 ? `${n} ticked` : bfTicked(sel, key);
+}
+
+// The list's frame, drawn once: the search, the table and the foot. What is listed is bfDraw's.
+function bfPopHtml(tab) {
+  const cell = (key, wide) => `<button type="button" class="bf-cell${wide ? ' wide' : ''}" data-bf="${key}" `
+    + `data-help="${tab === 'rc' ? 'rc.build.field' : 'cmp.build.field'}" onclick="bfPick('${tab}', '${key}')"></button>`;
+  return '<div class="vf-pophead">Cell build<span class="spacer"></span><span class="vf-hint bf-n"></span></div>'
+    + '<div class="bf-find"><span class="vf-mag">⌕</span><input type="text" placeholder="Search every field…" '
+    + `aria-label="Search every field" autocomplete="off" oninput="bfSearch('${tab}', this.value)"></div>`
+    + '<div class="bf-main"><div class="bf-table">'
+    + `<span class="bf-row">Membrane</span>${cell('membrane', true)}`
+    + `<span class="bf-row">Membrane lot</span>${cell('membrane_lot', true)}`
+    + '<span></span><span class="bf-side">Anode</span><span class="bf-side">Cathode</span>'
+    + BF_ROWS.map(([row, label]) => `<span class="bf-row">${label}</span>`
+      + SB_SIDES.map(side => cell(sbKey(side, row))).join('')).join('')
+    + '</div><div class="vf-popbody"></div></div>'
+    + `<div class="vf-popfoot"><button type="button" class="btn btn-sm" data-help="${tab === 'rc' ? 'rc.build.clear' : 'cmp.build.clear'}" `
+    + `onclick="bfClear('${tab}')">Clear</button><span class="spacer"></span>`
+    + '<span class="vf-hint">Every field ticked must match</span></div>';
+}
+function bfOptHtml(tab, o, on) {
+  return `<label class="vf-opt bf-opt${on ? ' on' : ''}${!o.v || o.v[0] === ' ' ? ' none' : ''}${o.n ? '' : ' zero'}">`
+    + `<input type="checkbox" data-k="${escapeAttr(o.key)}" data-v="${escapeAttr(o.v)}"${on ? ' checked' : ''} `
+    + `onchange="bfTick('${tab}', this.dataset.k, this.dataset.v)">`
+    + `<span class="bf-l">${escapeHtml(o.text)}</span><span class="vf-unit">${o.n}</span></label>`;
+}
+
+// Takes what a tab's filters leave, each time it draws, and shows the filter as it stands.
+function bfSync(tab, all, rows) {
+  Object.assign(BF_AT[tab], { all, rows });
+  bfDraw(tab);
+}
+// The control's words and tint, and the list while it is open. The list is rebuilt only when its values change, else
+// its ticks and counts are written onto the nodes it has, so its scroll and the box a keyboard is on stay.
+function bfDraw(tab) {
+  const T = BF_TABS[tab], at = BF_AT[tab], sel = T.sel(), pop = document.getElementById(T.pop);
+  document.getElementById(T.val).textContent = bfControlText(sel);
+  document.getElementById(T.wrap).classList.toggle('set', sel.size > 0);
+  if (!pop.classList.contains('show')) return;
+  if (!pop.querySelector('.bf-table')) pop.innerHTML = bfPopHtml(tab);
+  const q = at.q.trim();
+  pop.querySelectorAll('.bf-cell').forEach(b => {
+    const key = b.dataset.bf, text = bfCellText(sel, key), ticked = bfTicked(sel, key), name = bfName(key).replace(/^./, c => c.toUpperCase());
+    if (b.textContent !== text) b.textContent = text;
+    b.classList.toggle('set', sel.has(key));
+    b.classList.toggle('open', !q && key === at.key);
+    b.setAttribute('aria-pressed', String(!q && key === at.key));
+    b.setAttribute('aria-label', `${name}: ${ticked || text}`);
+    b.dataset.name = name;                            // its help card's title, and what is ticked, in full
+    if (ticked) b.dataset.note = `Ticked: ${ticked}.`; else delete b.dataset.note;
+  });
+  pop.querySelector('.bf-n').textContent = sel.size ? `${sel.size} of ${BF_KEYS.length} fields` : 'any';
+  pop.querySelector('.vf-popfoot button').disabled = !sel.size;
+
+  const groups = q ? bfFind(at.all, at.rows, sel, q) : [{ key: at.key, opts: bfOptions(at.rows, sel, at.key) }];
+  const isOn = o => (sel.get(o.key) || new Set()).has(o.v);
+  const note = !groups.length ? `No cell build here has “${q}”.`
+    : q || groups[0].opts.some(o => o.v) ? ''
+    : groups[0].opts.length ? 'No sample here has one stored.' : 'No samples to choose from.';
+  const sig = JSON.stringify([note, groups.map(g => [g.key, g.opts.map(o => o.v)])]);
+  const body = pop.querySelector('.vf-popbody');
+  if (body.dataset.sig !== sig) {
+    const held = body.contains(document.activeElement) ? document.activeElement.dataset : null;
+    const view = JSON.stringify([q, at.key]), top = body.dataset.view === view ? body.scrollTop : 0;
+    body.innerHTML = groups.map(g => `<div class="vf-grp">${escapeHtml(bfName(g.key))}</div>`
+      + g.opts.map(o => bfOptHtml(tab, o, isOn(o))).join('')).join('')
+      + (note ? `<div class="vf-hint bf-none">${escapeHtml(note)}</div>` : '');
+    Object.assign(body.dataset, { sig, view });
+    body.scrollTop = top;
+    const box = held && [...body.querySelectorAll('input')].find(x => x.dataset.k === held.k && x.dataset.v === held.v);
+    if (box) box.focus({ preventScroll: true });
+    return;
+  }
+  const opts = groups.flatMap(g => g.opts);
+  body.querySelectorAll('.bf-opt').forEach((row, i) => {
+    const box = row.querySelector('input'), on = isOn(opts[i]);
+    row.classList.toggle('on', on);
+    row.classList.toggle('zero', !opts[i].n);
+    if (box.checked !== on) box.checked = on;
+    row.querySelector('.vf-unit').textContent = String(opts[i].n);
+  });
+}
+
+// Opens or closes a tab's list, its search empty. The tab's height is read before the list is shown, which holds it.
+function bfToggle(tab) {
+  const pop = document.getElementById(BF_TABS[tab].pop), view = pop.closest('.tabview');
+  if (!pop.classList.contains('show')) view.style.setProperty('--bf-h', `${view.offsetHeight}px`);
+  vfTogglePop(pop.id);
+  if (!pop.classList.contains('show')) return;
+  BF_AT[tab].q = '';
+  bfDraw(tab);
+  pop.querySelector('.bf-find input').value = '';
+  BF_AT[tab].place = bfPlace(pop);
+}
+// Puts the list under its control, moved left as far as the window needs, or where it opened (`place`, on the page):
+// ticking changes the control's words, and with them where the bar's controls stand.
+function bfPlace(pop, place) {
+  Object.assign(pop.style, { left: '', top: '' });
+  const r = pop.getBoundingClientRect(), x = r.left + window.scrollX, y = r.top + window.scrollY;
+  const room = document.documentElement.clientWidth - 12 - r.right;
+  const dx = Math.round(Math.max(12 - r.left, Math.min(place ? place.x - x : 0, room))), dy = place ? place.y - y : 0;
+  if (dy) pop.style.top = `${pop.offsetTop + dy}px`;
+  pop.style.left = `${dx}px`;
+  return { x: x + dx, y: y + dy };
+}
+// A window resized with the list open: under its control again.
+window.addEventListener('resize', () => Object.keys(BF_TABS).forEach(tab => {
+  const pop = document.getElementById(BF_TABS[tab].pop);
+  if (pop.classList.contains('show')) BF_AT[tab].place = bfPlace(pop);
+}));
+// Escape, on the control or in its list, closes the list and goes back to the control.
+function bfKey(ev, tab) {
+  const pop = document.getElementById(BF_TABS[tab].pop);
+  if (ev.key !== 'Escape' || !pop.classList.contains('show')) return;
+  pop.classList.remove('show');
+  document.getElementById(BF_TABS[tab].wrap).focus();
+}
+// A field picked in the table: its values listed, in place of what the search found.
+function bfPick(tab, key) {
+  Object.assign(BF_AT[tab], { key, q: '' });
+  const box = document.querySelector(`#${BF_TABS[tab].pop} .bf-find input`);
+  if (box) box.value = '';
+  bfDraw(tab);
+}
+function bfSearch(tab, q) {
+  BF_AT[tab].q = q;
+  bfDraw(tab);
+}
+function bfTick(tab, key, value) {
+  const sel = BF_TABS[tab].sel(), want = sel.get(key) || new Set();
+  want.has(value) ? want.delete(value) : want.add(value);
+  if (want.size) sel.set(key, want); else sel.delete(key);
+  bfRedraw(tab);
+}
+// One field's ticks off (its chip's ×), or every field's (Clear).
+function bfClear(tab, key) {
+  const sel = BF_TABS[tab].sel();
+  if (key) sel.delete(key); else sel.clear();
+  bfRedraw(tab);
+}
+// The tab drawn again after a tick or a clear: the list back where it opened, and the keyboard still in it where what
+// had it is gone or off (a value no sample has, unticked; Clear, with nothing left to clear).
+function bfRedraw(tab) {
+  const pop = document.getElementById(BF_TABS[tab].pop), had = pop.contains(document.activeElement);
+  BF_TABS[tab].draw();
+  if (!pop.classList.contains('show')) return;
+  bfPlace(pop, BF_AT[tab].place);
+  const now = document.activeElement;
+  if (had && (!pop.contains(now) || now.disabled)) {
+    (pop.querySelector('.bf-cell.open') || pop.querySelector('.bf-find input')).focus({ preventScroll: true });
+  }
+}
+
 function vfSetClaim(on) {
   VF_CLAIM = !!on;
   VF_TICKS.clear();
@@ -23394,6 +24124,345 @@ function admClaimsApply() {
   btn.textContent = `Remove ${n || ''}${n ? ' ' : ''}claim${n === 1 ? '' : 's'}`;
 }
 
+// ── Admin › Cell build ───────────────────────────────────────────────────────────────────────────────────────────
+// Adds to or edits what stored samples' cells were built from, in the Analysis form's own Cell Build table (SB_ADMIN).
+// One sample ticked: its build as stored, to add to or edit. Several: a field they all store alike shows its value, one
+// they don't says it varies. Only the fields changed are sent (ADM_STATE.cb.set), so each sample keeps the rest of its
+// own, and the server says what would change before anything is written (admin.set_build). A fuel cell's cathode loading
+// is shown, not edited: its analyses were run with it.
+var ADM_CB = { fam: 'fc', q: '', has: '' };   // the list as last filtered, kept as the pane is drawn again
+const ADM_CB_FAMS = [['fc', 'Fuel cell'], ['elx', 'Electrolyzer']];
+const ADM_CB_WAIT_MS = 350;                   // how long typing rests before what would change is asked
+const ADM_CB_FOOT = 'Writes each sample’s record, then the index once. A backup is taken first and downloads.';
+
+// A family's cell-build fields, as its forms have them, and one of those forms.
+function admCbForm(fam) {
+  const script = Object.keys(scriptDefs).find(x => lkFamilyOfScript(x) === fam && sbBuildFields(lkFormFields(x)).length) || '';
+  return { script, fields: sbBuildFields(lkFormFields(script))
+    .map(f => fam === 'fc' && f.key === 'loading' ? Object.assign({}, f, { readonly: true }) : f) };
+}
+
+// A stored value as its box shows it.
+function admCbText(v) { return typeof v === 'number' ? lkValueText(v, '') : sbText(v); }
+function admCbStored(row, key) { return admCbText(((row.build || {}).values || {})[key]); }
+
+// What the ticked samples store for each field: {key: {same, value}}, `same` when they all store it alike (nothing,
+// for one).
+function admCbBase(rows, fields) {
+  const out = {};
+  fields.forEach(f => {
+    const vals = rows.map(r => admCbStored(r, f.key));
+    const same = vals.every(v => v === vals[0]);
+    out[f.key] = { same, value: same ? vals[0] || '' : '' };
+  });
+  return out;
+}
+
+// Whether what a box holds is no change: what every ticked sample stores, or nothing where they differ (admCbBase).
+function admCbUnchanged(base, field, text) {
+  const v = sbText(text);
+  return v === base.value || (field.type === 'number' && v !== '' && base.value !== '' && Number(v) === Number(base.value));
+}
+
+// What is sent: the fields changed, less a tape on a side whose layer takes none.
+function admCbChanges(st) {
+  const out = Object.assign({}, st.set);
+  SB_SIDES.forEach(side => {
+    if (!sbBare(admCbValue(st, sbKey(side, 'layer')))) return;
+    delete out[sbKey(side, 'tape')];
+    delete out[sbKey(side, 'tape_lot')];
+  });
+  return out;
+}
+function admCbValue(st, key) { return key in st.set ? st.set[key] : (st.base[key] || {}).value || ''; }
+// The table as it stands, for what a lot or type suggests beside it.
+function admCbShown() {
+  const st = ADM_STATE.cb, out = {};
+  if (st) st.fields.forEach(f => { out[f.key] = admCbValue(st, f.key); });
+  return out;
+}
+
+// The list's last column: what the cell was built from, in brief.
+function admCbBrief(row) {
+  const v = (row.build || {}).values;
+  if (!v) return { text: 'no build', dim: true };
+  const of = side => [sbText(v[sbKey(side, 'layer')]), sbText(v[sbKey(side, 'type')])].filter(Boolean).join(' ');
+  return { text: [sbText(v.membrane), of('anode'), of('cathode')].filter(Boolean).join(' · ') || 'build', dim: false };
+}
+
+function admPaneBuild() {
+  ADM_STATE.cb = { fields: [], script: '', base: {}, set: {}, bad: '', seq: 0, ready: null, timer: 0 };
+  document.getElementById('admBody').innerHTML = `
+    <p class="adm-lede">Adds or edits what stored samples’ cells were built from. Tick one sample to edit its build, or
+      several to set the same details on all of them: only what you change is written, and each keeps the rest of its
+      own. An edit counts as the sample’s newest build, as a run with Change does. Stored results don’t change.</p>
+    <div class="adm-seg" id="admCbFam" role="group" aria-label="Kind of cell"></div>
+    <div id="admCbList" data-step="adm.build.tick"></div>
+    <div id="admCbForm" data-step="adm.build.table"></div>
+    <div id="admCbOut"></div>`;
+  const form = document.getElementById('admCbForm');
+  const typed = e => { if (e.target.dataset.cb && e.target.type !== 'hidden') admCbTyped(e.target); };
+  form.addEventListener('input', typed);
+  form.addEventListener('change', typed);
+  const list = document.getElementById('admCbList');
+  list.dataset.q = ADM_CB.q;
+  list.dataset.stand = ADM_CB.has;
+  admCbFamily(ADM_CB.fam);
+}
+
+// One kind of cell at a time: a fuel cell's anode is on a GDL or GDE, an electrolyzer's on a PTL or PTE. Changing over
+// unticks what was ticked, which lets go of what was typed (admCbTicked).
+function admCbFamily(fam) {
+  ADM_CB.fam = fam;
+  Object.assign(ADM_STATE.cb, admCbForm(fam));
+  document.getElementById('admCbFam').innerHTML = ADM_CB_FAMS.map(([f, name]) =>
+    `<button type="button" class="${f === fam ? 'on' : ''}" aria-pressed="${f === fam}" data-help="adm.build.fam"
+      onclick="admCbFamily('${f}')">${name} <span class="n">${ADM_SAMPLES.filter(r => r.family === f).length}</span></button>`).join('');
+  document.getElementById('admCbForm').innerHTML = '';
+  admPickInit('admCbList', []);
+  admPickRender('admCbList', admCbRows(), admCbTicked, {
+    filter: { pre: 'Build', options: [['', 'Any'], ['none', 'None stored'], ['some', 'Stored']],
+              match: (r, v) => !v || (v === 'some') === !!r.build },
+    col: admCbBrief });
+  admCbTicked();
+}
+
+// The kind's samples; the search looks in their builds too, so a lot finds the samples made with it.
+function admCbRows() {
+  return ADM_SAMPLES.filter(r => r.family === ADM_CB.fam)
+    .map(r => Object.assign({}, r, { find: Object.values((r.build || {}).values || {}).map(admCbText).join(' ') }));
+}
+function admCbPicked() {
+  const on = new Set(admPicked('admCbList'));
+  return ADM_SAMPLES.filter(r => on.has(r.key));
+}
+
+// The ticks changed, or the search: the table for the samples ticked, with what was typed kept while any are.
+function admCbTicked() {
+  const st = ADM_STATE.cb, list = document.getElementById('admCbList'), form = document.getElementById('admCbForm');
+  ADM_CB.q = list.dataset.q || '';
+  ADM_CB.has = list.dataset.stand || '';
+  const rows = admCbPicked();
+  if (!rows.length || !st.fields.length) {
+    Object.assign(st, { set: {}, bad: '' });
+    form.innerHTML = `<div class="adm-empty">${st.fields.length ? 'Tick the samples whose build to add or edit.'
+      : 'The forms couldn’t be read: reload the page.'}</div>`;
+    admCbPreview();
+    return;
+  }
+  if (!form.querySelector('.sb-table')) {
+    form.innerHTML = `<div class="adm-cb-head" id="admCbHead"></div>
+      <div class="adm-cb-mem">${st.fields.filter(f => f.key === 'membrane' || f.key === 'membrane_lot').map(f =>
+        `<div><label for="${SB_ADMIN.id}${f.key}">${esc(f.label)}</label><div class="sb-cell">${sbTextHtml(f, esc(f.label), SB_ADMIN)}`
+        + `${admCbEmptyHtml(f.key)}</div></div>`).join('')}</div>
+      ${sbTableHtml(st.fields, ADM_CB.fam, SB_ADMIN)}
+      ${ADM_CB.fam === 'fc' ? `<p class="adm-note">The cathode’s loading is what the analyses were run with (ECSA’s m²/g
+        uses it), so it isn’t edited here: run the sample again with Change to alter it.</p>` : ''}`;
+    form.querySelectorAll('.sb-wrap > input').forEach(sbWireInput);
+    form.querySelectorAll('input[type="text"]').forEach(el => { el.maxLength = 80; });
+  }
+  admCbFill();
+  admCbLoading(rows);
+  admCbPreview();
+}
+
+// Each box as the ticked samples store it, or as it was changed.
+function admCbFill() {
+  const st = ADM_STATE.cb, rows = admCbPicked();
+  st.base = admCbBase(rows, st.fields);
+  st.fields.forEach(f => { if (f.key in st.set && admCbUnchanged(st.base[f.key], f, st.set[f.key]) && !admCbEmptied(st, f.key)) delete st.set[f.key]; });
+  const one = rows.length === 1, from = one && sbStoredOf(rows[0].sample_name, [rows[0]]);
+  document.getElementById('admCbHead').innerHTML = one
+    ? `<b>${escapeHtml(rows[0].sample_name)}</b><span class="adm-note">${from ? escapeHtml(sbFromText(from, scriptDisplayName)) : 'no build stored yet'}</span>`
+    : `<b>${rows.length} samples</b><span class="adm-note">Where they differ a field says so, and each keeps its own unless you change it.</span>`;
+  st.fields.forEach(f => {
+    const el = document.getElementById(SB_ADMIN.id + f.key);
+    if (!el || f.readonly) return;
+    const value = admCbValue(st, f.key);
+    if (el.value !== value && f.key !== st.bad) el.value = value;
+    admCbMark(el, f);
+  });
+  sbDrawSides(SB_ADMIN);
+}
+// How a box says it was changed, or that the samples ticked differ.
+function admCbMark(el, f) {
+  const st = ADM_STATE.cb, b = st.base[f.key], value = admCbValue(st, f.key), emptied = admCbEmptied(st, f.key);
+  const cell = el.closest('td, .sb-cell');
+  cell.classList.toggle('adm-cb-set', f.key in st.set || st.bad === f.key);
+  if (f.type === 'select') {
+    cell.querySelector('.adm-cb-say').textContent = value ? '' : b.same ? 'none stored' : 'varies';
+    return;
+  }
+  el.placeholder = emptied ? 'Emptied on all of them' : !b.same ? 'Varies' : f.type === 'number' ? '' : 'Type or pick';
+  const empty = cell.querySelector('.adm-cb-x');
+  empty.hidden = b.same || value !== '';
+  empty.classList.toggle('on', emptied);
+  empty.textContent = emptied ? 'Keep each one’s' : 'Empty on all';
+  empty.setAttribute('aria-label', `${empty.textContent} ${el.getAttribute('aria-label')}`);
+}
+// A field that varies, emptied on every sample ticked: by its button, as an empty box there means no change.
+function admCbEmptied(st, key) { return st.set[key] === '' && !(st.base[key] || {}).same; }
+function admCbEmptyHtml(key) {
+  return `<button type="button" class="adm-cb-x" data-help="adm.build.empty" data-key="${key}" onclick="admCbEmpty(this.dataset.key)" hidden></button>`;
+}
+function admCbEmpty(key) {
+  const st = ADM_STATE.cb;
+  if (admCbEmptied(st, key)) delete st.set[key]; else st.set[key] = '';
+  admCbFill();
+  admCbPreview();
+}
+
+function admCbTyped(el) {
+  const st = ADM_STATE.cb, key = el.dataset.cb, f = st.fields.find(x => x.key === key);
+  const bad = !!(el.validity && el.validity.badInput), wasBad = st.bad === key;
+  st.bad = bad ? key : wasBad ? '' : st.bad;
+  if (!bad) {
+    const was = key in st.set ? st.set[key] : null;
+    if (admCbUnchanged(st.base[key], f, el.value)) delete st.set[key]; else st.set[key] = el.value;
+    if (!wasBad && was === (key in st.set ? st.set[key] : null)) return;             // the change event after the typing
+  }
+  admCbMark(el, f);
+  admCbPreview(ADM_CB_WAIT_MS);
+}
+// A layer pressed: chosen; pressed again, back to what is stored.
+function admCbLayer(side, value) {
+  const st = ADM_STATE.cb, key = sbKey(side, 'layer'), b = st.base[key];
+  if (st.set[key] === value || (b.same && b.value === value)) delete st.set[key];
+  else st.set[key] = value;
+  admCbFill();
+  admCbPreview();
+}
+
+// A fuel cell's cathode loading, as its analyses had it: the build's, or for one stored with none, its runs' or its
+// results'.
+async function admCbLoading(rows) {
+  const say = text => { const el = document.getElementById(SB_ADMIN.id + 'loading'); if (el) el.textContent = text; };
+  const st = ADM_STATE.cb;
+  if (!st.fields.some(f => f.key === 'loading' && f.readonly)) return;
+  if (rows.length > 1) { say('Each sample’s own'); return; }
+  const stored = admCbStored(rows[0], 'loading');
+  if (stored) { say(stored); return; }
+  say('…');
+  let text = 'Couldn’t be read';
+  try {
+    const g = ((await lkSettings(rows[0].key, st.script)).fields || {}).loading || {};
+    text = g.status === 'run' || g.status === 'results' ? admCbText(g.value)
+      : g.status === 'disagree' ? `Its results disagree: ${lkAnd(g.values.map(admCbText))}` : 'Not recorded';
+  } catch (e) { /* said as it is */ }
+  const now = admCbPicked();
+  if (ADM_STATE.cb === st && now.length === 1 && now[0].key === rows[0].key) say(text);
+}
+
+// What a change is called in the preview: "Cathode GDE type", "Base membrane lot".
+function admCbName(key, layer) {
+  const side = SB_SIDES.find(x => SB_ROWS.some(([row]) => sbKey(x, row) === key));
+  if (!side) return key === 'membrane' ? 'Base membrane' : 'Base membrane lot';
+  return sbFieldName(side, SB_ROWS.find(([row]) => sbKey(side, row) === key)[0], layer);
+}
+
+// What would change, from the server, for the samples ticked and the fields changed. Save is on only for what it shows:
+// a change made since turns it off until its own answer is in.
+function admCbPreview(wait) {
+  const st = ADM_STATE.cb, apply = document.getElementById('admApply');
+  clearTimeout(st.timer);
+  st.seq += 1;
+  st.ready = null;
+  apply.disabled = true;
+  delete apply.dataset.off;
+  apply.textContent = 'Save build';
+  document.getElementById('admFoot').textContent = ADM_CB_FOOT;
+  if (!admPicked('admCbList').length || !st.fields.length) { document.getElementById('admCbOut').innerHTML = ''; return; }
+  if (wait) st.timer = setTimeout(() => admCbAsk(st), wait);
+  else admCbAsk(st);
+}
+
+async function admCbAsk(st) {
+  if (ADM_STATE.cb !== st) return;                                 // another pane since
+  const seq = st.seq, keys = admPicked('admCbList'), set = admCbChanges(st);
+  const apply = document.getElementById('admApply'), out = document.getElementById('admCbOut');
+  const say = text => { out.innerHTML = `<p class="adm-note" role="status">${escapeHtml(text)}</p>`; };
+  const refuse = text => {
+    say(text);
+    out.firstChild.classList.add('bad');
+    apply.dataset.off = text;
+    document.getElementById('admFoot').textContent = 'It can’t be saved as it stands: the line under the table says why.';
+  };
+  if (st.bad) { refuse(`${admCbName(st.bad, '')}: not a number.`); return; }
+  let d;
+  try {
+    d = await adminPost('build', { keys, set });
+  } catch (e) {
+    if (ADM_STATE.cb !== st || st.seq !== seq) return;
+    refuse(e.message);
+    return;
+  }
+  if (ADM_STATE.cb !== st || st.seq !== seq) return;
+  // The builds as stored now: the list may have been read a while ago.
+  let moved = false;
+  ADM_SAMPLES.forEach(r => {
+    if (!(r.key in d.builds) || JSON.stringify(r.build || null) === JSON.stringify(d.builds[r.key])) return;
+    r.build = d.builds[r.key];
+    moved = true;
+  });
+  if (moved) {
+    admCbFill();
+    admCbLoading(admCbPicked());
+    admPickAgain('admCbList', admCbRows());
+  }
+  const lone = admCbLoneText(d.lone || [], keys.length);
+  const same = !d.same ? '' : d.same === keys.length ? `The ${keys.length === 1 ? 'sample already has' : 'samples ticked already have'} this.`
+    : `${admPlural(d.same, 'sample already has', 'samples already have')} this.`;
+  if (!d.total) {
+    say(!Object.keys(set).length ? 'Change a field to see what would be written.' : [lone, same].filter(Boolean).join(' '));
+    apply.dataset.off = 'Nothing would change.';
+    return;
+  }
+  st.ready = { keys, set, token: d.token };
+  const details = d.samples.reduce((n, x) => n + x.changes.length, 0);
+  document.getElementById('admFoot').textContent = d.samples.length < d.total ? `${d.total} samples would change.`
+    : `${admPlural(details, 'detail')} would change${keys.length > 1 ? ` on ${admPlural(d.total, 'sample')}` : ''}. A backup is taken first and downloads.`;
+  apply.disabled = false;
+  apply.textContent = d.total === 1 ? 'Save build' : `Save ${d.total} builds`;
+  const unit = sbUnits(st.fields);
+  const text = (k, v) => v === null || v === undefined ? '<span class="adm-dim">none</span>'
+    : escapeHtml(/loading$/.test(k) ? lkValueText(v, unit[k === 'loading' ? 'cathode' : 'anode']) : String(v));
+  out.innerHTML = `<div class="adm-prev"><div class="adm-prevhead">${admPlural(d.total, 'sample')} would change${
+      d.same ? ` · ${admPlural(d.same, 'already has', 'already have')} this` : ''}</div>
+    <div class="adm-prevbody"><table><thead><tr><th>Sample</th><th>Detail</th><th>Now</th><th></th><th>After</th></tr></thead><tbody>
+    ${d.samples.map(x => x.changes.map((c, i) => {
+      const side = /^anode/.test(c.key) ? 'anode' : 'cathode', key = sbKey(side, 'layer');
+      const own = ((d.builds[x.key] || {}).values || {})[key];
+      return `<tr><td>${i ? '' : escapeHtml(x.sample_name)}</td><td>${escapeHtml(admCbName(c.key, set[key] || own || ''))}</td>
+        <td class="adm-dim">${text(c.key, c.from)}</td><td class="adm-arrow">→</td><td>${text(c.key, c.to)}</td></tr>`;
+    }).join('')).join('')}</tbody></table></div></div>${lone ? `<p class="adm-note">${escapeHtml(lone)}</p>` : ''}${d.samples.length < d.total
+      ? `<p class="adm-note">The first ${d.samples.length} are listed; all ${d.total} would change.</p>` : ''}`;
+}
+
+// A layer chosen for a side that has nothing else isn't kept: said, and of several samples for whose. A fuel cell's
+// cathode loading isn't set here.
+function admCbLoneText(lone, ticked) {
+  return lone.map(({ side, names, n }) => {
+    const add = `add its ${side === 'cathode' && ADM_CB.fam === 'fc' ? 'type or lot' : 'type, lot or loading'}`;
+    if (ticked === 1) return `The ${side}’s layer isn’t kept on its own: ${add}.`;
+    const whose = n > names.length ? `${names.join(', ')} and ${n - names.length} more` : lkAnd(names);
+    return `The ${side}’s layer isn’t kept for ${whose}, which ${n === 1 ? 'has' : 'have'} nothing else there: ${add}.`;
+  }).join(' ');
+}
+
+// What an edit left undone, said once it is over: '' when all of it was saved.
+function admCbSaidOf(res) {
+  const failed = res.failed || [], parts = [];
+  if (!res.total) return 'The samples already have this build, so nothing was written.';
+  if (failed.length) {
+    parts.push(`${res.applied ? `Saved ${admPlural(res.saved, 'build')}, not` : 'Not saved:'} ${failed.map(x => `${x.sample_name} (${x.error})`).join('; ')}.`);
+  }
+  if (res.index_error) {
+    parts.push(`The samples’ records hold the new build, but the list of samples couldn’t be updated (${res.index_error}): `
+      + 'make the same change again to finish.');
+  }
+  return parts.join(' ');
+}
+
 // Yours, and claiming, show with a sign-in only.
 vfOwnSync();
 </script>
@@ -23429,6 +24498,7 @@ vfOwnSync();
       <button class="adm-tab on" data-pane="0" data-help="adm.pane.dup" onclick="admPane(0,this)">Duplicates</button>
       <button class="adm-tab" data-pane="1" data-help="adm.pane.rename" onclick="admPane(1,this)">Rename</button>
       <button class="adm-tab" data-pane="2" data-help="adm.pane.stand" onclick="admPane(2,this)">Test stand</button>
+      <button class="adm-tab" data-pane="8" data-help="adm.pane.build" onclick="admPane(8,this)">Cell build</button>
       <button class="adm-tab" data-pane="4" data-help="adm.pane.elx" onclick="admPane(4,this)">Electrolyzer</button>
       <button class="adm-tab" data-pane="7" data-help="adm.pane.fc" onclick="admPane(7,this)">Fuel cell</button>
       <button class="adm-tab danger" data-pane="3" data-help="adm.pane.del" onclick="admPane(3,this)">Add / Delete</button>
@@ -23438,7 +24508,7 @@ vfOwnSync();
     <div class="adm-body" id="admBody"></div>
     <div class="adm-foot">
       <button class="btn btn-sm" data-help="adm.backup" onclick="adminDownloadBackup()">⭳ Backup</button>
-      <span class="adm-note" id="admFoot">Nothing is written until you apply,
+      <span class="adm-note" id="admFoot" role="status">Nothing is written until you apply,
         and a backup downloads automatically when you do.</span>
       <span class="adm-spacer"></span>
       <button class="btn" id="admBack" data-help="adm.back" onclick="admDupBack()" hidden>Back</button>

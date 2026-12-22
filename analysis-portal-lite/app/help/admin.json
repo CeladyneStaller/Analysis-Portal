@@ -2,7 +2,7 @@
  "tab": {
   "id": "admin",
   "name": "Admin window",
-  "intro": "Changes to the stored samples that everyone sees: merging duplicates, renaming, setting test stands, rebuilding electrolyzer and fuel-cell records, unlisting or deleting, dismissing false deaths and removing claims. Each pane shows what will be written before anything is. It needs the admin code.",
+  "intro": "Changes to the stored samples that everyone sees: merging duplicates, renaming, setting test stands, editing cell builds, rebuilding electrolyzer and fuel-cell records, unlisting or deleting, dismissing false deaths and removing claims. Each pane shows what will be written before anything is. It needs the admin code.",
   "groups": [
    "Getting in",
    "Panes",
@@ -10,6 +10,7 @@
    "Duplicates",
    "Near misses",
    "Test stand",
+   "Cell build",
    "Add / Delete",
    "Electrolyzer",
    "Fuel cell",
@@ -17,7 +18,8 @@
   ],
   "guides": [
    "dup",
-   "death"
+   "death",
+   "build"
   ]
  },
  "words": {
@@ -48,6 +50,13 @@
    "group": "Panes",
    "where": "In the Admin window.",
    "find": "stand scribner fcts"
+  },
+  "adm.pane.build": {
+   "label": "Cell build",
+   "does": "Adds or edits what stored samples’ cells were built from: the base membrane, and each side’s layer, type, lot, catalyst tape and loading. One sample, or the same details on several. A fuel cell’s cathode loading isn’t edited here: its analyses were run with it.",
+   "group": "Panes",
+   "where": "In the Admin window.",
+   "find": "cell build edit add membrane lot gdl gde ptl pte tape loading missing"
   },
   "adm.pane.elx": {
    "label": "Electrolyzer",
@@ -112,17 +121,17 @@
   },
   "adm.pick.all": {
    "label": "Select all",
-   "does": "Ticks every sample listed, or every one shown by the search and stand.",
+   "does": "Ticks every sample listed, or every one shown by the search and the filter beside it.",
    "group": "Every pane",
    "off": "Every sample shown is ticked already.",
-   "where": "Over the list of samples in Test stand and Add / Delete."
+   "where": "Over the list of samples in Test stand, Cell build and Add / Delete."
   },
   "adm.pick.none": {
    "label": "Deselect all",
    "does": "Unticks every sample.",
    "group": "Every pane",
    "off": "Nothing is ticked.",
-   "where": "Over the list of samples in Test stand and Add / Delete."
+   "where": "Over the list of samples in Test stand, Cell build and Add / Delete."
   },
   "adm.apply.dup": {
    "label": "Review merges…",
@@ -150,6 +159,13 @@
    "group": "Every pane",
    "off": "Tick the samples to change and choose the stand.",
    "where": "In Test stand."
+  },
+  "adm.apply.build": {
+   "label": "Save build",
+   "does": "Writes the changes listed under the table to the samples ticked, as each one’s newest build. The backup taken as it writes downloads when it’s done.",
+   "group": "Every pane",
+   "off": "Tick the samples and change a detail first.",
+   "where": "In Cell build."
   },
   "adm.apply.del": {
    "label": "Unlist",
@@ -303,6 +319,25 @@
    "group": "Test stand",
    "where": "In Test stand, after the check finds some."
   },
+  "adm.build.fam": {
+   "label": "Fuel cell or Electrolyzer",
+   "does": "Lists the samples of that kind. The two are built differently, so they’re edited one kind at a time; changing over clears the ticks and what was typed.",
+   "group": "Cell build",
+   "where": "In Cell build, over the list of samples."
+  },
+  "adm.build.layer": {
+   "label": "Layer",
+   "does": "Sets what this side was built with, on every sample ticked. Press it again to go back to what is stored. A GDE or PTE carries its own catalyst, so a tape stored on that side goes.",
+   "group": "Cell build",
+   "where": "In Cell build’s table, a pair for each side.",
+   "find": "gdl gde ptl pte layer electrode cell build"
+  },
+  "adm.build.empty": {
+   "label": "Empty on all",
+   "does": "Empties this field on every sample ticked. Pressed again, it leaves each one’s as stored.",
+   "group": "Cell build",
+   "where": "In a field that says Varies, with several samples ticked."
+  },
   "adm.del.restore": {
    "label": "Restore",
    "does": "Puts the ticked samples back from the backup file chosen.",
@@ -422,6 +457,36 @@
      "key": "adm.apply.deaths"
     }
    ]
+  },
+  "build": {
+   "title": "Add a cell build to stored samples",
+   "blurb": "For samples stored before the form asked for it, or to correct one.",
+   "steps": [
+    {
+     "say": "Press Admin and enter the admin code.",
+     "key": "top.admin",
+     "done": "open:admModal"
+    },
+    {
+     "say": "Press Cell build.",
+     "key": "adm.pane.build",
+     "done": "pane:8"
+    },
+    {
+     "say": "Tick the samples. Build, over the list, finds those with none stored.",
+     "key": "adm.build.tick",
+     "done": "css:#admCbForm .sb-table"
+    },
+    {
+     "say": "Type or pick what they were built from. What would change is listed under the table.",
+     "key": "adm.build.table",
+     "done": "css:#admApply[data-help=\"adm.apply.build\"]:not([disabled])"
+    },
+    {
+     "say": "Press Save build.",
+     "key": "adm.apply.build"
+    }
+   ]
   }
  },
  "caps": [
@@ -440,6 +505,12 @@
    "text": "Set test stands, and restore stand numbers the index lost",
    "admin": true,
    "key": "adm.pane.stand"
+  },
+  {
+   "text": "Add or edit the cell builds of stored samples, one or several at once",
+   "admin": true,
+   "since": "2026-12-21",
+   "key": "adm.pane.build"
   },
   {
    "text": "Rebuild electrolyzer records from their runs",

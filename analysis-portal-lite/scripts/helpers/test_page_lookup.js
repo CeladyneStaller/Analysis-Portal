@@ -340,11 +340,12 @@ function checks(page) {
 
   // ── the settings read, read afresh when the entry changes ──
   const e0 = run('A', '2027-01-08T10:00:00Z', { by: [ALEX] });
-  eq('an entry\'s stamp moves with a push, a rename, a stand, who, a claim; not with nothing',
+  eq('an entry\'s stamp moves with a push, a rename, a stand, who, a claim, an Admin edit of its build; not with nothing',
      [f.lkEntryStamp(e0) === f.lkEntryStamp(Object.assign({}, e0)),
-      ...[{ timestamp: 'x' }, { sample_name: 'B' }, { stand: 'FCTS 1' }, { by: [PARK] }, { claims: [{ e: PARK, at: 'x' }] }]
+      ...[{ timestamp: 'x' }, { sample_name: 'B' }, { stand: 'FCTS 1' }, { by: [PARK] }, { claims: [{ e: PARK, at: 'x' }] },
+          { build: { at: 'x', admin: true, values: { membrane: 'BM-1' } } }]
         .map(x => f.lkEntryStamp(e0) !== f.lkEntryStamp(Object.assign({}, e0, x)))],
-     [true, true, true, true, true, true]);
+     [true, true, true, true, true, true, true]);
   const was = [e0, run('C', '2027-01-08T10:00:00Z'), run('D', '2027-01-08T10:00:00Z')];
   const now = [Object.assign({}, e0, { sample_name: 'A-renamed' }), run('C', '2027-01-08T10:00:00Z')];
   f.settings.clear();
@@ -416,7 +417,8 @@ const PAGE_MUTANTS = [
   ['"a" before a vowel', "function lkA(word) { return /^[aeiou]/i.test(String(word || '')) ? 'an' : 'a'; }",
    "function lkA(word) { return 'a'; }"],
   ['a stamp blind to a rename', "e.n_jobs || '', e.sample_name || '', e.stand || '',", "e.n_jobs || '', e.stand || '',"],
-  ['a stamp blind to claims', '                         lkBy(e), lkClaims(e)]);', '                         lkBy(e)]);'],
+  ['a stamp blind to an Admin edit', 'lkClaims(e), e.build || null]);', 'lkClaims(e)]);'],
+  ['a stamp blind to claims', '                         lkBy(e), lkClaims(e), e.build || null]);', '                         lkBy(e), e.build || null]);'],
   ['a changed entry\'s settings kept', '    if (!now.has(key) || now.get(key) !== was.get(key)) LK_SETTINGS.delete(k);',
    '    if (!now.has(key)) LK_SETTINGS.delete(k);'],
   ['a gone entry\'s settings kept', '    if (!now.has(key) || now.get(key) !== was.get(key)) LK_SETTINGS.delete(k);',

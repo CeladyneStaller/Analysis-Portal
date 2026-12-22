@@ -8,9 +8,18 @@ read New for 21 days), `quiet: yes` (listed, lighting nothing) and `admin: yes` 
 an Admin tag, lighting nothing), then a few sentences. A change to the words alone needs no note. The check
 (scripts/helpers/test_help.py) reads this file, and `--release` stamps it once a note is at the top.
 
+## 2026-12-22 · Filter by cell build in Recall and Comparisons
+show: rc.build, cmp.build
+Cell build, beside Stand in Recall and in Comparisons’ Add curves bar, filters samples by what their cells were built from: the base membrane and its lot, and each side’s layer, type, lot, catalyst tape and its lot, and loading. Pick a field in its table and tick what to show, or search for a lot, type or tape in every field at once. Each value says how many samples have it under the other filters. Samples with no build stored are under Not recorded; Admin › Cell build adds theirs. A GDE or PTE takes no tape, so its tape reads None with a GDE or PTE. The lists that open under a filter are no longer cut off in Comparisons when few samples are listed.
+
+## 2026-12-21 · Cell builds of stored samples, in Admin
+show: adm.pane.build
+admin: yes
+Admin › Cell build adds or edits what stored samples’ cells were built from, in the Analysis form’s own table. Tick one sample to edit its build, or several to set the same details on all of them: only what you change is written, and each keeps the rest of its own. An edit counts as the sample’s newest build, as a run with Change does: the Analysis form keeps it for the next run, until one records another. A fuel cell’s cathode loading stays what its analyses were run with.
+
 ## 2026-12-21 · Cell build on the Analysis form
 show: an.build.layer, an.build.change
-The four scripts’ forms open with the sample (its name, area, and stand or cell), then its cell build: the base membrane and its lot, and a table of the anode and the cathode, each a GDL or a GDE (an electrolyzer anode a PTL or a PTE) with its type, lot, catalyst tape and its lot, and loading. A stored sample keeps its build as stored, folded to one line, until Change opens it. A new sample is asked for its build once, with its stand on a fuel-cell form, and after a run the table empties for the next sample. With Multi-Sample's shared parameters the build goes to the new samples only. Each field suggests what other samples were built from.
+The four scripts’ forms open with the sample (its name, area, and stand or cell), then its cell build: the base membrane and its lot, and a table of the anode and the cathode, each a GDL or a GDE (an electrolyzer anode a PTL or a PTE) with its type, lot, catalyst tape and its lot, and loading. A stored sample keeps its build as stored, folded to one line, until Change opens it; where a fuel cell’s build has no loading, the one its run will use stays in sight. A new sample is asked for its build once, with its stand on a fuel-cell form, and after its run the table empties for the next sample. With Multi-Sample's shared parameters the build goes to the new samples only. Each field suggests what other samples were built from.
 
 ## 2026-12-17 · Fuel-cell rebuild in Admin
 show: adm.pane.fc

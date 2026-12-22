@@ -62,20 +62,21 @@ function makeDoc() {
            querySelectorAll: () => [] };
 }
 
-const CONSTS = ['LK_MONTHS', 'FILTER_FIELDS', 'ownWhen'];
-const FNS = ['escapeHtml', 'escapeAttr', 'lkDate', 'lkAnd', 'lkPerson', 'lkClaims', 'lkBy', 'lkStrip',
+const CONSTS = ['LK_MONTHS', 'FILTER_FIELDS', 'ownWhen', 'SB_SIDES', 'BF_ROWS', 'BF_KEYS'];
+const FNS = ['escapeHtml', 'escapeAttr', 'lkDate', 'lkAnd', 'lkSome', 'lkPerson', 'lkClaims', 'lkBy', 'lkStrip',
              'ownKeys', 'ownPasses', 'ownCell', 'ownCellHtml', 'ownOptions', 'ownText', 'ownPopHtml', 'ownCompare',
              'ownSortRows', 'sortRuns', 'setSort', 'vfOwnSync', 'vfRenderBy', 'vfToggleBy', 'vfSetBy', 'renderFilterChips',
              'cmpSortHow', 'cmpSyncBy', 'cmpToggleBy', 'cmpSetBy', 'cmpClearFilter', 'cmpClearFilters', 'trShownRuns',
              'trSyncBy', 'trToggleBy', 'trSetBy', 'renderViewRuns', 'vfTogglePop', 'ownPlacePop', 'vfToggleByPop',
-             'cmpToggleByPop', 'trToggleByPop', 'ownFillPop', 'ownKeyOpen', 'blankWhy'];
+             'cmpToggleByPop', 'trToggleByPop', 'ownFillPop', 'ownKeyOpen', 'blankWhy',
+             'sbKey', 'bfName', 'bfText', 'bfOrder', 'bfTicked', 'bfChips'];       // Cell build's chips (test_page_build_filter.js)
 
 // Each load gets its own globals; `set` writes them, `get` reads them.
 function load(page, doc) {
   const src = `
-    var LK_ME = null, _viewPeople = {}, VF_BY = new Set(), VF_CLAIM = false, VF_TICKS = new Set(), VF_CLAIMED = null;
+    var LK_ME = null, _viewPeople = {}, VF_BY = new Set(), VF_BUILD = new Map(), VF_CLAIM = false, VF_TICKS = new Set(), VF_CLAIMED = null;
     var VF_ANALYSES = new Set(), VF_COLS = null, VF_COND = {}, _viewRuns = [], _vfRows = [];
-    var CF = { stand: '', step: '', cond: '', has: '', by: new Set(), sort: '' }, CF_COND = {};
+    var CF = { stand: '', step: '', cond: '', has: '', by: new Set(), build: new Map(), sort: '' }, CF_COND = {};
     var TR_BY = new Set(), TR_SORT = '', TR_ACTIVE = null;
     let _sortKey = null, _sortDir = -1;
     var LK_ICON_USER_PLUS = '<svg/>';
@@ -377,7 +378,7 @@ function checks(page) {
   const CM = load(page, E), h = CM.out;
   ['cfw-by-anchor', 'cf-sort', 'cfw-sort', 'cfByPop', 'cfByVal', 'cfw-by'].forEach(id => E.el(id));
   CM.set('LK_ME', ME); CM.set('_viewPeople', PEOPLE);
-  CM.set('CF', { stand: 'FCTS 3', step: 'b5', cond: '', has: 'none', by: new Set([PARK]), sort: 'by' });
+  CM.set('CF', { stand: 'FCTS 3', step: 'b5', cond: '', has: 'none', by: new Set([PARK]), build: new Map(), sort: 'by' });
   h.cmpSyncBy(RUNS, RUNS.slice(0, 2));
   eq('shown, Analysed by offered and chosen', [E.els['cfw-by-anchor'].style.display, E.els['cf-sort']._opts.by.hidden,
                                                E.els['cf-sort'].value, E.els['cfw-sort']._cls.has('set')], ['', false, 'by', true]);
@@ -477,8 +478,8 @@ function checks(page) {
      page.includes("  if (ev.composedPath().some(n => n instanceof Element && n.classList.contains('vf-pop'))) return;"));
   ok('a rename alone redraws the names', page.includes('data.analysis_aliases || null, data.people || null]);'));
   ok('the custom plot counts what every other filter lists, then filters by owner',
-     /others\.push\(run\);\n    if \(!owned\) return;/.test(page) && page.includes('  cmpSyncBy(famRuns, others);')
-     && !page.includes('cmpSyncBy(famRuns, famRuns'));
+     /if \(built\) forBy\.push\(run\);\n    if \(owned\) forBuild\.push\(run\);\n    if \(!asked\) return;/.test(page) && page.includes('  cmpSyncBy(famRuns, forBy);')
+     && page.includes('built = bfPasses(run, CF.build), asked = owned && built;') && !page.includes('cmpSyncBy(famRuns, famRuns'));
   ok('…hidden until signed in', /<span class="vf-anchor" id="vf-by-anchor" style="display: none">/.test(page));
   ok('Comparisons: after Show, then Sort, before the hint',
      at('id="cfw-has"') < at('id="cfw-by"') && at('id="cfw-by"') < at('id="cfw-sort"') && at('id="cfw-sort"') < at('id="cmpPickHint"'));
@@ -519,8 +520,8 @@ const PAGE_MUTANTS = [
   ['people in the order met', '    .sort((a, b) => a.label.localeCompare(b.label) || a.key.localeCompare(b.key))', ''],
   ['Not recorded always listed', "  if (keys.has('')) out.push({ key: '', label: 'Not recorded'", "  if (true) out.push({ key: '', label: 'Not recorded'"],
   ['Me twice', "  [...keys].filter(k => k && (!me || k !== me.email))", '  [...keys].filter(k => k)'],
-  ['the ticked in the order ticked', "  const names = [...sel].sort((a, b) => rank(a) - rank(b) || label(a).localeCompare(label(b))).map(label);",
-   '  const names = [...sel].map(label);'],
+  ['the ticked in the order ticked', "  return lkSome([...sel].sort((a, b) => rank(a) - rank(b) || label(a).localeCompare(label(b))).map(label));",
+   '  return lkSome([...sel].map(label));'],
   ['no "and N more"', "  return names.length > 3 ? `${names.slice(0, 2).join(', ')} and ${names.length - 2} more` : names.join(', ');",
    "  return names.join(', ');"],
   ['Clear always on', "    + `${sel.size ? '' : ' disabled'}>Clear</button><span class=\"spacer\"></span>`", "    + `>Clear</button><span class=\"spacer\"></span>`"],
@@ -535,11 +536,11 @@ const PAGE_MUTANTS = [
   ['ties by when analysed', "const ownWhen = r => String(r.run_date || r.timestamp || '');", "const ownWhen = r => String(r.timestamp || '');"],
   ['a list rebuilt on every tick', '  if (!body || pop.dataset.own !== sig) {', '  if (true) {'],
   ['the people not its signature', "  const sig = opts.map(o => o.key).join('\\n');", '  const sig = String(opts.length);'],
-  ['ticks not written', '    if (box.checked !== on) box.checked = on;', ''],
-  ['a ticked row not marked', "    row.classList.toggle('on', on);", ''],
+  ['ticks not written', "    row.classList.toggle('on', on);\n    if (box.checked !== on) box.checked = on;", "    row.classList.toggle('on', on);"],
+  ['a ticked row not marked', "    row.classList.toggle('on', on);\n    if (box.checked !== on) box.checked = on;", '    if (box.checked !== on) box.checked = on;'],
   ['counts not written', "    row.querySelector('.vf-unit').textContent = String(n.get(box.dataset.own) || 0);", ''],
   ['the head not written', "  pop.querySelector('.vf-pophead .vf-hint').textContent = ticked ? `${ticked} of ${opts.length}` : 'everyone';", ''],
-  ['Clear not switched', "  pop.querySelector('.vf-popfoot button').disabled = !sel.size;", ''],
+  ['Clear not switched', "'everyone';\n  pop.querySelector('.vf-popfoot button').disabled = !sel.size;", "'everyone';"],
   ['the signature not kept', '    pop.dataset.own = sig;\n', ''],
   ['Space does not open', "  if (ev.key !== 'Enter' && ev.key !== ' ') return;", "  if (ev.key !== 'Enter') return;"],
   ['the key scrolls the page', '  ev.preventDefault();\n  open();', '  open();'],
@@ -553,7 +554,7 @@ const PAGE_MUTANTS = [
   ['a rebuilt list closes on its own click',
    "  if (ev.composedPath().some(n => n instanceof Element && n.classList.contains('vf-pop'))) return;\n", ''],
   ['a rename not redrawn', 'data.analysis_aliases || null, data.people || null]);', 'data.analysis_aliases || null]);'],
-  ['the custom plot counts its owner filter too', '    others.push(run);\n    if (!owned) return;', '    if (!owned) return;\n    others.push(run);'],
+  ['the custom plot counts its owner filter too', '    if (built) forBy.push(run);', '    if (asked) forBy.push(run);'],
   ['a name sort Z–A', "  if (how === 'name') list.sort((a, b) => String(a.sample_name || '').localeCompare(String(b.sample_name || ''))",
    "  if (how === 'name') list.sort((a, b) => String(b.sample_name || '').localeCompare(String(a.sample_name || ''))"],
   ['the list sorted in place', '  const list = (rows || []).slice();', '  const list = rows || [];'],
@@ -578,10 +579,10 @@ const PAGE_MUTANTS = [
    "    if (opt) opt.hidden = false;\n    sort.value = cmpSortHow();"],
   ['Comparisons sorts by owner signed out', "function cmpSortHow() { return LK_ME || CF.sort !== 'by' ? CF.sort : ''; }",
    'function cmpSortHow() { return CF.sort; }'],
-  ['Clear filters drops the order', "  CF = { stand: '', step: '', cond: '', has: '', by: new Set(), sort: CF.sort };",
-   "  CF = { stand: '', step: '', cond: '', has: '', by: new Set(), sort: '' };"],
-  ['Clear filters keeps Analysed by', "  CF = { stand: '', step: '', cond: '', has: '', by: new Set(), sort: CF.sort };",
-   "  CF = { stand: '', step: '', cond: '', has: '', by: CF.by, sort: CF.sort };"],
+  ['Clear filters drops the order', "  CF = { stand: '', step: '', cond: '', has: '', by: new Set(), build: new Map(), sort: CF.sort };",
+   "  CF = { stand: '', step: '', cond: '', has: '', by: new Set(), build: new Map(), sort: '' };"],
+  ['Clear filters keeps Analysed by', "  CF = { stand: '', step: '', cond: '', has: '', by: new Set(), build: new Map(), sort: CF.sort };",
+   "  CF = { stand: '', step: '', cond: '', has: '', by: CF.by, build: new Map(), sort: CF.sort };"],
   ['the chip\'s × clears nothing', "  else if (w === 'by') CF.by = new Set();", ''],
   ['Trends ignores Analysed by', '    if (!skipBy && LK_ME && !ownPasses(r, TR_BY)) return false;', ''],
   ['Trends filters for the counts too', '    if (!skipBy && LK_ME && !ownPasses(r, TR_BY)) return false;',

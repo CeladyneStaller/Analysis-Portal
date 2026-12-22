@@ -331,6 +331,26 @@
    "group": "Adding curves",
    "where": "In the Condition list."
   },
+  "cmp.build": {
+   "label": "Cell build",
+   "does": "Opens the Cell Build table: pick a field, such as Membrane lot or the anode’s Type, and tick what to list. Ticks in one field are alternatives; every field ticked must match. The search looks in every field. Not recorded: none stored. None with a GDE or PTE: a layer that takes no tape.",
+   "group": "Adding curves",
+   "where": "Over the list at the bottom.",
+   "find": "cell build information membrane lot gdl gde ptl pte tape loading layer type anode cathode filter"
+  },
+  "cmp.build.field": {
+   "label": "A field",
+   "does": "Lists what the samples have for this part of the cell, each with how many have it, to tick the ones to list. The button reads the value ticked, or how many are.",
+   "group": "Adding curves",
+   "where": "In the Cell build list."
+  },
+  "cmp.build.clear": {
+   "label": "Clear",
+   "does": "Unticks every field, so the list shows samples of every build again.",
+   "group": "Adding curves",
+   "off": "Nothing is ticked.",
+   "where": "In the Cell build list."
+  },
   "cmp.by": {
    "label": "Analysed by",
    "does": "Opens the list of people who analysed or claimed samples: tick the ones whose samples to list. Nothing ticked lists everyone’s.",
@@ -536,6 +556,11 @@
    "text": "Filter the curves to add by stand, step and condition",
    "since": "2026-10-19",
    "key": "cmp.cond"
+  },
+  {
+   "text": "Filter the curves to add by what their cells were built from",
+   "since": "2026-12-22",
+   "key": "cmp.build"
   },
   {
    "text": "List the samples to add by who analysed them, sorted by name or by who",

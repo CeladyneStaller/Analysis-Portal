@@ -1043,7 +1043,8 @@ def build_detail_record(*, job_id: str, sample_name: Optional[str], script: str,
                         params: Optional[Dict[str, Any]] = None,
                         file_digests: Optional[Dict[str, Any]] = None,
                         by: Optional[str] = None,
-                        by_name: Optional[str] = None) -> Dict[str, Any]:
+                        by_name: Optional[str] = None,
+                        sent: Optional[str] = None) -> Dict[str, Any]:
     """Assemble the schema-2 detail bin body for one completed job.
 
     `fc_deaths`: an FC Durability analysis's death table, which an admin's
@@ -1058,6 +1059,10 @@ def build_detail_record(*, job_id: str, sample_name: Optional[str], script: str,
     `by`, `by_name`: who analysed the run, as the sign-in has them (the email,
     kept in lower case, and the name). Kept the same way, from December 2026;
     a run analysed without a sign-in (SIGNIN=off) carries neither.
+
+    `sent`: when the run was sent to be analysed, as `timestamp` is written.
+    Kept the same way where it is earlier: its settings were chosen then
+    (sample_build).
 
     metrics is nested bucket -> plot -> {conditions, values}. Each plot carries
     its own conditions, so no blending occurs across differing setpoints.
@@ -1126,6 +1131,8 @@ def build_detail_record(*, job_id: str, sample_name: Optional[str], script: str,
         name = person_name(by_name)
         if name:
             record['by_name'] = name
+    if sent and str(sent) < timestamp:
+        record['sent'] = str(sent)
     if isinstance(fc_deaths, dict):
         record['fc_deaths'] = json_safe(fc_deaths)
     # A declared stand carries the number; the derived one only ever recovers
@@ -1337,6 +1344,10 @@ def file_digest(content: bytes) -> str:
     return hashlib.sha256(content).hexdigest()[:DIGEST_HEX]
 
 
+# The longest text a setting is stored with.
+MAX_SETTING_TEXT = 80
+
+
 def stored_params(params: Optional[Dict[str, Any]],
                   declared: Optional[Dict[str, str]]) -> Dict[str, Any]:
     """The settings a run was analysed with, as stored.
@@ -1368,23 +1379,31 @@ def stored_params(params: Optional[Dict[str, Any]],
             continue
         text = str(value if value is not None else '').strip()
         if text:
-            out[key] = text[:80]
+            out[key] = text[:MAX_SETTING_TEXT]
     return out
 
 
 # ─── A sample's cell build (December 2026) ───────────────────────────
 # The menu's forms record what the cell was built from (scripts._build_fields):
 # the base membrane, then each side's layer, type, lot, catalyst tape and its
-# lot, and loading. Each part comes whole from the latest run that recorded it —
-# the membrane, the anode, the cathode — so a part changed on the form replaces
-# that part, and a field emptied there goes with it. A run that recorded both
-# layers recorded the whole build (the page sends both for a build kept as
-# stored or opened by Change, and for a new one with both sides entered): it
-# stands whole, a part it left empty emptied, and the runs before it no longer
-# count. The cathode's catalyst loading is an analysis setting on the fuel-cell
-# forms, which every fuel-cell run sends with or without a build, so it comes on
-# its own from the latest run that recorded it, and alone it is not a build; on
-# the electrolyzer forms it has no default, and is the build's like the rest.
+# lot, and loading. A sample's build is what its runs recorded and Admin's edits
+# changed, taken in the order they were made, a run when it was sent: an edit made
+# while a run is analysed is the later word, though the run is stored after it.
+# - a run gives whole each part it recorded (the membrane, the anode, the
+#   cathode), so a part changed on the form replaces that part, and a field
+#   emptied there goes with it;
+# - a run that recorded both layers recorded the whole build (the page sends both
+#   for a build Change opened, and for a new one with both sides entered), so
+#   what it left empty is emptied too;
+# - an Admin edit (`build_edits`) changes the fields it names and no other. What
+#   a duplicate merged in recorded, or a run stored while the edit was being
+#   written, still gives the rest.
+# The cathode's catalyst loading is an analysis setting on the fuel-cell forms,
+# which every fuel-cell run sends with or without a build, so alone it is not a
+# build. A build has the one sent with the latest run that recorded any of it: a
+# run that kept the build as stored sends the stored one back, as its page last
+# read it, and gives it only to a build that has none. On the electrolyzer forms
+# it has no default, and is the cathode's like the rest.
 BUILD_MEMBRANE = ('membrane', 'membrane_lot')
 BUILD_SIDES = {
     'anode': ('anode_layer', 'anode_type', 'anode_lot', 'anode_tape', 'anode_tape_lot', 'anode_loading'),
@@ -1402,68 +1421,136 @@ BUILD_ENTERED = tuple(k for k in BUILD_KEYS if not k.endswith('_layer') and k !=
 # The scripts whose form's cathode loading has no default (scripts.SCRIPT_PARAMS;
 # test_sample_build checks): a loading their run recorded was entered.
 BUILD_LOADING_ENTERED = ('Electrolyzer Pol Curve', 'Electrolyzer Durability')
+# The parts a run gives whole.
+BUILD_PARTS = (BUILD_MEMBRANE, BUILD_SIDES['anode'], BUILD_SIDES['cathode'] + (BUILD_LOADING,))
 
 
 def _given(value: Any) -> bool:
     return value is not None and str(value).strip() != ''
 
 
-def sample_build(record: Dict[str, Any]) -> Tuple[Dict[str, Any], Dict[str, str]]:
-    """A sample's cell build, from its runs' settings (`params`).
+def is_bare(layer: Any) -> bool:
+    """Whether a layer carries its catalyst itself, so takes no tape."""
+    return str(layer or '').strip().upper() in BARE_LAYERS
 
-    ({key: value as stored}, {'at', 'script'} of the latest run it came from),
-    or ({}, {}) when no run recorded one. A side on a bare layer (GDE, PTE)
-    has no tape, whatever an earlier run recorded for it, and a side with
-    nothing but its layer has no layer either.
+
+def trim_build(values: Dict[str, Any]) -> Dict[str, Any]:
+    """A build's values less what doesn't belong: the tape and its lot of a
+    side on a bare layer (GDE, PTE), and the layer of a side with nothing else.
+
+    A cathode's loading counts as something else where it is given: one that is
+    an analysis setting (a fuel cell's) is left out of `values`.
     """
-    jobs = sorted(record_jobs(record), key=lambda j: str(j.get('timestamp') or ''))
-
-    def params_of(job: Dict[str, Any]) -> Dict[str, Any]:
-        params = job.get('params')
-        return params if isinstance(params, dict) else {}
-
-    # From the latest run that recorded the whole build (both layers), if any.
-    whole = [i for i, job in enumerate(jobs)
-             if all(_given(params_of(job).get(f'{side}_layer')) for side in BUILD_SIDES)]
-    if whole:
-        jobs = jobs[whole[-1]:]
-    newest_first = list(reversed(jobs))
-
-    values: Dict[str, Any] = {}
-    source: Optional[Dict[str, Any]] = None
-    for keys in (BUILD_MEMBRANE, BUILD_SIDES['anode'], BUILD_SIDES['cathode']):
-        entered = [k for k in keys if k in BUILD_ENTERED]
-        for job in newest_first:
-            params = params_of(job)
-            if not any(_given(params.get(k)) for k in entered):
-                continue
-            values.update({k: params[k] for k in keys if _given(params.get(k))})
-            if source is None or str(job.get('timestamp') or '') > str(source.get('timestamp') or ''):
-                source = job
-            break
+    out = {k: v for k, v in values.items() if _given(v)}
     for side, keys in BUILD_SIDES.items():
-        if str(values.get(f'{side}_layer') or '').strip().upper() in BARE_LAYERS:
-            values.pop(f'{side}_tape', None)
-            values.pop(f'{side}_tape_lot', None)
-        if not any(k in values for k in keys if k != f'{side}_layer'):
-            values.pop(f'{side}_layer', None)
-    loading = next((job for job in newest_first if _given(params_of(job).get(BUILD_LOADING))), None)
-    if loading is not None and str(loading.get('script') or '') in BUILD_LOADING_ENTERED:
-        values[BUILD_LOADING] = params_of(loading)[BUILD_LOADING]
-        if source is None or str(loading.get('timestamp') or '') > str(source.get('timestamp') or ''):
-            source = loading
-    if source is None or not any(k in values for k in BUILD_ENTERED + (BUILD_LOADING,)):
+        if is_bare(out.get(f'{side}_layer')):
+            out.pop(f'{side}_tape', None)
+            out.pop(f'{side}_tape_lot', None)
+        own = [k for k in keys if k != f'{side}_layer'] + ([BUILD_LOADING] if side == 'cathode' else [])
+        if not any(k in out for k in own):
+            out.pop(f'{side}_layer', None)
+    return out
+
+
+def build_edits(record: Dict[str, Any]) -> List[Dict[str, Any]]:
+    """The cell-build edits Admin made (admin.set_build), oldest first:
+    [{at, set}], `set` the fields it changed, each {field: the value given, or
+    None where it was emptied}."""
+    edits = record.get('build_edits')
+    out = []
+    for e in edits if isinstance(edits, list) else []:
+        given = e.get('set') if isinstance(e, dict) else None
+        given = {k: v for k, v in given.items() if k in BUILD_KEYS} if isinstance(given, dict) else {}
+        if given:
+            out.append({'at': str(e.get('at') or ''), 'set': given})
+    return sorted(out, key=lambda e: e['at'])
+
+
+def union_build_edits(a: Any, b: Any) -> List[Dict[str, Any]]:
+    """Both sides' edits, each once, oldest first."""
+    out: List[Dict[str, Any]] = []
+    for e in build_edits({'build_edits': a}) + build_edits({'build_edits': b}):
+        if e not in out:
+            out.append(e)
+    return build_edits({'build_edits': out})
+
+
+def _loading_in_results(record: Dict[str, Any]) -> Optional[float]:
+    """The cathode loading a fuel cell's stored results were worked out with, as
+    their summary rows say (ECSA's and electrode cleaning's, FC Durability's):
+    None when none says, or they differ. A sample stored before its runs kept
+    their settings (December 8) has it nowhere else."""
+    summary = record.get('summary')
+    found = set()
+    for row in summary if isinstance(summary, list) else [summary]:
+        if not isinstance(row, dict):
+            continue
+        for said in (row.get('loading_mg_cm2'),
+                     row.get('loading') if row.get('Analysis') == 'fc_durability' else None):
+            try:
+                x = float(said)
+            except (TypeError, ValueError):
+                continue
+            if math.isfinite(x):
+                found.add(float(f'{x:.6g}'))
+    return found.pop() if len(found) == 1 else None
+
+
+def sample_build(record: Dict[str, Any]) -> Tuple[Dict[str, Any], Dict[str, Any]]:
+    """A sample's cell build, from its runs' settings (`params`) and its Admin
+    edits.
+
+    ({key: value as stored}, what it came from: {'at', 'script'} of the latest
+    run, or {'at', 'admin': True} for an Admin edit), or ({}, {}) when none
+    recorded one. The values are trimmed (trim_build): a side on a bare layer
+    has no tape, and a side with nothing but its layer has no layer either.
+    """
+    # In the order they were made; an edit in the second of a run comes after it.
+    steps = [(str(job.get('sent') or job.get('timestamp') or ''), 0, job) for job in record_jobs(record)]
+    steps += [(e['at'], 1, e['set']) for e in build_edits(record)]
+    steps.sort(key=lambda s: s[:2])
+
+    build: Dict[str, Any] = {}          # its loading, the cathode's own (an electrolyzer's)
+    loading: Any = None                 # what a fuel cell's analyses were run with
+    came: Dict[str, Any] = {}
+    # Whose build it is: the run's that recorded it, or with Admin's edits alone
+    # the script's that last stored the sample.
+    elx = str(record.get('script') or '') in BUILD_LOADING_ENTERED
+    for at, is_edit, step in steps:
+        if is_edit:
+            build = trim_build(dict(build, **step))
+            came = {'at': at, 'admin': True}
+            continue
+        params = step.get('params') if isinstance(step.get('params'), dict) else {}
+        script = str(step.get('script') or '')
+        stored_at = str(step.get('timestamp') or '')
+        entered = script in BUILD_LOADING_ENTERED
+        kept = bool(build)              # nothing of the build recorded: it is as it was
+        if all(_given(params.get(f'{side}_layer')) for side in BUILD_SIDES):
+            build, loading = {}, None
+        for part in BUILD_PARTS:
+            its = {k: params[k] for k in part if (k != BUILD_LOADING or entered) and _given(params.get(k))}
+            if any(k in its for k in BUILD_ENTERED + (BUILD_LOADING,)):
+                build = {k: v for k, v in build.items() if k not in part}
+                build.update(its)
+                came = {'at': stored_at, 'script': script} if script else {'at': stored_at}
+                elx, kept = entered, False
+        if not entered and _given(params.get(BUILD_LOADING)) and not (kept and _given(loading)):
+            loading = params[BUILD_LOADING]
+        build = trim_build(build)
+    if not build:
         return {}, {}
-    if loading is not None:
-        values[BUILD_LOADING] = params_of(loading)[BUILD_LOADING]
-    came = {'at': str(source.get('timestamp') or '')}
-    if source.get('script'):
-        came['script'] = str(source['script'])
-    return {k: values[k] for k in BUILD_KEYS if k in values}, came
+    if BUILD_LOADING not in build and not elx:
+        if not _given(loading):
+            loading = _loading_in_results(record)
+        if _given(loading):
+            build[BUILD_LOADING] = loading
+    return {k: build[k] for k in BUILD_KEYS if k in build}, came
 
 
 def entry_build(record: Dict[str, Any]) -> Optional[Dict[str, Any]]:
-    """The build an index entry carries: {'values', 'at', 'script'}, or None."""
+    """The build an index entry carries: {'values', 'at', 'script' or
+    'admin'}, or None."""
     values, came = sample_build(record)
     return dict(came, values=values) if values else None
 
@@ -1476,7 +1563,8 @@ def job_entry(record: Dict[str, Any]) -> Dict[str, Any]:
     files by name (`files_sig`) and by content (`content_sig`). A record
     stored before carries none of those, and its files' names are all its
     entry can be signed with. From December 2026 also the script the run was
-    analysed with (`script`) and who analysed it (`by`, `by_name`).
+    analysed with (`script`), who analysed it (`by`, `by_name`) and when it was
+    sent to be (`sent`), its time being when it was stored.
     """
     job: Dict[str, Any] = {
         'job_id': record.get('job_id', ''),
@@ -1491,6 +1579,8 @@ def job_entry(record: Dict[str, Any]) -> Dict[str, Any]:
         name = person_name(record.get('by_name'))
         if name:
             job['by_name'] = name
+    if record.get('sent'):
+        job['sent'] = str(record['sent'])
     params = record.get('params')
     if isinstance(params, dict) and params:
         job['params'] = json.loads(json.dumps(json_safe(params)))
@@ -2273,6 +2363,12 @@ def merge_detail_record(existing: Optional[Dict[str, Any]],
             jobs.append(json.loads(json.dumps(job)))
     merged['jobs'] = jobs
     _runs_moved_to_jobs(merged)
+    # Admin's edits of its cell build: the sample's, from both records.
+    edits = union_build_edits(existing.get('build_edits'), incoming.get('build_edits'))
+    if edits:
+        merged['build_edits'] = json.loads(json.dumps(edits))
+    else:
+        merged.pop('build_edits', None)
     # Who claimed it: the sample's, from both records (a duplicate merge).
     claims = union_claims(existing.get('claims'), incoming.get('claims'))
     if claims:
@@ -2284,12 +2380,13 @@ def merge_detail_record(existing: Optional[Dict[str, Any]],
 
 def _runs_moved_to_jobs(merged: Dict[str, Any]) -> None:
     """A record holding its runs in `jobs` keeps no one run's settings,
-    content signature or analyst at its top level: they would describe
-    whichever run it was first written by."""
+    content signature, analyst or sending at its top level: they would
+    describe whichever run it was first written by."""
     merged.pop('params', None)
     merged.pop('content_sig', None)
     merged.pop('by', None)
     merged.pop('by_name', None)
+    merged.pop('sent', None)
 
 
 # ─────────────────────────────────────────────────────────────────────

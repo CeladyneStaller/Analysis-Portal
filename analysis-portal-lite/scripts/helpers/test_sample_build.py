@@ -146,8 +146,18 @@ check('…as its index entry carries it', entry_build(r1), {'at': '2026-12-18T15
                                                           'values': values})
 r2 = rec(job('2026-12-18T15:10:00Z', FCD, P1), job('2026-12-19T09:00:00Z', FULL, {'loading': 0.2, 'geo_area': 5.0}))
 v2, c2 = sample_build(r2)
-check('a later run with only the loading (a fuel-cell run always sends one): the build stays, with that loading',
-      (v2['cathode_type'], v2['membrane'], v2['loading'], c2), ('GDE-P40', 'BM-15R', 0.2, came))
+check('a later run with only the loading (a fuel-cell run always sends one) kept the build as stored: its loading too',
+      (v2['cathode_type'], v2['membrane'], v2['loading'], c2), ('GDE-P40', 'BM-15R', 0.4, came))
+BARE = {'membrane': 'BM-1', 'anode_layer': 'GDL', 'cathode_layer': 'GDE'}
+LOAD = lambda day, x: job(f'2026-12-{day}T09:00:00Z', FULL, {'loading': x})
+loading_of = lambda *jobs: sample_build(rec(*jobs))[0].get('loading')
+check('…it gives one to a build that has none, which the next leaves',
+      [loading_of(job('2026-12-10T09:00:00Z', FULL, BARE), *(LOAD(11 + i, x) for i, x in enumerate(xs))) for xs in ([], [0.3], [0.3, 0.2])], [None, 0.3, 0.3])
+check('…before there is a build, the latest counts', loading_of(LOAD(10, 0.2), LOAD(11, 0.3), job('2026-12-12T09:00:00Z', FULL, {'membrane': 'BM-1'}), LOAD(13, 0.2)), 0.3)
+check('…a run that records any of the build brings its own', loading_of(job('2026-12-10T09:00:00Z', FULL, dict(BARE, loading=0.4)), job('2026-12-11T09:00:00Z', FULL, {'membrane': 'BM-2', 'loading': 0.5})), 0.5)
+check('a loading changed on a run still out, and a build kept as stored meanwhile: the change stands, whichever is stored first',
+      [loading_of(job('2026-12-10T09:00:00Z', FULL, P1), *jobs) for a, b in [('2026-12-11T09:20:00Z', '2026-12-11T09:05:00Z'), ('2026-12-11T09:05:00Z', '2026-12-11T09:20:00Z')]
+       for jobs in [(dict(job(a, FCD, dict(P1, loading=0.5)), sent='2026-12-11T09:00:00Z'), dict(job(b, FULL, {'loading': 0.4}), sent='2026-12-11T09:02:00Z'))]], [0.5, 0.5])
 r3 = rec(job('2026-12-18T15:10:00Z', FCD, P1),
          job('2026-12-20T09:00:00Z', FULL, {'anode_layer': 'GDE', 'anode_type': 'GDE-P30', 'loading': 0.3}))
 v3, c3 = sample_build(r3)
@@ -210,6 +220,9 @@ v13, _ = sample_build(rec(job('2026-12-17T10:00:00Z', FULL, {'membrane_lot': 'ML
 check('runs before a whole one don\'t count; runs after add to it part by part',
       (v13.get('membrane'), v13.get('membrane_lot'), v13.get('anode_type'), v13.get('anode_layer')),
       ('BM-15R', None, 'GDL-NEW', None))
+check('…its loading too: one it recorded none of isn\'t taken from before it',
+      sample_build(rec(job('2026-12-17T10:00:00Z', FULL, {'loading': 0.2}),
+                       job('2026-12-18T15:10:00Z', FULL, {'membrane': 'BM-1', 'anode_layer': 'GDL', 'cathode_layer': 'GDE'})))[0], {'membrane': 'BM-1'})
 check('a side left with its layer alone has no layer (a tape on a GDE was all it had)',
       sorted(sample_build(rec(job('2026-12-18T15:10:00Z', FULL, {
           'membrane': 'BM-1', 'anode_layer': 'GDE', 'anode_tape': 'CT-1', 'cathode_layer': 'GDE'})))[0]), ['membrane'])
@@ -222,6 +235,23 @@ v15, c15 = sample_build(rec(job('2026-12-18T15:10:00Z', ELXP, {'membrane': 'BM-5
                             job('2026-12-19T15:10:00Z', ELXD, {'loading': 0.35})))
 check('…and a later one changes it, from that run', (v15, c15['at']),
       ({'membrane': 'BM-50E', 'loading': 0.35}, '2026-12-19T15:10:00Z'))
+
+# An electrolyzer's cathode loading is something of its cathode: a side with it keeps its layer (Admin's edit needs it,
+# December 21; it was lost before).
+CELL = {'anode_layer': 'PTL', 'anode_type': 'PTL-T250', 'cathode_layer': 'GDE', 'loading': 0.4}
+check('an electrolyzer\'s cathode with only a layer and a loading keeps its layer',
+      [sample_build(rec(job('2026-12-18T15:10:00Z', s_, CELL)))[0] for s_ in (ELXP, ELXD)], [CELL, CELL])
+check('…a fuel cell\'s doesn\'t: its loading is sent by every run',
+      sample_build(rec(job('2026-12-18T15:10:00Z', FULL, CELL)))[0],
+      {'anode_layer': 'PTL', 'anode_type': 'PTL-T250', 'loading': 0.4})
+check('…a later run\'s loading brings its own cathode, layer and all',
+      sample_build(rec(job('2026-12-18T15:10:00Z', ELXP, dict(CELL, cathode_type='GDE-P40')),
+                       job('2026-12-19T15:10:00Z', ELXD, {'cathode_layer': 'GDL', 'loading': 0.35})))[0],
+      {'anode_layer': 'PTL', 'anode_type': 'PTL-T250', 'cathode_layer': 'GDL', 'loading': 0.35})
+check('…and a later cathode without one leaves it empty, as it does the cathode\'s lot',
+      sample_build(rec(job('2026-12-18T15:10:00Z', ELXP, dict(CELL, cathode_lot='GE-1')),
+                       job('2026-12-19T15:10:00Z', ELXD, {'cathode_layer': 'GDE', 'cathode_type': 'GDE-P40'})))[0],
+      {'anode_layer': 'PTL', 'anode_type': 'PTL-T250', 'cathode_layer': 'GDE', 'cathode_type': 'GDE-P40'})
 
 check('every key is a sample property, filled from any script\'s run',
       [k for k in BUILD if k not in owners.SAMPLE_PROPERTIES], [])
@@ -308,9 +338,9 @@ check('its entry carries the build, from that run', (ent['build']['values']['ano
 at1 = ent['build']['at']
 p2 = push('b5', FULL, {'loading': '0.4', 'geo_area': '5'})
 ent = INDEX['runs'][0]
-check('a second run with only a loading: one entry, the build kept, its loading the latest',
+check('a second run with only a loading: one entry, the build kept, its loading too',
       (len(INDEX['runs']), ent['build']['values']['cathode_type'], ent['build']['values']['loading'], ent['build']['at']),
-      (1, 'GDE-P40', 0.4, at1))
+      (1, 'GDE-P40', 0.2, at1))
 p3 = push('b6', FULL, dict(FORM, membrane='BM-12', membrane_lot=''))
 ent = INDEX['runs'][0]
 check('a run with the membrane changed: the membrane whole from it, the rest as it was',
