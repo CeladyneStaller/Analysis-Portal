@@ -453,6 +453,93 @@ def _draw_bands(ax, pairs, loose, scatters, color):
                 markersize=edge.get('markersize', 3), zorder=0.9)
 
 
+# ── Groups ──────────────────────────────────────────────────────────
+# A Comparisons chart whose legend is grouped says of each curve which heading
+# it is under (an item's 'group', viewstore.legend_group; December 2026). The
+# figure's legend has the same headings over the same curves, and where the
+# chart colours by group so does the figure: a heading's colour is its place
+# in the page's palette (CMP_PAL), its curves shades of it from dark to light.
+# Each colour is given dark, its own and light: the page's on its light surface
+# (GRP_SHADES), as the figure is on white.
+GROUP_SHADES = [('#05476d', '#0683c6', '#339ce1'), ('#700214', '#bf3d43', '#da5c5d'),
+                ('#004e23', '#089149', '#0fab57'), ('#553e04', '#9c750e', '#bc8d06'),
+                ('#4d1775', '#8b4ec2', '#a36bda'), ('#2b4300', '#588200', '#6c9e01'),
+                ('#064852', '#0c889a', '#15a3b9'), ('#633000', '#b55f05', '#d6751e')]
+
+
+def group_shade(hue, i=0, n=1):
+    """The i-th of n shades of a group's colour, evenly from its darkest to its
+    lightest; one alone is the colour itself, as its heading has it."""
+    from matplotlib.colors import LinearSegmentedColormap, to_rgba
+    dark, own, light = GROUP_SHADES[hue % len(GROUP_SHADES)]
+    if n < 2:
+        return to_rgba(own)
+    return LinearSegmentedColormap.from_list('group', [dark, light])(i / (n - 1))
+
+
+def legend_groups(items):
+    """The items under their headings: [(group, [their places in items])], in
+    the order the headings first come. [] where not every item has one."""
+    out = {}
+    for i, item in enumerate(items):
+        g = item.get('group')
+        if not g:
+            return []
+        out.setdefault((g['place'], g['by'], g['stored'], g['name']), (g, []))[1].append(i)
+    return list(out.values())
+
+
+def group_word(items):
+    """What the items are grouped by, in a line: "Grouped by test stand"; ''
+    for no groups."""
+    groups = legend_groups(items)
+    if not groups:
+        return ''
+    by = groups[0][0]['by']
+    return 'Grouped by ' + ('who analysed it' if by == 'Analysed by' else by[:1].lower() + by[1:])
+
+
+def heading(group):
+    """A group's heading as an entry of headed_legend: a patch of its colour,
+    where it has one, and its name."""
+    from matplotlib.patches import Patch
+    return None if group['hue'] is None else Patch(facecolor=group_shade(group['hue'])), group['name'], True
+
+
+def headed_legend(owner, entries, **how):
+    """A legend on a figure or an axes with headings among its entries, each
+    (its mark or None, its words, whether it is a heading). The words are set
+    once the legend is made: given with it, an entry whose words begin with an
+    underscore is left out, and a heading typed with two dollar signs is read
+    as maths."""
+    from matplotlib.lines import Line2D
+    legend = owner.legend([Line2D([], [], linestyle='none') if mark is None else mark for mark, _words, _head in entries],
+                          ['x'] * len(entries), **how)
+    for text, (_mark, words, head) in zip(legend.get_texts(), entries):
+        if head:
+            text.set_fontweight('bold')
+            text.set_parse_math(False)
+        text.set_text(words)
+    return legend
+
+
+def _legend_columns(blocks, most):
+    """Blocks of legend entries in at most `most` columns, no block split, in
+    order down each column, as level as that allows: [[entries]], every column
+    filled to the same length with None."""
+    tall = max(len(b) for b in blocks)
+    while True:
+        cols = [[]]
+        for b in blocks:
+            if cols[-1] and len(cols[-1]) + len(b) > tall:
+                cols.append([])
+            cols[-1] += b
+        if len(cols) <= most:
+            tall = max(len(c) for c in cols)
+            return [c + [None] * (tall - len(c)) for c in cols]
+        tall += 1
+
+
 # Height of one line of the readout box under a comparison, in inches: 7-pt
 # monospace at the default 1.2 line spacing is 8.4 pt, about 0.117 in. Sized
 # at 0.10 in, a tall readout (two FC Durability samples, about 22 lines) ran
@@ -466,8 +553,11 @@ def render_overlay_comparison(items, save_path=None, title=None,
     Generic comparison renderer that overlays N samples' axis data on a
     same-shape figure.
 
-    items : list of {'label': str, 'sidecar': dict, 'band': bool (optional)}
-            — a sample's high–low bands are shaded unless its 'band' is False
+    items : list of {'label': str, 'sidecar': dict, 'band': bool (optional),
+                     'group': dict (optional)}
+            — a sample's high–low bands are shaded unless its 'band' is False;
+            items that all have a 'group' are under their headings in the
+            legend, in its colour where it has one (legend_groups)
     title : str — main figure title (rendered as suptitle)
     subtitle : str | None — optional secondary title (smaller, below main)
     """
@@ -518,8 +608,11 @@ def render_overlay_comparison(items, save_path=None, title=None,
     # A plot that keeps its lines' colours names its labelled lines too.
     ref_keys = _ref_line_keys(items, n_primary)
     n_entries = n_samples + (1 if shaded else 0) + len(ref_keys)
+    groups = legend_groups(items)
     max_label_len = max([len(item['label']) for item in items]
-                        + [len(str(vl['label'])) for vl in ref_keys])
+                        + [len(str(vl['label'])) for vl in ref_keys]
+                        + [len(g['name']) for g, _at in groups])
+    # At most 4 columns, fewer if names are long
     if max_label_len > 30:
         ncol = 1
     elif max_label_len > 18:
@@ -527,6 +620,14 @@ def render_overlay_comparison(items, save_path=None, title=None,
     else:
         ncol = min(4, n_entries)
     n_legend_rows = (n_entries + ncol - 1) // ncol
+    # Under headings: each group's entries together in one column, its heading
+    # over them, then what the figure adds of its own.
+    columns = None
+    if groups:
+        own = [('own', k) for k in range(n_entries - n_samples)]
+        columns = _legend_columns([[('group', g)] + [('item', i) for i in at] for g, at in groups]
+                                  + ([own] if own else []), ncol)
+        ncol, n_legend_rows = len(columns), len(columns[0]) + 1       # and the legend's own title
 
     # Estimate max readout lines across all axes
     max_readout_lines = 0
@@ -588,6 +689,10 @@ def render_overlay_comparison(items, save_path=None, title=None,
     # Distinct color per sample
     cmap = plt.get_cmap('tab10')
     sample_colors = [cmap(i % 10) for i in range(len(items))]
+    for g, at in groups:
+        if g['hue'] is not None:
+            for k, i in enumerate(at):
+                sample_colors[i] = group_shade(g['hue'], k, len(at))
 
     # Overlay each sample's primary axes
     for sample_idx, item in enumerate(items):
@@ -777,17 +882,8 @@ def render_overlay_comparison(items, save_path=None, title=None,
         legend_handles.append(Line2D([0], [0], color=tuple(vl['color']),
                                      linestyle=vl.get('linestyle', '--'), lw=1.3,
                                      label=str(vl['label'])))
-    n_samples = len(items)
-    # Calculate columns: aim for at most 4 per row, fewer if names are long
-    max_label_len = max([len(item['label']) for item in items]
-                        + [len(str(vl['label'])) for vl in ref_keys])
-    if max_label_len > 30:
-        ncol = 1
-    elif max_label_len > 18:
-        ncol = min(2, n_entries)
-    else:
-        ncol = min(4, n_entries)
-    n_legend_rows = (n_entries + ncol - 1) // ncol
+    # Its columns were laid out above, before the figure was sized (ncol,
+    # n_legend_rows).
 
     # Compute readout box height needs (approx 0.025 fig fraction per line, per axis)
     readouts = getattr(fig, '_axis_readouts', {})
@@ -808,7 +904,9 @@ def render_overlay_comparison(items, save_path=None, title=None,
     readout_in = max_readout_lines * READOUT_LINE_IN + (0.15 if max_readout_lines else 0)
     legend_in = n_legend_rows * 0.22 + 0.10
     bottom_margin = (xlabel_in + readout_in + legend_in + 0.15) / fig_h_in
-    bottom_margin = min(0.6, max(0.10, bottom_margin))
+    # A group is never split over two columns, so a legend with headings can be
+    # tall: it is given all it takes, as the figure was sized for it.
+    bottom_margin = min(0.9 if groups else 0.6, max(0.10, bottom_margin))
 
     # Reserve top margin for title + subtitle so they don't overlap chart area.
     title_in = 0.35 if title else 0
@@ -858,8 +956,7 @@ def render_overlay_comparison(items, save_path=None, title=None,
         )
 
     # Place legend at the very bottom
-    fig.legend(
-        handles=legend_handles,
+    how = dict(
         loc='lower center',
         ncol=ncol,
         fontsize=9,
@@ -867,6 +964,14 @@ def render_overlay_comparison(items, save_path=None, title=None,
         bbox_to_anchor=(0.5, 0.005),
         frameon=True,
     )
+    if columns:
+        entry = {'group': heading,
+                 'item': lambda i: (legend_handles[i], items[i]['label'], False),
+                 'own': lambda k: (legend_handles[n_samples + k], legend_handles[n_samples + k].get_label(), False)}
+        headed_legend(fig, [entry[e[0]](e[1]) if e else (None, '', False) for col in columns for e in col],
+                      title=group_word(items), title_fontsize=9, alignment='left', **how)
+    else:
+        fig.legend(handles=legend_handles, **how)
 
     if save_path:
         fig.savefig(save_path, bbox_inches='tight', dpi=150)

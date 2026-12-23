@@ -2,7 +2,7 @@
  "tab": {
   "id": "compare",
   "name": "Comparisons",
-  "intro": "Overlay stored samples on one chart. Choose a chart type, add curves from the list at the bottom, and set ranges if you need them. Colour is the sample and dash the step. Save the view to open it again, or export the chart as a PNG with a workbook of its curves.",
+  "intro": "Overlay stored samples on one chart. Choose a chart type, add curves from the list at the bottom, and set ranges if you need them. Colour is the sample and dash the step; Group by puts the legend under headings, by stand, cell build or step. Save the view to open it again, or export the chart as a PNG with a workbook of its curves.",
   "groups": [
    "The chart",
    "The custom plot",
@@ -278,7 +278,7 @@
    "label": "Remove sample",
    "does": "Takes all of this sample’s curves off the chart.",
    "group": "Curves",
-   "where": "In the legend, once a curve is added.",
+   "where": "In the legend, once a curve is added, unless it is grouped by step or conditions.",
    "icon": true
   },
   "cmp.step.toggle": {
@@ -307,8 +307,64 @@
    "label": "Sample details",
    "does": "Opens the sample’s details: what its cell was built from, beside its key values, each at its best step, with where it was measured and its range over the steps. A durability test’s are those of the whole test.",
    "group": "Curves",
-   "where": "Beside each sample’s name, in the legend and in the list at the bottom.",
+   "where": "Beside each sample’s name, in the list at the bottom and in the legend, unless that is grouped by step or conditions.",
    "find": "sample details information cell build key values highlights best step window",
+   "icon": true
+  },
+  "cmp.group": {
+   "label": "Group by",
+   "does": "Puts the legend’s curves under headings: by test stand, who analysed them or run month, by any part of the cell build, or by step or conditions. The number is how many groups each makes of the curves on the chart. Not recorded: none stored.",
+   "group": "Curves",
+   "where": "Over the legend.",
+   "find": "group legend heading test stand analysed by run month membrane lot layer type tape loading cell build step conditions"
+  },
+  "cmp.group.colour": {
+   "label": "Colour by group",
+   "does": "On, each group has a colour, which it keeps, and its samples are shades of it. Off, each sample has its own colour, so the curves within a group are easier to tell apart. Rest the pointer on a heading to bring its curves forward.",
+   "group": "Curves",
+   "where": "Over the legend, once it is grouped.",
+   "find": "colour group shade highlight toggle"
+  },
+  "cmp.group.foldall": {
+   "label": "Fold all",
+   "does": "Folds every group to its heading, or opens them all. Their curves stay on the chart.",
+   "group": "Curves",
+   "off": "No curve is on the chart.",
+   "where": "Over the legend, once it is grouped."
+  },
+  "cmp.group.fold": {
+   "label": "Fold a group",
+   "does": "Folds this group to its heading, or opens it. Its curves stay on the chart. Drag the heading to move the group.",
+   "group": "Curves",
+   "where": "On each heading of a grouped legend.",
+   "icon": true
+  },
+  "cmp.group.rename": {
+   "label": "A group’s name",
+   "does": "Renames the group on this chart type and in its export, and in a view you save. What is stored doesn’t change. Drag the heading to move the group.",
+   "group": "Curves",
+   "where": "On each heading of a grouped legend.",
+   "find": "rename group label legend"
+  },
+  "cmp.group.restore": {
+   "label": "Back to the stored name",
+   "does": "Puts back what is stored as the group’s name.",
+   "group": "Curves",
+   "where": "Beside a group renamed in the legend.",
+   "icon": true
+  },
+  "cmp.group.toggle": {
+   "label": "Show or hide",
+   "does": "Hides every curve of this group without taking it off, or shows them again.",
+   "group": "Curves",
+   "where": "On each heading of a grouped legend.",
+   "icon": true
+  },
+  "cmp.group.x": {
+   "label": "Remove",
+   "does": "Takes every curve of this group off the chart.",
+   "group": "Curves",
+   "where": "On each heading of a grouped legend.",
    "icon": true
   },
   "cmp.clear": {
@@ -483,7 +539,7 @@
     {
      "say": "Add each sample’s steps from the list at the bottom: a step, or all.",
      "key": "cmp.pick.all",
-     "done": "css:#cmpCurves [data-help=\"cmp.drop.sample\"]"
+     "done": "css:#cmpCurves .cmp-act"
     },
     {
      "say": "Turn on iR-free voltage if you want the curves without the ohmic loss.",
@@ -550,6 +606,11 @@
    "text": "Shade each OCV bin’s high and low",
    "since": "2026-10-16",
    "key": "cmp.band"
+  },
+  {
+   "text": "Group a legend by stand, who, month, cell build, step or conditions: a colour each, and names of your own",
+   "since": "2026-12-22",
+   "key": "cmp.group"
   },
   {
    "text": "Electrolyzer polarization curves, cycling, EIS and durability",

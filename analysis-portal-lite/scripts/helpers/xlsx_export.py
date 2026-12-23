@@ -437,7 +437,9 @@ def build_custom_workbook(meta: Dict[str, Any], curves: List[Dict[str, Any]]) ->
     of its own, as the other data sheets lay out lines on their own x; a part
     with a high–low band the chart shades has a bin low and a bin high column
     beside them. Where any curve has a band, the Curves sheet says of each
-    whether it is in the Data sheet.
+    whether it is in the Data sheet. Under a grouped legend (December 2026) it
+    gives each curve's heading as it shows, and beside it what is stored,
+    headed by what the legend is grouped by.
     """
     wb = Workbook()
     wb.remove(wb.active)
@@ -447,11 +449,13 @@ def build_custom_workbook(meta: Dict[str, Any], curves: List[Dict[str, Any]]) ->
     # A curve with a high–low band: whether its bins' lows and highs are in
     # the Data sheet (a column only where some curve has a band).
     banded = any(c.get('band') for c in curves)
+    by = next((c['group']['by'] for c in curves if c.get('group')), '')
     rows = [('Plot', str(meta.get('title') or 'Custom plot')), ('x', str(meta.get('xaxis') or xtitle))]
     rows += [(str(a.get('side') or 'Axis'), str(a.get('text') or ''))
              for a in (meta.get('axes') or []) if isinstance(a, dict)]
     rows += [('Layout', str(meta.get('layout') or '')),
              ('Curves', f'{len(curves)}, {len(drawn)} with points'),
+             *([('Grouped by', by)] if by else []),
              ('Exported', str(meta.get('exported') or ''))]
     _info_sheet(wb, 'Custom plot', rows,
                 note='Every stored point of each curve, read from the stored analysis '
@@ -465,13 +469,17 @@ def build_custom_workbook(meta: Dict[str, Any], curves: List[Dict[str, Any]]) ->
         return ' · '.join(b for b in (f"{i}. {c.get('name') or c.get('stored') or c.get('key')}",
                                       c.get('quantity'), c.get('series')) if b)
 
-    table = [[i, c.get('name'), c.get('stored'), c.get('quantity'), c.get('unit'),
+    def heading(c):
+        g = c.get('group') or {}
+        return [g.get('name'), g.get('stored')] if by else []
+
+    table = [[i, c.get('name'), c.get('stored'), *heading(c), c.get('quantity'), c.get('unit'),
               c.get('axis'), c.get('series'), c.get('cond'),
               sum(len(p) for p in c.get('parts') or []),
               *([CUSTOM_BAND_NOTE.get(c.get('band') or '')] if banded else []),
               f"not exported: {c['reason']}" if c.get('reason') else None]
              for i, c in enumerate(curves, start=1)]
-    _table_sheet(wb, 'Curves', ['Curve', 'Sample', 'Stored name', 'Quantity', 'Unit', 'Axis',
+    _table_sheet(wb, 'Curves', ['Curve', 'Sample', 'Stored name', *(['Group', by] if by else []), 'Quantity', 'Unit', 'Axis',
                                 'Series', 'Condition', 'Points',
                                 *(['High–low band'] if banded else []), 'Note'], table, used)
 

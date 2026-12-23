@@ -1,6 +1,6 @@
 /* A small fake page for the page's offline harnesses (test_page_help.js, test_page_build_form.js, test_page_build_filter.js,
-   test_page_details.js): elements made from markup, with the attributes, classes, data, text and selectors the page's code uses
-   of them. Not a browser: nothing is laid out, and a click runs no onclick. */
+   test_page_details.js, test_page_grouping.js): elements made from markup, with the attributes, classes, data, text and
+   selectors the page's code uses of them. Not a browser: nothing is laid out, and a click runs no onclick. */
 const plainText = s => s.replace(/&(amp|lt|gt|quot|#39);/g, (x, e) => ({ amp: '&', lt: '<', gt: '>', quot: '"', '#39': "'" })[e]);
 const VOID = new Set(['input', 'br', 'img', 'meta', 'link', 'hr']);
 class El {
@@ -9,12 +9,13 @@ class El {
     this.children = []; this.parentElement = null; this.style = {}; this.hidden = 'hidden' in this.attrs;
     this._text = ''; this._runs = []; this.value = this.attrs.value || ''; this.disabled = 'disabled' in this.attrs; this.checked = 'checked' in this.attrs;
     Object.defineProperty(this.style, 'setProperty', { value: (k, v) => { this.style[k] = v; } });
+    Object.defineProperty(this.style, 'removeProperty', { value: k => { delete this.style[k]; } });
     this.rect = { left: 100, top: 100, width: 80, height: 30 }; this.scrollTop = 0; this.offsetTop = 0;
     const self = this;
     this.classList = {
-      contains: (c) => (self.attrs.class || '').split(/\s+/).includes(c),
-      add: (c) => { if (!self.classList.contains(c)) self.attrs.class = ((self.attrs.class || '') + ' ' + c).trim(); },
-      remove: (c) => { self.attrs.class = (self.attrs.class || '').split(/\s+/).filter(x => x && x !== c).join(' '); },
+      contains: (c) => split(self.attrs.class || '').includes(c),
+      add: (...cs) => cs.forEach(c => { if (!self.classList.contains(c)) self.attrs.class = ((self.attrs.class || '') + ' ' + c).trim(); }),
+      remove: (...cs) => { self.attrs.class = split(self.attrs.class || '').filter(x => x && !cs.includes(x)).join(' '); },
       toggle: (c, on) => { const v = on === undefined ? !self.classList.contains(c) : !!on; v ? self.classList.add(c) : self.classList.remove(c); return v; }
     };
     this.dataset = new Proxy({}, {
@@ -30,7 +31,19 @@ class El {
   getAttribute(n) { return Object.prototype.hasOwnProperty.call(this.attrs, n) ? this.attrs[n] : null; }
   setAttribute(n, v) { this.attrs[n] = String(v); }
   removeAttribute(n) { delete this.attrs[n]; }
-  appendChild(c) { c.parentElement = this; this.children.push(c); return c; }
+  appendChild(c) { return this.insertBefore(c, null); }
+  insertBefore(c, at) {
+    c.remove();
+    c.parentElement = this;
+    this.children.splice(at ? this.children.indexOf(at) : this.children.length, 0, c);
+    return c;
+  }
+  cloneNode(deep) {
+    const e = new El(this.ownerDocument, this.tagName.toLowerCase(), this.attrs);
+    e._text = this._text; e._runs = this._runs.slice();
+    if (deep) this.children.forEach(c => e.appendChild(c.cloneNode(true)));
+    return e;
+  }
   remove() { const p = this.parentElement; if (p) { p.children.splice(p.children.indexOf(this), 1); this.parentElement = null; } }
   get nextElementSibling() { const p = this.parentElement; return (p && p.children[p.children.indexOf(this) + 1]) || null; }
   get firstChild() { return this.children[0] || null; }
@@ -67,11 +80,16 @@ class El {
   matches(sel) { if (sel === ':focus-visible') return !!this.focusVisible; return matches(this, sel); }
   closest(sel) { for (let n = this; n; n = n.parentElement) if (matches(n, sel)) return n; return null; }
   querySelectorAll(sel) { const out = []; const walk = (n) => n.children.forEach(c => { if (matchSel(c, sel)) out.push(c); walk(c); }); walk(this); return out; }
-  querySelector(sel) { return this.querySelectorAll(sel)[0] || null; }
+  querySelector(sel) {
+    for (const c of this.children) { const at = matchSel(c, sel) ? c : c.querySelector(sel); if (at) return at; }
+    return null;
+  }
   scrollIntoView() { this.ownerDocument.scrolled.push(this.getAttribute('data-help') || this.id); }
   // `scrolledTo`: what the last focus scrolled to, as a browser does unless told not to.
   focus(o) { this.ownerDocument.activeElement = this; this.ownerDocument.scrolledTo = o && o.preventScroll ? null : this; }
   click() { this.ownerDocument.fire('click', this); }
+  select() { this.setSelectionRange(0, String(this.value).length); }
+  setSelectionRange(from, to) { this.selectionStart = from; this.selectionEnd = to; }
   addEventListener(t, fn) {
     this.on = this.on || {};
     const was = this.on[t];
@@ -94,27 +112,33 @@ function parseInto(parent, html) {
     if (!m[4] && !VOID.has(m[2].toLowerCase())) stack.push(el);
   }
 }
-function matches(el, sel) { return sel.split(',').some(s => matchSel(el, s.trim())); }
+// A selector as read once: [the tag it asks for, then each class, id and attribute as a test of an element].
+const once = fn => { const kept = new Map(); return s => { if (!kept.has(s)) kept.set(s, fn(s)); return kept.get(s); }; };
+const split = once(s => s.trim().split(/\s+/)), either = once(s => s.split(',').map(x => x.trim()));
+const onePart = once(part => {
+  if (part === '*') return ['', []];
+  const m = /^([a-z0-9]+)?((?:[#.][\w-]+|\[[^\]]+\]|:not\(\[[^\]]+\]\))*)$/i.exec(part);
+  if (!m) throw new Error('selector not supported: ' + part);
+  const bits = m[2].match(/[#.][\w-]+|\[[^\]]+\]|:not\(\[[^\]]+\]\)/g) || [];
+  return [m[1] ? m[1].toUpperCase() : '', bits.map(b => {
+    const name = b.slice(1);
+    if (b[0] === '#') return el => el.id === name;
+    if (b[0] === '.') return el => el.classList.contains(name);
+    const not = b.startsWith(':not('), [, a, v] = /\[([\w-]+)(?:="([^"]*)")?\]/.exec(b);
+    const has = a === 'hidden' ? el => !!el.hidden : v === undefined ? el => el.getAttribute(a) !== null || (a === 'disabled' && el.disabled)
+      : a === 'disabled' ? el => el.disabled : el => el.getAttribute(a) === v;
+    return not ? el => !has(el) : has;
+  })];
+});
+function matches(el, sel) { return either(sel).some(s => matchSel(el, s)); }
 function matchOne(el, part) {
   if (!el || !el.getAttribute) return false;
-  const re = /^([a-z0-9]+)?((?:[#.][\w-]+|\[[^\]]+\]|:not\(\[[^\]]+\]\))*)$/i;
-  const m = re.exec(part);
-  if (!m) throw new Error('selector not supported: ' + part);
-  if (m[1] && el.tagName !== m[1].toUpperCase()) return false;
-  const bits = m[2].match(/[#.][\w-]+|\[[^\]]+\]|:not\(\[[^\]]+\]\)/g) || [];
-  return bits.every(b => {
-    if (b[0] === '#') return el.id === b.slice(1);
-    if (b[0] === '.') return el.classList.contains(b.slice(1));
-    const not = b.startsWith(':not(');
-    const a = /\[([\w-]+)(?:="([^"]*)")?\]/.exec(b);
-    const has = a[1] === 'hidden' ? !!el.hidden : a[2] === undefined ? el.getAttribute(a[1]) !== null || (a[1] === 'disabled' && el.disabled)
-      : (a[1] === 'disabled' ? el.disabled : el.getAttribute(a[1]) === a[2]);
-    return not ? !has : has;
-  });
+  const [tag, tests] = onePart(part);
+  return (!tag || el.tagName === tag) && tests.every(is => is(el));
 }
 function matchSel(el, sel) {
   if (sel.includes(',')) return matches(el, sel);
-  const parts = sel.trim().split(/\s+/);
+  const parts = split(sel);
   if (!matchOne(el, parts[parts.length - 1])) return false;
   let n = el.parentElement;
   for (let i = parts.length - 2; i >= 0; i--) {

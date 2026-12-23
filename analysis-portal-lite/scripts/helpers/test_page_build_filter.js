@@ -51,7 +51,7 @@ const FNS = ['escapeHtml', 'escapeAttr', 'lkValueText', 'lkAnd', 'lkSome', 'lkPe
              'bfSync', 'bfDraw', 'bfToggle', 'bfPlace', 'bfKey', 'bfPick', 'bfSearch', 'bfTick', 'bfClear', 'bfRedraw',
              'vfTogglePop', 'ownKeys', 'ownPasses', 'ownText', 'ownCell', 'ownCellHtml', 'ownSortRows', 'ownCompare', 'ownKeyOpen', 'cmpSortHow',
              'clearFilter', 'clearAllFilters', 'renderFilterChips', 'applyViewFilters', 'standFamily', 'familyFilter', 'standMatches',
-             'cmpClearFilter', 'cmpClearFilters', 'cmpRenderPick', 'cpRenderPick'];
+             'cmpClearFilter', 'cmpClearFilters', 'cmpRenderPick', 'cpRenderPick', 'grpChip'];
 
 // ── invented samples ──
 const ALEX = 'alex.kim@example.com', DANA = 'dana.ortiz@example.com';
@@ -101,7 +101,7 @@ function load(page, me) {
     function renderViewRuns(rows) { LOG.rows = rows; }
     function vfRenderBy(all, rows) { LOG.by = [all, rows]; }
     // Comparisons
-    var CMP_TYPE = 'polcurve', CP_TYPE = 'custom', CMP_SEL = new Map(), CMP_PICKING = false, CMP_PICKED = new Set(), CP_ACT = { pick: [] }, CP_OPENED = '', CP_SAVED = '';
+    var CMP_TYPE = 'polcurve', CP_TYPE = 'custom', CMP_SEL = new Map(), CMP_PICKING = false, CMP_PICKED = new Set(), CP_ACT = { pick: [] }, CP_OPENED = '', CP_SAVED = '', GRP_NOW = null;
     const cmpUnitWord = () => 'step', cmpNoStats = () => false, cmpActHold = () => true, cmpAliasOf = () => '', cmpCondAna = t => t, cmpCondKey = () => CMP_TYPE, cmpCurveId = (k, s) => k + '|' + s;
     const vfFacetsFor = () => [], cmpUnitPasses = () => true, cmpUnitsFor = (r, t) => (r.Data || []).filter(d => d.Analysis === t).map(d => ({ step: d.step, cond: '' }));
     function cmpSamples() { return _viewRuns.filter(r => cmpUnitsFor(r, CMP_TYPE).length); }
@@ -485,8 +485,8 @@ const MUTANTS = [
   ['a tick by the loading itself', '!want.has(bfListed(entry, key))) return false;', '!want.has(bfValue(entry, key))) return false;'],
   ['a count by the loading itself', "    if (!bfPasses(r, sel, key)) return;\n    const v = bfListed(r, key);", "    if (!bfPasses(r, sel, key)) return;\n    const v = bfValue(r, key);"],
   ['a tick no sample has dropped', '  const n = new Map([...(sel.get(key) || [])].map(v => [v, 0]));\n  rows', '  const n = new Map();\n  rows'],
-  ['values in the order of their letters', 'rank(a) - rank(b) || a.localeCompare(b, undefined, { numeric: true })\n', 'rank(a) - rank(b)\n'],
-  ['numbers in the order of their digits', 'a.localeCompare(b, undefined, { numeric: true })\n', 'a.localeCompare(b)\n'],
+  ['values in the order of their letters', 'rank(a) - rank(b) || text(a).localeCompare(text(b), undefined, { numeric: true })\n', 'rank(a) - rank(b)\n'],
+  ['numbers in the order of their digits', 'text(a).localeCompare(text(b), undefined, { numeric: true })\n', 'text(a).localeCompare(text(b))\n'],
   ['lots alike as numbers in the order ticked', "\n    || (a < b ? -1 : a > b ? 1 : 0));", ');'],
   ['Not recorded first', "  const rank = v => (!v ? 2 : v[0] === ' ' ? 1 : 0);", "  const rank = v => (!v ? -1 : v[0] === ' ' ? 1 : 0);"],
   ['the search case by case', ' : v.toLowerCase().includes(want));', ' : v.includes(want));'],

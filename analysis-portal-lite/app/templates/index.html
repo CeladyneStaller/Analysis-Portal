@@ -1132,6 +1132,76 @@
   /* The panel is the legend, so every row carries the colour and line style
      its curve is drawn with and nothing is repeated under the chart. */
   .cmp-curves { flex: 1; overflow: auto; min-height: 0; }
+  /* ── Grouping the legend (December 2026) ──
+     The bar under the legend's head: what it is grouped by, and once it is, the switch and Fold all. */
+  .cmp-gbar { display: flex; align-items: center; gap: 8px 14px; flex-wrap: wrap; padding: 8px 12px;
+    border-bottom: 1px solid var(--border); }
+  .cmp-gby { display: inline-flex; align-items: center; gap: 4px; flex: none; height: 30px; padding-left: 9px;
+    background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius); }
+  .cmp-gby > span { font-size: 11px; color: var(--text-dim); white-space: nowrap; }
+  .cmp-gby select { width: auto; max-width: 200px; height: 26px; padding: 0 24px 0 4px; border: none;
+    background-color: transparent; background-position: right 8px center; font-size: 13px; }
+  .cmp-gby:focus-within { border-color: var(--accent); }
+  .cmp-gby option, .cmp-gby optgroup { background: var(--surface); color: var(--text); }
+  .ph-switch.cmp-gsw { gap: 8px; font-size: 12.5px; font-weight: 400; white-space: nowrap; }
+  .cmp-gall { margin-left: auto; padding: 4px 6px; background: none; border: 1px solid transparent;
+    border-radius: var(--radius); color: var(--accent); font-family: var(--font); font-size: 12px; line-height: 18px;
+    white-space: nowrap; cursor: pointer; }
+  .cmp-gall:hover { border-color: var(--accent-strong); }
+  .cmp-gall:disabled { opacity: .4; border-color: transparent; cursor: default; }
+  .cmp-gbar:not(.on) .cmp-gsw, .cmp-gbar:not(.on) .cmp-gall { display: none; }
+  .cmp-gsw:focus-visible, .cmp-gall:focus-visible, .cmp-gh button:focus-visible { outline: 2px solid var(--accent);
+    outline-offset: 1px; }
+  /* A group's heading, over its samples or, under a step or conditions, its curves (.cmp-gcurves). */
+  .cmp-group { position: relative; }
+  .cmp-gh { display: flex; align-items: center; gap: 7px; padding: 6px 7px; background: var(--bg);
+    border-bottom: 1px solid var(--border); cursor: grab; }
+  .cmp-gfold { display: grid; place-items: center; flex: none; width: 24px; height: 24px; padding: 0; background: none;
+    border: 1px solid transparent; border-radius: var(--radius); color: var(--text-dim); cursor: pointer; }
+  .cmp-gfold:hover { color: var(--accent); }
+  .cmp-gfold[aria-expanded="false"] svg { transform: rotate(-90deg); }
+  .cmp-gh .nm, .cmp-gcurves .nm { flex: 0 1 auto; min-width: 0; white-space: nowrap; overflow: hidden;
+    text-overflow: ellipsis; }
+  .cmp-gh .nm { font-size: 13px; line-height: 19px; font-weight: 600; }
+  .cmp-gh .nm.none { font-style: italic; padding-right: 2px; }      /* its last letter leans out */
+  .cmp-gh.off .nm { opacity: .5; }
+  .cmp-gh .cmp-rename { flex: 1 1 60px; height: 24px; font-size: 13px; }
+  .cmp-gh:hover .cmp-rename-target { border-bottom-color: var(--text-dim); }
+  /* Its colour, or folded with the switch off its samples': narrow bars once there are many. */
+  .cmp-gsws { display: inline-flex; gap: 3px; flex: none; }
+  .cmp-gsws.many { gap: 2px; }
+  .cmp-gsws.many .cmp-sw { width: 5px; }
+  /* Where there is little room the number of curves goes first, dropped to a second line that is not shown, and what is
+     beside the name; the name last. */
+  .cmp-gsub, .cmp-gnote { font-size: 11.5px; line-height: 18px; color: var(--text-dim); white-space: nowrap; }
+  .cmp-gsub { flex: 0 1000 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .cmp-gnote { display: flex; flex-wrap: wrap; justify-content: flex-end; flex: 0 1000 auto; min-width: min-content;
+    height: 18px; margin-left: auto; padding-left: 6px; overflow: hidden; }
+  .cmp-gnote > span { white-space: pre; }
+  .cmp-gh .cmp-sacts { flex: none; }
+  .cmp-gh button.cmp-act { flex: none; min-width: 20px; height: 24px; background: none; border: none; color: inherit;
+    font-family: inherit; line-height: inherit; }
+  .cmp-gcurves { padding: 5px 0; border-bottom: 1px solid var(--border); }
+  /* A curve's sample is named whole: values with no room beside it go on a line of their own. */
+  .cmp-gcurves .cmp-strow { grid-template-columns: minmax(0, 1fr) auto; }
+  .cmp-gline { display: flex; flex-wrap: wrap; align-items: center; gap: 0 8px; min-width: 0; }
+  .cmp-gline .cmp-scol1 { flex: 1 1 auto; max-width: 100%; }
+  .cmp-gline .cmp-scol2 { flex: 0 0 auto; margin-left: auto; }
+  .cmp-gline .cond { flex: 0 1000 auto; min-width: 0; }
+  .cmp-gcurves .nm { font-size: 12px; }
+  .cmp-gcurves .st { min-width: 0; }
+  .cmp-gcurves .cmp-strow:hover .cmp-rename-target { border-bottom-color: var(--border-hover); }
+  .cmp-gcurves .cmp-strow:has(.cmp-rename) .cmp-scol2 { display: none; }      /* room to type */
+  .cmp-group.dragging { opacity: .4; }
+  .cmp-group.drop-above::before, .cmp-group.drop-below::after { content: ''; position: absolute; left: 0; right: 0;
+    z-index: 1; height: 2px; background: var(--accent); pointer-events: none; }
+  .cmp-group.drop-above::before { top: 0; }
+  .cmp-group.drop-below::after { bottom: 0; }
+  /* A group or a sample pointed at in the legend: the rest of the chart faded (grpPoint). */
+  .cmp-chartwrap svg.pointed :is(.ln, .dot, .ebar, .cp-mk):not(.lit) { opacity: .12; }
+  .cmp-chartwrap svg.pointed .faint:not(.lit) { opacity: .06; }
+  .cmp-chartwrap svg.pointed .band:not(.lit) { opacity: .03; }
+
   .cmp-grp { border-bottom: 1px solid var(--border); }
   .cmp-grphead { display: flex; align-items: center; gap: 8px; padding: 8px 12px; }
   .cmp-grphead:hover { background: var(--accent-glow); }
@@ -1193,6 +1263,7 @@
   .cmp-kv .v { font-family: var(--mono); font-size: 11px; }
   .cmp-kv .u { color: var(--text-dim); font-size: 9.5px; margin-left: -1px; }
   .cmp-kv.empty .k, .cmp-kv.empty { color: var(--text-dim); opacity: .5; }
+  .cmp-kv.empty { padding: 0; }      /* not the room an empty panel's words have (.empty) */
   .cmp-sacts { display: flex; gap: 2px; }
 
   .cmp-main { display: flex; flex-direction: column; min-width: 0; }
@@ -5040,10 +5111,20 @@ PortalHelp.start();
         <div class="cmp-side">
           <div class="cmp-sidehead">
             <span class="cmp-t">Curves — legend</span>
-            <span class="cmp-hint">Click a sample’s name to rename it for the plots.</span>
+            <span class="cmp-hint" id="cmpNameHint">Click a sample’s name to rename it for the plots.</span>
             <span class="spacer"></span>
             <span class="cmp-hint" id="cmpCount"></span>
             <button class="btn btn-sm" data-help="cmp.clear" onclick="cmpClear()">Clear</button>
+          </div>
+          <!-- What the legend is grouped by (grpDrawBar) -->
+          <div class="cmp-gbar" id="cmpGroupBar">
+            <label class="cmp-gby" data-help="cmp.group"><span>Group by</span>
+              <select id="cmpGroupBy" onchange="grpSetBy(this.value)"></select></label>
+            <button type="button" class="ph-switch cmp-gsw" id="cmpGroupColour" role="switch" aria-checked="true"
+                    data-help="cmp.group.colour" onclick="grpSetColour()">Colour by group<span class="ph-track"
+                    aria-hidden="true"><span class="ph-knob"></span></span></button>
+            <button type="button" class="cmp-gall" id="cmpGroupFold" data-help="cmp.group.foldall"
+                    onclick="grpFoldAll()">Fold all</button>
           </div>
           <div class="cmp-curves" id="cmpCurves"></div>
         </div>
@@ -5317,6 +5398,9 @@ function cycleTheme() {
   _applyThemeMode(next);
   _themeChangedRedraw();
 }
+
+// In Auto the computer's own switch between light and dark is a theme switch too (December 2026).
+window.matchMedia('(prefers-color-scheme: light)').addEventListener('change', _themeChangedRedraw);
 
 // Initialize the button label on load to match the persisted choice.
 _updateThemeButton(_getThemeMode());
@@ -8933,7 +9017,9 @@ function cmpDashOf(step) {
   const i = cmpStepVocab().indexOf(step);
   return CMP_DASH[(i < 0 ? 0 : i) % CMP_DASH.length];
 }
-const cmpColorOf = k => CMP_PAL[cmpOrder().indexOf(k) % CMP_PAL.length];
+// A curve's colour: its sample's, by its place in the legend, or as its group has it (grpRead).
+const cmpColorOf = (k, step) => (GRP_NOW && GRP_NOW.paint.get(cmpCurveId(k, step)))
+  || CMP_PAL[cmpOrder().indexOf(k) % CMP_PAL.length];
 
 function cmpSelected() {
   const out = [];
@@ -10638,6 +10724,8 @@ function cmpChart(series, cfg) {
   // clipped to the plot box — without this the lines run across the labels.
   g += `<defs><clipPath id="cmpClip"><rect x="${L}" y="${T}" width="${iw}"
         height="${ih}"/></clipPath></defs><g clip-path="url(#cmpClip)">`;
+  // The curve a line, a band or a point is of, where the legend is grouped (grpPoint).
+  const of = s => (s.of ? ` data-c="${escapeAttr(s.of)}"` : '');
   // High–low bands first, under every line: along a part's highs and back
   // along its lows, in its sample's colour. A part drawn as one point (one
   // bin, stored or smoothed) has its band as a short bar across the point.
@@ -10647,18 +10735,18 @@ function cmpChart(series, cfg) {
       : [[sx(s.band[0][0]) - 3, s.band[0]], [sx(s.band[0][0]) + 3, s.band[0]]];
     const up = at.map(([X, p], i) => `${i ? 'L' : 'M'}${X.toFixed(1)},${sy(p[2]).toFixed(1)}`).join(' ');
     const dn = at.slice().reverse().map(([X, p]) => `L${X.toFixed(1)},${sy(p[1]).toFixed(1)}`).join(' ');
-    g += `<path class="band hl" d="${up} ${dn} Z" fill="${s.color}">`
+    g += `<path class="band hl"${of(s)} d="${up} ${dn} Z" fill="${s.color}">`
        + `<title>${escapeHtml(s.title)} · high–low of each bin</title></path>`;
   });
   let dots = '';
   series.forEach(s => {
     const d = s.pts.map((p, i) => `${i ? 'L' : 'M'}${sx(p[0]).toFixed(1)},${sy(p[1]).toFixed(1)}`).join(' ');
-    g += `<path class="ln${s.faint ? ' faint' : ''}" d="${d}" stroke="${s.color}"` +
+    g += `<path class="ln${s.faint ? ' faint' : ''}"${of(s)} d="${d}" stroke="${s.color}"` +
          `${s.dash ? ` stroke-dasharray="${s.dash}"` : ''}><title>${escapeHtml(s.title)}</title></path>`;
     // A path of one point draws nothing, so a curve measured once — a
     // durability series with only its start-of-life point — gets a marker.
     if (s.dots || s.pts.length === 1) {
-      s.pts.forEach(p => { dots += `<circle class="dot" cx="${sx(p[0]).toFixed(1)}"`
+      s.pts.forEach(p => { dots += `<circle class="dot"${of(s)} cx="${sx(p[0]).toFixed(1)}"`
         + ` cy="${sy(p[1]).toFixed(1)}" r="2.8" fill="${s.color}"><title>${escapeHtml(s.title)}</title></circle>`; });
     }
   });
@@ -10761,7 +10849,7 @@ function cmpChart(series, cfg) {
     g += `<defs><clipPath id="cmpClip2"><rect x="${L}" y="${T2}" width="${iw}" height="${ih2}"/></clipPath></defs>`
        + `<g clip-path="url(#cmpClip2)">` + lows.map(s => {
       const d = s.pts.map((p, i) => `${i ? 'L' : 'M'}${sx(p[0]).toFixed(1)},${vsc.px(p[1]).toFixed(1)}`).join(' ');
-      return `<path class="ln${s.faint ? ' faint' : ''}" d="${d}" stroke="${s.color}"` +
+      return `<path class="ln${s.faint ? ' faint' : ''}"${of(s)} d="${d}" stroke="${s.color}"` +
              `${s.dash ? ` stroke-dasharray="${s.dash}"` : ''}><title>${escapeHtml(s.title)}</title></path>`;
     }).join('') + '</g>';
     g += `<text class="alab" transform="translate(15,${T2 + ih2 / 2}) rotate(-90)" text-anchor="middle">${
@@ -10847,15 +10935,15 @@ function cmpRenderTypes() {
     + (fam === 'elx' ? head('elx') + btns(elx)
        : (fam ? '' : head('fc')) + btns(fc) + sep + cp + (fam ? '' : sep + head('elx') + btns(elx)))
     + `<span class="cmp-hint">${custom
-      ? 'Colour is the sample; the marker is the quantity, filled on the left and hollow on the right'
+      ? grpHint() + '; the marker is the quantity, filled on the left and hollow on the right'
         + (cpX().fam === 'dur' ? ' (Hold OCV has none: a bare line, over its high–low band where stored)' : '')
         + '; dash is the series.'
       : cmpElxType(CMP_TYPE) ? cmpElxHint()
-      : `Colour is the sample, dash is the ${cmpWholeType(CMP_TYPE) ? 'series' : 'step'}.`}</span>`;
+      : `${grpHint()}, dash is the ${cmpWholeType(CMP_TYPE) ? 'series' : 'step'}.`}</span>`;
 }
 const cmpElxHint = () => (CMP_TYPES[CMP_TYPE] || {}).stepless
-  ? `Colour is the sample${CMP_OPT.efit ? '; the fitted line is dashed' : ''}.`
-  : 'Colour is the sample, dash is the cell.';
+  ? `${grpHint()}${CMP_OPT.efit ? '; the fitted line is dashed' : ''}.`
+  : `${grpHint()}, dash is the cell.`;
 
 // Each chart type's help key, written out for the help check (app/help/comparisons.json).
 const CMP_TYPE_HELP = { polcurve: 'cmp.type.pol', eis: 'cmp.type.eis', crossover: 'cmp.type.xover', ecsa: 'cmp.type.ecsa',
@@ -11106,6 +11194,10 @@ function cmpRenderNow() {
         : `<span class="cmp-hint">Scroll over ${two ? 'a panel' : 'the plot'} to zoom, drag to pan.</span>`); };
 
   const sel = cmpSelected();
+  // The legend's groups, which colour the curves too; null with none (grpRead).
+  const items = sel.map(u => ({ id: cmpCurveId(u.key, u.step), key: u.key, run: u.run, step: u.step, cond: u.cond, u }));
+  GRP_NOW = grpRead(items, cmpOrder());
+  grpDrawBar(items);
   document.getElementById('cmpCount').textContent =
     String(sel.length + CMP_STATS.filter(st => st.type === CMP_TYPE).length);
   document.getElementById('cmpCurveCount').textContent = String(sel.length);
@@ -11208,21 +11300,18 @@ function cmpRenderNow() {
     </div>`;
   }).join('');
 
-  document.getElementById('cmpCurves').innerHTML = statHtml + cmpOrder().map(k => {
-    const run = cmpRunFor(k);
-    if (!run) return '';
-    const color = cmpColorOf(k);
-    const mine = cmpUnitsFor(run, CMP_TYPE).filter(u => CMP_SEL.get(k).has(u.step));
-    if (!mine.length) return '';
+  // A sample's curves, under its name. `i`: its group's place, where the legend is grouped by what a sample is.
+  const sampleHtml = (k, run, mine, i) => {
+    const color = cmpColorOf(k, mine[0].step);
     return `<div class="cmp-grp" draggable="${CMP_NAME_EDIT === k ? 'false' : 'true'}"
-        data-cmpkey="${escapeAttr(k)}"
+        data-cmpkey="${escapeAttr(k)}"${i == null ? '' : ` data-g="${i}" data-hot="s${escapeAttr(k)}"`}
         ondragstart="cmpDragStart(event,'${escapeAttr(k)}')"
         ondragover="cmpDragOver(event,'${escapeAttr(k)}')"
         ondragleave="cmpDragLeave(event)"
         ondrop="cmpDrop(event,'${escapeAttr(k)}')"
         ondragend="cmpDragEnd()">
       <div class="cmp-grphead">
-        <span class="cmp-handle" title="Drag to reorder — order sets the colour">⠿</span>
+        <span class="cmp-handle" title="${grpHandle(i)}">⠿</span>
         <span class="cmp-sw" style="background:${color}"></span>
         ${cmpNameHtml(k, run.sample_name)}${sdInfoHtml('leg', run)}
         <span class="cnt">${mine.length}</span>
@@ -11230,7 +11319,13 @@ function cmpRenderNow() {
               data-help="cmp.drop.sample" onclick="cmpDropSample('${escapeAttr(k)}')">×</span>
       </div>
       ${sdLineHtml(run, true)}
-      <div class="cmp-steps">${mine.map(u => {
+      <div class="cmp-steps">${mine.map(u => rowHtml(k, u)).join('')}</div>
+    </div>`;
+  };
+  // A curve's row. `at`: its group, under a step or conditions, where its sample's name stands in its step's place, with
+  // what the heading does not say of it.
+  const rowHtml = (k, u, at) => {
+        const color = cmpColorOf(k, u.step);
         const off = CMP_HIDDEN.has(cmpKey(k, u.step));
         const sr = CMP_SERIES.get(cmpKey(k, CMP_TYPE + '::' + u.step));
         const nodata = sr === null;
@@ -11240,7 +11335,13 @@ function cmpRenderNow() {
         const why = whole || elx ? cmpUndrawn(k, sr) : '';
         const mets = cmpUnitMetrics(u, k);
         // A whole test draws several series, so its row is their legend.
-        const head = whole
+        const said = !at || elx ? '' : nodata ? 'no plot data' : cmpActNote(k, u.step, sr) || (at.mixed ? u.cond || '—' : '');
+        const head = at
+          ? `${cmpDashSvg(color, cmpDashOf(u.step))}
+             ${cmpNameHtml(k, u.run.sample_name, cmpKey(k, u.step))}${GRP_NOW.field === 'cond' ? `
+             <span class="st">${escapeHtml(u.step)}</span>` : ''}${said ? `
+             <span class="cond">${escapeHtml(said)}</span>` : ''}`
+          : whole
           ? `<span class="st">whole test</span>
              <span class="cond">${escapeHtml(nodata ? 'no plot data' : (why || u.cond || '—'))}</span>
              <span class="cmp-series">${cmpPickSeries(sr).map(s =>
@@ -11254,18 +11355,19 @@ function cmpRenderNow() {
         const sline = !elx ? '' : `
           <span class="cond cmp-sline">${escapeHtml(nodata ? 'no plot data'
             : why ? 'not drawn: ' + why
-            : [u.cond, cmpElxNote(sr)].filter(Boolean).join(' · ') || '—')}</span>`;
-        return `<div class="cmp-strow${elx ? ' elx' : ''}${off || nodata || why ? ' off' : ''}"
+            : [at && GRP_NOW.field === 'cond' ? '' : u.cond, cmpElxNote(sr)].filter(Boolean).join(' · ') || '—')}</span>`;
+        return `<div class="cmp-strow${elx ? ' elx' : ''}${off || nodata || why ? ' off' : ''}"${at ? ` data-hot="s${escapeAttr(k)}"` : ''}
                   ${nodata ? `title="No plot data stored for this ${elx ? cmpUnitWord(CMP_TYPE) : 'step'}"`
-                    : why ? `title="Not drawn: ${escapeAttr(CMP_UNDRAWN_WHY[why] || why)}"` : ''}>
-          <span class="cmp-scol1">${head}</span>
+                    : why ? `title="Not drawn: ${escapeAttr(CMP_UNDRAWN_WHY[why] || why)}"`
+                    : at ? `title="${escapeAttr(`${cmpNameOf(k, u.run.sample_name)} · ${u.step}`)}"` : ''}>
+          ${at ? '<span class="cmp-gline">' : ''}<span class="cmp-scol1">${head}</span>
           <span class="cmp-scol2">${mets.length
             ? mets.map(m => `<span class="cmp-kv"${m.title ? ` title="${escapeAttr(m.title)}"` : ''}>`
                 + `<span class="k">${escapeHtml(m.name)}</span>`
                 + `<span class="v">${m.censored ? '≥ ' : ''}${m.value == null ? '—'
                   : escapeHtml(fmtNum(m.value))}</span>${
                   m.unit ? `<span class="u">${escapeHtml(m.unit)}</span>` : ''}</span>`).join('')
-            : '<span class="cmp-kv empty">—</span>'}</span>
+            : '<span class="cmp-kv empty">—</span>'}</span>${at ? '</span>' : ''}
           <span class="cmp-sacts">
             ${whole && t.bands ? cmpBandAct(k, u.step, color, sr) : ''}
             <span class="cmp-act" aria-label="Show or hide"
@@ -11273,9 +11375,17 @@ function cmpRenderNow() {
             <span class="cmp-act" aria-label="Remove"
                   data-help="cmp.step.x" onclick="cmpDropStep('${escapeAttr(k)}','${escapeAttr(u.step)}')">×</span>
           </span>${sline}
-        </div>`; }).join('')}</div>
-    </div>`;
-  }).join('') || (statHtml ? '' :
+        </div>`; };
+  const legend = GRP_NOW
+    ? GRP_NOW.groups.map((g, i) => grpHtml(g, i, GRP_NOW.own
+        ? `<div class="cmp-gcurves">${g.items.map(it => rowHtml(it.key, it.u, g)).join('')}</div>`
+        : g.keys.map(k => sampleHtml(k, cmpRunFor(k), g.items.filter(it => it.key === k).map(it => it.u), i)).join('')))
+    : cmpOrder().map(k => {
+        const run = cmpRunFor(k);
+        const mine = run ? cmpUnitsFor(run, CMP_TYPE).filter(u => CMP_SEL.get(k).has(u.step)) : [];
+        return mine.length ? sampleHtml(k, run, mine) : '';
+      });
+  document.getElementById('cmpCurves').innerHTML = statHtml + legend.join('') || (statHtml ? '' :
     '<div class="cmp-empty" style="padding:26px 16px;font-size:12px">No curves yet.</div>');
 
   // chart
@@ -11299,6 +11409,7 @@ function cmpRenderNow() {
     if (CMP_HIDDEN.has(cmpKey(u.key, u.step))) return;
     const sr = CMP_SERIES.get(cmpKey(u.key, CMP_TYPE + '::' + u.step));
     if (!sr) return;
+    const color = cmpColorOf(u.key, u.step), of = GRP_NOW ? { of: cmpCurveId(u.key, u.step) } : {};
     // An electrolyzer curve the options leave out is named in the note, by
     // sample and cell.
     const ewhy = elx ? cmpUndrawn(u.key, sr) : '';
@@ -11326,7 +11437,7 @@ function cmpRenderNow() {
         if (bands) bands = cmpOnCycles(bands, m);
       }
       groups.forEach((s, gi) => drawn[gi].forEach((pts, j) => series.push({
-        pts, color: cmpColorOf(u.key), dash: cmpSeriesDash(s.name, vocab), dots: !!t.dots,
+        pts, color, ...of, dash: cmpSeriesDash(s.name, vocab), dots: !!t.dots,
         band: bands && bands[gi][j],
         id: cmpCurveId(u.key, u.step) + '::' + s.name + '::' + j,
         title: `${cmpNameOf(u.key, sr.sample_name)} · ${s.name}` })));
@@ -11341,10 +11452,10 @@ function cmpRenderNow() {
         return;
       }
       const title = `${cmpNameOf(u.key, sr.sample_name)} · ${u.step}`;
-      if (j.pts.length) series.push({ pts: j.pts, color: cmpColorOf(u.key), dash: cmpDashOf(u.step),
+      if (j.pts.length) series.push({ pts: j.pts, color, ...of, dash: cmpDashOf(u.step),
                                       id: cmpCurveId(u.key, u.step), title });
       const v = cmpActLine(u.key, u.step, sr, 'v');
-      if (v.pts.length) lower.push({ pts: v.pts, color: cmpColorOf(u.key), dash: cmpDashOf(u.step),
+      if (v.pts.length) lower.push({ pts: v.pts, color, ...of, dash: cmpDashOf(u.step),
                                      id: cmpCurveId(u.key, u.step) + '::v', title });
       return;
     }
@@ -11357,13 +11468,13 @@ function cmpRenderNow() {
     }
     if (!line || !line.pts.length) return;
     xlab = xlab || line.xlabel; ylab = ylab || line.ylabel;   // only if the type declares none
-    series.push({ pts: line.pts, color: cmpColorOf(u.key), dash: cmpDashOf(u.step),
+    series.push({ pts: line.pts, color, ...of, dash: cmpDashOf(u.step),
                   id: cmpCurveId(u.key, u.step),
                   title: `${cmpNameOf(u.key, sr.sample_name)} · ${u.step}`,
                   ...(line.dots ? { dots: true } : {}) });
     // Its further lines: the other cycles, faint; a fitted line, dashed.
     (line.extra || []).forEach((x, j) => series.push({
-      pts: x.pts, color: cmpColorOf(u.key), dash: x.dash != null ? x.dash : cmpDashOf(u.step),
+      pts: x.pts, color, ...of, dash: x.dash != null ? x.dash : cmpDashOf(u.step),
       faint: !!x.faint, id: cmpCurveId(u.key, u.step) + '::' + j,
       title: `${cmpNameOf(u.key, sr.sample_name)} · ${u.step}` }));
   });
@@ -11434,6 +11545,7 @@ function cmpRenderNow() {
   document.getElementById('cmpExport').disabled =
     (!series.length && !lower.length && !stats.length) || CP_EXPORTING || CMP_EXPORTING;
   cmpFocusRename();
+  grpPoint(GRP_HOT);
   cmpWireChart();
   cmpObserveSize();
   cmpRenderPick();
@@ -11765,7 +11877,7 @@ function cmpSetType(k) {
 }
 function cmpUseType(k) {
   CMP_TYPE = k; CF.step = '';
-  CMP_NAME_EDIT = null;
+  CMP_NAME_EDIT = null; GRP_EDIT = null;
   if (cmpNoStats(k) || k === CP_TYPE) { CMP_PICKING = false; CMP_PICKED = new Set(); }
   // What could not be read is asked for again on coming back to the plot.
   if (k === CP_TYPE) CP_FAILED.clear();
@@ -12190,11 +12302,14 @@ function cmpWireChart() {
 //
 // Samples reorder; steps within a sample do not. Dash is derived from the step
 // vocabulary of the analysis so that the same step draws the same way in every
-// sample, and letting a drag override that would undo it.
-let CMP_DRAG = null;
+// sample, and letting a drag override that would undo it. Under groups, a
+// sample is dragged within its own (`data-g`, December 2026): what it is
+// stored with puts it there.
+let CMP_DRAG = null, CMP_DRAG_G;
 
 function cmpDragStart(ev, key) {
   CMP_DRAG = key;
+  CMP_DRAG_G = ev.currentTarget.dataset.g;
   ev.dataTransfer.effectAllowed = 'move';
   // Firefox will not start a drag unless something is set.
   try { ev.dataTransfer.setData('text/plain', key); } catch (e) { /* ignore */ }
@@ -12202,7 +12317,7 @@ function cmpDragStart(ev, key) {
 }
 
 function cmpDragOver(ev, key) {
-  if (!CMP_DRAG || key === CMP_DRAG) return;
+  if (!CMP_DRAG || key === CMP_DRAG || ev.currentTarget.dataset.g !== CMP_DRAG_G) return;
   ev.preventDefault();
   ev.dataTransfer.dropEffect = 'move';
   const el = ev.currentTarget;
@@ -12351,6 +12466,7 @@ function cmpStatRenameKey(ev, i) {
 // on that type (cmpLoadNamesAndSteps).
 let CMP_ALIAS = {};           // chart type -> {sample key -> name shown}
 let CMP_NAME_EDIT = null;     // the sample whose name is being edited
+let CMP_NAME_AT = '';         // the row it is edited in, where each of its curves has one of its own (grouped by step)
 let CMP_NAME_DRAFT = '';      // what is typed so far, kept across redraws
 let CMP_NAME_FRESH = false;   // a new field, whose text is selected once
 let CMP_NAME_SEL = null;      // [start, end] of the selection in it, kept across redraws
@@ -12361,9 +12477,10 @@ const cmpCaret = el => { CMP_NAME_SEL = [el.selectionStart, el.selectionEnd]; };
 // otherwise the name shown, a click to edit it, and ↺ back to the stored one
 // when another is shown. The key rides in a data attribute rather than in the
 // handlers' text, where a quote in it would be read after the page decodes it.
-function cmpNameHtml(k, stored) {
+// `at`: the row, where the sample's name is on more than one.
+function cmpNameHtml(k, stored, at) {
   const alias = cmpAliasOf(k), shown = alias || stored || '—';
-  if (CMP_NAME_EDIT === k) {
+  if (CMP_NAME_EDIT === k && (!at || CMP_NAME_AT === at)) {
     return `<input class="cmp-rename" data-k="${escapeAttr(k)}" value="${escapeAttr(CMP_NAME_DRAFT)}"
       aria-label="Name shown for ${escapeAttr(stored || k)}"
       oninput="CMP_NAME_DRAFT=this.value;cmpCaret(this)" onkeyup="cmpCaret(this)"
@@ -12371,16 +12488,17 @@ function cmpNameHtml(k, stored) {
       onblur="if (!CMP_DRAWING) cmpRenameCommit(this.dataset.k)"
       onkeydown="cmpRenameKey(event,this.dataset.k)">`;
   }
-  return `<button type="button" class="nm cmp-rename-target" data-k="${escapeAttr(k)}"
-      data-help="cmp.rename" onclick="cmpRename(this.dataset.k)"${alias
+  return `<button type="button" class="nm cmp-rename-target" data-k="${escapeAttr(k)}"${at ? ` data-at="${escapeAttr(at)}"` : ''}
+      data-help="cmp.rename" onclick="cmpRename(this.dataset.k${at ? ',this.dataset.at' : ''})"${alias
         ? ` data-note="${escapeAttr(`Stored as ${stored}.`)}"` : ''}>${escapeHtml(shown)}</button>`
     + (alias ? `<span class="cmp-act" role="button" data-k="${escapeAttr(k)}"
         aria-label="${escapeAttr(`Back to the stored name, ${stored}`)}" data-help="cmp.restore"
         data-note="${escapeAttr(`Stored as ${stored}.`)}" onclick="cmpSetAlias(this.dataset.k,'')">↺</span>` : '');
 }
-function cmpRename(k) {
+function cmpRename(k, at) {
   const run = cmpRunFor(k);
   CMP_NAME_EDIT = k;
+  CMP_NAME_AT = at || '';
   CMP_NAME_DRAFT = cmpNameOf(k, run && run.sample_name);
   CMP_NAME_FRESH = true;
   CMP_NAME_SEL = null;
@@ -12404,17 +12522,18 @@ function cmpSetAlias(k, name, left) {
 // keyboard, the focus goes back to the name (Enter, Escape), or on to the
 // next sample's (Tab) or the one before (Shift+Tab), as the legend is drawn
 // again (cmpFocusRename).
-let CMP_NAME_REFOCUS = null;  // { k, by: 0 | 1 | -1 }
+let CMP_NAME_REFOCUS = null;  // { k, by: 0 | 1 | -1 }; a group's name { g: its value, by }; a statistic's { stat, by }
 function cmpRenameCommit(k) { if (CMP_NAME_EDIT === k) cmpSetAlias(k, CMP_NAME_DRAFT, true); }
 function cmpRenameKey(ev, k) {
   // Left by the keyboard: no press to wait for.
   if (ev.key === 'Enter' || ev.key === 'Tab') CMP_PRESS = null;
-  if (ev.key === 'Enter') { ev.preventDefault(); CMP_NAME_REFOCUS = { k, by: 0 }; ev.target.blur(); }
-  else if (ev.key === 'Tab') { ev.preventDefault(); CMP_NAME_REFOCUS = { k, by: ev.shiftKey ? -1 : 1 }; ev.target.blur(); }
+  const at = CMP_NAME_AT;
+  if (ev.key === 'Enter') { ev.preventDefault(); CMP_NAME_REFOCUS = { k, at, by: 0 }; ev.target.blur(); }
+  else if (ev.key === 'Tab') { ev.preventDefault(); CMP_NAME_REFOCUS = { k, at, by: ev.shiftKey ? -1 : 1 }; ev.target.blur(); }
   else if (ev.key === 'Escape') {
     ev.preventDefault();
     CMP_NAME_EDIT = null; CMP_NAME_DRAFT = ''; CMP_NAME_SEL = null;
-    CMP_NAME_REFOCUS = { k, by: 0 };
+    CMP_NAME_REFOCUS = { k, at, by: 0 };
     cmpRender();
   }
 }
@@ -12508,16 +12627,18 @@ function cmpAfterSelEnd(ev) {
 function cmpFocusRename() {
   const back = CMP_NAME_REFOCUS;
   CMP_NAME_REFOCUS = null;
-  if (back && CMP_NAME_EDIT === null && CMP_STAT_EDIT === null) {
+  if (back && CMP_NAME_EDIT === null && CMP_STAT_EDIT === null && GRP_EDIT === null) {
     const box = document.getElementById('cmpCurves');
     const all = box ? [...box.querySelectorAll('.cmp-rename-target')] : [];
-    const i = all.findIndex(b => (back.k != null ? b.dataset.k === back.k : b.dataset.stat === String(back.stat)));
+    const i = all.findIndex(b => (back.k != null ? b.dataset.k === back.k && (!back.at || b.dataset.at === back.at)
+      : back.g != null ? !!GRP_NOW && b.dataset.g != null && GRP_NOW.groups[b.dataset.g].v === back.g
+      : b.dataset.stat === String(back.stat)));
     if (i < 0) return;
     const to = all[i + back.by] || (back.by ? cmpFocusPast(box, back.by) : null);
     if (to) to.focus();
     return;
   }
-  if (CMP_STAT_EDIT === null && CMP_NAME_EDIT === null) return;
+  if (CMP_STAT_EDIT === null && CMP_NAME_EDIT === null && GRP_EDIT === null) return;
   const f = document.querySelector('#cmpCurves .cmp-rename');
   if (!f) return;
   if (document.activeElement !== f) f.focus();
@@ -13319,6 +13440,21 @@ function cpCurves(X, A) {
   const colours = cpColours(X.fam), vocab = cpSeriesVocab(X.fam, X, A);
   return (CP.curves[X.fam] || []).map(id => cpCurve(id, X, A, colours, vocab)).filter(Boolean);
 }
+// The legend's order of curves: by sample, left before right, then by marker and series.
+const cpByRow = (p, q) => p.sample - q.sample || (p.side === q.side ? 0 : p.side === 'L' ? -1 : 1)
+  || p.shapeIx - q.shapeIx || p.si - q.si;
+// The curves as the legend's groups take them (grpRead), in its order. A series' step is in its id, listed yet or not; its
+// conditions are its step's, or what a test's series is named by, where that is not the whole test (`one`).
+const cpItems = all => all.slice().sort(cpByRow).map(c => ({ id: c.id, key: c.key, run: cmpRunFor(c.key),
+  step: c.sid.startsWith('s:') ? c.sid.slice(2) : cpStepOf(c),
+  cond: c.sub || (c.sid.startsWith('s:') || (c.q.dur && c.q.dur.one) ? '' : c.label), c }));
+// The chart's curves, coloured as the legend's groups have them.
+function cpPainted(X, A) {
+  const all = cpCurves(X, A);
+  GRP_NOW = grpRead(cpItems(all), cpSamplesOf(X.fam));
+  if (GRP_NOW) all.forEach(c => { c.color = GRP_NOW.paint.get(c.id); });
+  return all;
+}
 
 // ── state changes ───────────────────────────────────────────────
 // The plot changed: what opening a view left out, or what Export saved, is
@@ -13915,6 +14051,8 @@ function cpChart(X, A, all) {
         + ` text-anchor="middle">${cmpFmtTick(v, xs.step, xs.log)}</text>`; });
     }
   });
+  // The curve a line, its markers or a band is of, where the legend is grouped (grpPoint).
+  const of = c => (GRP_NOW ? ` data-c="${escapeAttr(c.id)}"` : '');
   // High–low bands first, under every line, each clipped to its panel: along
   // a part's highs and back along its lows, in its sample's colour, as the
   // Durability — OCV chart draws them; a part of one bin is a short bar.
@@ -13931,7 +14069,7 @@ function cpChart(X, A, all) {
         const rest = (band || []).filter(p => ok(p) && (!xs.log || p[0] > 0));
         [at0, rest].forEach(pts => {
           if (!pts.length) return;
-          g += `<path class="band hl" d="${cpBandPath(pts, xpx, s.px)}" fill="${c.color}"><title>${escapeHtml(
+          g += `<path class="band hl"${of(c)} d="${cpBandPath(pts, xpx, s.px)}" fill="${c.color}"><title>${escapeHtml(
             `${cmpNameOf(c.key, c.stored)} · ${c.q.name} · ${c.label} · high–low of each bin`)}</title></path>`;
         });
       });
@@ -13986,12 +14124,12 @@ function cpChart(X, A, all) {
     const d = cpPath(parts.flatMap(pts => cpClip(pts, b)));
     const title = `<title>${escapeHtml(`${cmpNameOf(c.key, c.stored)} · ${c.q.name} · ${c.label}`)}</title>`;
     if (d) {
-      lines += `<path class="ln" d="${d}" stroke="${c.color}"${c.dash ? ` stroke-dasharray="${c.dash}"` : ''}>`
+      lines += `<path class="ln"${of(c)} d="${d}" stroke="${c.color}"${c.dash ? ` stroke-dasharray="${c.dash}"` : ''}>`
         + `${title}</path>`;
     }
     const m = cpMarks(c, parts, b, xs.zero);
     if (m) {
-      marks += `<path class="cp-mk" d="${m}" stroke="${c.color}"`
+      marks += `<path class="cp-mk"${of(c)} d="${m}" stroke="${c.color}"`
         + ` fill="${c.side === 'L' || !c.shape ? c.color : 'var(--surface)'}">${title}</path>`;
     }
   });
@@ -14090,12 +14228,13 @@ function cpRender() {
   cpResolvePending();
   CP_ACT.axes = []; CP_ACT.opts = []; CP_ACT.legend = [];
   const X = cpX(), fam = X.fam, A = CP.assign[fam] || {};
-  const all = cpCurves(X, A);
+  const all = cpPainted(X, A);
   const ch = cpChart(X, A, all);
   cpFit(ch.W, ch.H);
   document.getElementById('cmpChart').innerHTML = ch.svg;
   document.getElementById('cpAxes').innerHTML = cpAxesHtml(X, A, ch);
   document.getElementById('cmpOpts').innerHTML = cpOptsHtml(X, ch);
+  grpDrawBar(cpItems(all));
   cpRenderLegend(X, A, all, ch);
   cpRenderNotes(X, A, all, ch);
   document.getElementById('cmpCount').textContent =
@@ -14105,6 +14244,7 @@ function cpRender() {
   document.getElementById('cmpCurveCount').textContent = String(shown);
   document.getElementById('cmpExport').disabled = !shown || CP_EXPORTING || CMP_EXPORTING;
   cmpFocusRename();
+  grpPoint(GRP_HOT);
   cmpWireChart();
   cmpObserveSize();
   cpRenderPick();
@@ -14257,29 +14397,34 @@ function cpOptsHtml(X, ch) {
       Each y axis takes its own range, tick step and scale, above.</span>`;
 }
 // The legend: a group per sample, in colour order (drag to reorder, click the
-// name to rename it for the plots), a row per curve.
+// name to rename it for the plots), a row per curve; and headings over them
+// once it is grouped (grpHtml).
 function cpRenderLegend(X, A, all, ch) {
   const fam = X.fam, colours = cpColours(fam);
-  const html = [...colours.keys()].map(k => {
-    const rows = all.filter(c => c.key === k).sort((p, q) =>
-      (p.side === q.side ? 0 : p.side === 'L' ? -1 : 1) || p.shapeIx - q.shapeIx || p.si - q.si);
+  // A sample's curves, under its name. `i`: its group's place, where the legend is grouped by what a sample is.
+  const sampleHtml = (k, rows, i) => {
     if (!rows.length) return '';
     const run = cmpRunFor(k), stored = run ? String(run.sample_name || k) : k;
     // Off the chart altogether: its curves of quantities off the axes too.
     const ids = (CP.curves[fam] || []).filter(id => (cpParse(id) || [])[0] === k);
-    return `<div class="cmp-grp" draggable="${CMP_NAME_EDIT === k ? 'false' : 'true'}" data-cmpkey="${escapeAttr(k)}"
+    return `<div class="cmp-grp" draggable="${CMP_NAME_EDIT === k ? 'false' : 'true'}" data-cmpkey="${escapeAttr(k)}"${
+        i == null ? '' : ` data-g="${i}" data-hot="s${escapeAttr(k)}"`}
         ondragstart="cmpDragStart(event,this.dataset.cmpkey)" ondragover="cmpDragOver(event,this.dataset.cmpkey)"
         ondragleave="cmpDragLeave(event)" ondrop="cmpDrop(event,this.dataset.cmpkey)" ondragend="cmpDragEnd()">
       <div class="cmp-grphead">
-        <span class="cmp-handle" title="Drag to reorder — order sets the colour">⠿</span>
-        <span class="cmp-sw" style="background:${colours.get(k)}"></span>
+        <span class="cmp-handle" title="${grpHandle(i)}">⠿</span>
+        <span class="cmp-sw" style="background:${grpTint(k) || colours.get(k)}"></span>
         ${cmpNameHtml(k, run ? run.sample_name : '')}${run ? sdInfoHtml('leg', run) : ''}
         <span class="cnt">${rows.length}</span>
         <span class="cmp-act" role="button" aria-label="${escapeAttr('Remove ' + cmpNameOf(k, stored))}"
           data-help="cmp.drop.sample" onclick="${cpOn('legend', () => cpDropCurves(fam, ids))})">×</span>
       </div>
       ${run ? sdLineHtml(run, true) : ''}
-      <div class="cmp-steps">${rows.map(c => {
+      <div class="cmp-steps">${rows.map(c => rowHtml(c)).join('')}</div></div>`;
+  };
+  // A curve's row. `at`: its group, under a step or conditions, where its sample's name goes before its quantity, with
+  // its series only where that is more than the heading says.
+  const rowHtml = (c, at) => {
         // Nothing of it a log axis can draw (cpChart): not drawn, and why.
         const blank = !c.why && !c.loading && !!(ch && ch.blank && ch.blank.has(c.id));
         const off = !!CP.hidden[c.id] || !!c.why || c.loading || blank;
@@ -14287,20 +14432,27 @@ function cpRenderLegend(X, A, all, ch) {
         const cond = c.why ? 'Not drawn: ' + c.why : blank ? 'Not drawn: ' + CP_BLANK
           : c.label + (c.sub ? ' — ' + c.sub : '');
         const kv = c.why || c.loading || blank ? [] : cpKv(c, X, ch && ch.can);
-        const what = `${c.q.name}, ${c.label}`;
-        return `<div class="cmp-strow cp-row${off ? ' off' : ''}" title="${escapeAttr(cond)}">
-          <span class="cmp-scol1">${cpKey(c.color, c.dash, c.shape, c.side)}
-            <span class="cp-qn">${escapeHtml(c.q.name)}</span><span class="cond">${escapeHtml(ser)}</span></span>
+        const what = at ? `${cmpNameOf(c.key, c.stored)}, ${c.q.name}, ${c.label}` : `${c.q.name}, ${c.label}`;
+        const run = at && cmpRunFor(c.key), said = at ? [ser === at.text ? '' : ser, at.mixed ? c.sub : ''].filter(Boolean).join(' · ') : ser;
+        return `<div class="cmp-strow cp-row${off ? ' off' : ''}"${at ? ` data-hot="s${escapeAttr(c.key)}"` : ''} title="${
+          escapeAttr(at ? `${cmpNameOf(c.key, c.stored)} · ${c.q.name} · ${cond}` : cond)}">
+          ${at ? '<span class="cmp-gline">' : ''}<span class="cmp-scol1">${cpKey(c.color, c.dash, c.shape, c.side)}
+            ${at ? cmpNameHtml(c.key, run ? run.sample_name : '', c.id) : ''}<span class="cp-qn">${escapeHtml(c.q.name)}</span>${
+              at && !said ? '' : `<span class="cond">${escapeHtml(said)}</span>`}</span>
           <span class="cmp-scol2"><span class="cp-tag">${escapeHtml(c.side + ' · ' + c.q.unit)}</span>${
             kv.map(m => `<span class="cmp-kv"><span class="k">${escapeHtml(m.k)}</span><span class="v">${
-              escapeHtml(m.v)}</span></span>`).join('')}</span>
+              escapeHtml(m.v)}</span></span>`).join('')}</span>${at ? '</span>' : ''}
           <span class="cmp-sacts">${c.q.band && !c.why && !c.loading && !blank ? cpBandAct(c) : ''}
             <span class="cmp-act" role="button" aria-label="${escapeAttr((CP.hidden[c.id] ? 'Show ' : 'Hide ') + what)}"
               data-help="cmp.step.toggle" onclick="${cpOn('legend', () => cpToggleHidden(c.id))})">${CP.hidden[c.id] ? '○' : '●'}</span>
             <span class="cmp-act" role="button" aria-label="${escapeAttr('Remove ' + what)}"
               data-help="cmp.step.x" onclick="${cpOn('legend', () => cpDropCurves(fam, [c.id]))})">×</span></span>
-        </div>`; }).join('')}</div></div>`;
-  }).join('');
+        </div>`; };
+  const html = (GRP_NOW
+    ? GRP_NOW.groups.map((g, i) => grpHtml(g, i, GRP_NOW.own
+        ? `<div class="cmp-gcurves">${g.items.map(it => rowHtml(it.c, g)).join('')}</div>`
+        : g.keys.map(k => sampleHtml(k, g.items.filter(it => it.key === k).map(it => it.c), i)).join('')))
+    : [...colours.keys()].map(k => sampleHtml(k, all.filter(c => c.key === k).sort(cpByRow)))).join('');
   document.getElementById('cmpCurves').innerHTML = html
     || '<div class="cmp-empty" style="padding:26px 16px;font-size:12px">No curves yet. Add them from the list below.</div>';
 }
@@ -14489,7 +14641,7 @@ function cpRenderPick() {
       pass.forEach(se => {
         const id = cpId(k, q.id, se.sid), on = have.has(id);
         real.push(id);
-        const color = colours.get(k) || '#8a97a8';
+        const color = grpChip(id, k, colours.get(k)) || '#8a97a8';
         chips.push(`<button type="button" class="cp-chip${on ? ' on' : ''}" aria-pressed="${on}"
             data-note="${escapeAttr(`${q.name}, ${se.label}${se.sub ? ' — ' + se.sub : ''} (${a.side === 'L' ? 'left' : 'right'})`)}"
             data-help="cmp.cp.curve" onclick="${cpOn('pick', () => cpToggleCurve(fam, id))})">${
@@ -14591,9 +14743,8 @@ function cpLife(run, fam) {
 // are named as the legend names them.
 async function cpExport() {
   const X = cpX(), A = CP.assign[X.fam] || {};
-  // In the legend's order: by sample, then left before right, by marker and series.
-  const all = cpCurves(X, A).filter(c => !CP.hidden[c.id]).sort((p, q) => p.sample - q.sample
-    || (p.side === q.side ? 0 : p.side === 'L' ? -1 : 1) || p.shapeIx - q.shapeIx || p.si - q.si);
+  // In the legend's order: by group, by sample, then left before right, by marker and series.
+  const all = grpSorted(cpPainted(X, A).filter(c => !CP.hidden[c.id]).sort(cpByRow), c => c.id);
   const drawn = all.filter(c => !c.why && !c.loading && c.segs.length);
   // As the chart was drawn (CP_CH): the curves it drew nothing of, and what
   // each log axis left out.
@@ -14601,14 +14752,28 @@ async function cpExport() {
   const shown = drawn.filter(c => !blank.has(c.id)).length;
   const AX = cpAxesOf(X.fam, X, A), sc = CP.scale[X.fam] || {};
   const surface = getComputedStyle(document.documentElement).getPropertyValue('--surface').trim() || '#ffffff';
-  const rows = all.filter(c => !c.loading).map(c => ({
+  const rows = grpRows(all.filter(c => !c.loading).map(c => [c.id, {
     color: c.color, dash: c.dash, weight: 2,
     glyph: c.shape ? { shape: c.shape, fill: c.side === 'L' ? c.color : surface } : null,
     name: cmpNameOf(c.key, c.stored),
     note: `${c.q.name} · ${c.label}${c.sub ? ' — ' + c.sub : ''} · ${c.side === 'L' ? 'left' : 'right'}, ${c.q.unit}`
       + (c.shade && !blank.has(c.id) ? ' · high–low shaded' : '') + (c.why ? ` · not drawn: ${c.why}`
         : blank.has(c.id) ? ' · not drawn: at or under 0 on a log axis' : ''),
-    kv: {} }));
+    kv: {} }]));
+  // For the workbook, as the legend has them now: the image is saved first,
+  // and the legend may be grouped otherwise by then.
+  const curves = drawn.map(c => ({
+    key: c.key, name: cmpNameOf(c.key, c.stored), stored: c.stored, quantity: c.q.name,
+    unit: c.q.unit, axis: `${c.side === 'L' ? 'Left' : 'Right'} (${c.q.unit})`,
+    series: c.label, cond: c.sub,
+    src: c.src.plot ? { analysis: 'fc_durability', step: '', plot_type: c.src.plot, points: true }
+      : { analysis: c.src.analysis, step: c.src.step },
+    // A curve with a high–low band: whether the chart shades it, so the
+    // workbook carries each bin's low and high, or says it is off.
+    ...(c.banded ? { band: c.shade } : {}),
+    // The heading it is under (December 2026).
+    ...grpSent(c.id),
+    pick: c.pick }));
   const axisText = side => AX[side].map((ax, i) => ({
     side: `${side === 'L' ? 'Left' : 'Right'} axis${AX[side].length > 1 ? ' ' + (i + 1) : ''}`,
     text: ax.qs.map(q => q.name).join(', ') + ` (${ax.unit}${sc[ax.key] === 'log' ? ', log' : ''})` }));
@@ -14636,7 +14801,7 @@ async function cpExport() {
     try {
       savedPng = await cmpDownloadPng(png, {
         sel: '#cmpChart svg', title: `Custom plot — against ${X.lower}`, rows, nameCol: 'Sample',
-        bits: [`${shown} curve${shown === 1 ? '' : 's'}`,
+        bits: [`${shown} curve${shown === 1 ? '' : 's'}`, ...grpBits(),
                CP.layout === 'stack' && AX.L.length + AX.R.length > 1 ? 'stacked panels' : 'overlaid']
           .concat(ranged ? ['ranges set'] : [])
           .concat(cpLostBit(X, ch.lost)) });
@@ -14650,16 +14815,7 @@ async function cpExport() {
         x: X.key, xtitle: X.title, xaxis: cpXTitle(X, cpXLog(X)), title: `Custom plot against ${X.lower}`,
         layout: CP.layout === 'stack' ? 'stacked panels' : 'overlaid',
         exported: new Date().toLocaleString(), axes: axisText('L').concat(axisText('R')),
-        curves: drawn.map(c => ({
-          key: c.key, name: cmpNameOf(c.key, c.stored), stored: c.stored, quantity: c.q.name,
-          unit: c.q.unit, axis: `${c.side === 'L' ? 'Left' : 'Right'} (${c.q.unit})`,
-          series: c.label, cond: c.sub,
-          src: c.src.plot ? { analysis: 'fc_durability', step: '', plot_type: c.src.plot, points: true }
-            : { analysis: c.src.analysis, step: c.src.step },
-          // A curve with a high–low band: whether the chart shades it, so the
-          // workbook carries each bin's low and high, or says it is off.
-          ...(c.banded ? { band: c.shade } : {}),
-          pick: c.pick })) }),
+        curves }),
     });
     if (!r.ok) {
       const d = await r.json().catch(() => null);
@@ -15927,11 +16083,11 @@ function cmpSaveView() {
   if (!name) return;
   if (views[name] && !confirm(`Replace the saved view "${name}"?`)) return;
 
-  // A custom plot is kept whole: its x, axes, curves, ranges and layout, and
-  // the names its samples are shown under.
+  // A custom plot is kept whole: its x, axes, curves, ranges and layout, the
+  // names its samples are shown under, and what its legend is grouped by.
   if (custom) {
     views[name] = { type: CP_TYPE, cp: cpSnapshot(), alias: { ...(CMP_ALIAS[CP_TYPE] || {}) },
-                    saved: new Date().toISOString() };
+                    group: grpSaved(), saved: new Date().toISOString() };
     if (cmpWriteViews(views)) cmpRenderViews(name);
     return;
   }
@@ -15951,6 +16107,8 @@ function cmpSaveView() {
     // The names samples are shown under on this chart, kept with this view
     // and no other.
     alias: { ...(CMP_ALIAS[CMP_TYPE] || {}) },
+    // What the legend is grouped by, and its groups' names (December 2026).
+    group: grpSaved(),
     // Statistical curves are part of the comparison, not decoration on it.
     // Only the definition is stored; the series are refetched like any other.
     stats: CMP_STATS.map(st => ({ ...st })),
@@ -16060,7 +16218,9 @@ function cmpLoadView(name) {
 // custom plot's when a standard view opens, and the other way round). One
 // saved before either has none; anything not a number, or not a name, is
 // let go. The custom plot keeps its spacings in its own state (cpRestore).
+// Its groups and their names come with it too (grpOpen).
 function cmpLoadNamesAndSteps(v) {
+  grpOpen(v.group);
   const st = v.step && typeof v.step === 'object' ? v.step : {};
   const num = x => (typeof x === 'number' && isFinite(x) ? x : null);
   if (CMP_TYPE !== CP_TYPE) CMP_STEPS = { ...CMP_STEPS, [CMP_TYPE]: { x: num(st.x), y: num(st.y),
@@ -16140,6 +16300,7 @@ function cmpExportRows() {
                 kv: Object.fromEntries(Object.entries(data.kv).map(([k, v]) =>
                       [k, `${fmtNum(v.mean)} ±${fmtNum(v.sd)}` + cmpElxUnitText(k)])) });
   });
+  const curves = [];                  // [a curve's id, its row]
   cmpSelected().forEach(u => {
     if (CMP_HIDDEN.has(cmpKey(u.key, u.step))) return;
     const run = cmpRunFor(u.key);
@@ -16179,15 +16340,16 @@ function cmpExportRows() {
     const sr = CMP_SERIES.get(cmpKey(u.key, CMP_TYPE + '::' + u.step));
     const why = cmpUndrawn(u.key, sr);
     const cyc = cmpElxType(CMP_TYPE) && !why ? cmpElxNote(sr) : '';
-    rows.push({ color: cmpColorOf(u.key), dash: cmpDashOf(u.step), weight: 2,
+    curves.push([cmpCurveId(u.key, u.step), { color: cmpColorOf(u.key, u.step), dash: cmpDashOf(u.step), weight: 2,
                 name: cmpNameOf(u.key, run && run.sample_name),
                 note: `${u.step}${u.cond ? ' · ' + u.cond : ''}`
                       + (cyc ? ' · ' + cyc : '')
                       + (cmpActNote(u.key, u.step, sr) ? ' · ' + cmpActNote(u.key, u.step, sr) : '')
                       + (cmpBanded(u) ? ' · high–low shaded' : '')
-                      + (why ? ` · not drawn: ${why}` : ''), kv });
+                      + (why ? ` · not drawn: ${why}` : ''), kv }]);
   });
-  return rows;
+  // Under their groups' headings, as the legend has them.
+  return rows.concat(grpRows(curves));
 }
 
 // `spec` supplies the chart's own title and legend rows. Parameterising only
@@ -16221,7 +16383,16 @@ function cmpFitNote(name, note, room) {
   while (t.length > 1 && !fits(t + '…')) t = t.slice(0, -1);
   return t + '…';
 }
+// A text cut to a width in an exported image, for an ellipsis, measured as its notes are (cmpFitNote).
+function cmpFitText(text, px, weight, room) {
+  const at = t => Math.max(cmpMeasure(t, `${weight} ${px}px 'Outfit', sans-serif`), cmpMeasure(t, `${weight} ${px}px sans-serif`));
+  let t = String(text || '');
+  if (at(t) <= room) return t;
+  while (t.length > 1 && at(t + '…') > room) t = [...t].slice(0, -1).join('');
+  return t + '…';
+}
 function cmpSvgToPng(scale, spec) {
+  if (GRP_HOT) grpPoint('');          // nothing of the chart faded for what is pointed at
   const sp = spec || {};
   const live = document.querySelector(sp.sel || '#cmpChart svg');
   if (!live) return null;
@@ -16312,7 +16483,8 @@ function cmpSvgToPng(scale, spec) {
     bits = (sp.bits || []).slice();
   } else {
     heading = `${t.title || t.label || CMP_TYPE} — comparison`;
-    bits = [`${rows.length} curve${rows.length === 1 ? '' : 's'}`];
+    const n = rows.filter(r => !r.head).length;
+    bits = [`${n} curve${n === 1 ? '' : 's'}`, ...grpBits()];
     if (CMP_TYPE === 'polcurve' && CMP_OPT.irfree) bits.push('iR-free');
     if (CMP_TYPE === 'polcurve' && CMP_OPT.power) bits.push('power density');
     bits.push(...cmpElxBits());
@@ -16341,8 +16513,9 @@ function cmpSvgToPng(scale, spec) {
     if (at >= 0 && wide(lines[at] + ' · ' + b) <= w - 28) lines[at] += ' · ' + b;
     else lines.push(b);
   });
-  const TOP = 34 + 13 * Math.max(0, lines.length - 1), ROW = 26, HEAD = rows.length ? 20 : 0;
-  const legH = rows.length ? HEAD + rows.length * ROW + 18 : 0;
+  // A group's heading (`head`, grpRows) takes a little more than a row, for the rule under it.
+  const TOP = 34 + 13 * Math.max(0, lines.length - 1), ROW = 26, GROUP = 32, HEAD = rows.length ? 20 : 0;
+  const legH = rows.length ? HEAD + rows.reduce((a, r) => a + (r.head ? GROUP : ROW), 0) + 18 : 0;
   const total = TOP + h + legH;
   clone.setAttribute('height', total);
   clone.setAttribute('viewBox', `0 0 ${w} ${total}`);
@@ -16376,6 +16549,16 @@ function cmpSvgToPng(scale, spec) {
       fill: dim, 'font-family': sans, 'font-size': 9.5 }, c)));
     y += 6;
     rows.forEach(r => {
+      if (r.head) {
+        y += GROUP;
+        if (r.color) clone.appendChild(mk('rect', { x: 16, y: y - 11, width: 10, height: 10, rx: 2, fill: r.color }));
+        const nm = mk('text', { x: r.color ? 34 : 16, y: y - 2, fill: ink, 'font-family': sans, 'font-size': 12, 'font-weight': 600 },
+          cmpFitText(r.name, 12, 600, w - (r.color ? 34 : 16) - 14 - 90));
+        nm.appendChild(mk('tspan', { fill: dim, 'font-size': 10.5, 'font-weight': 400 }, '   ' + r.note));
+        clone.appendChild(nm);
+        clone.appendChild(mk('line', { x1: 16, y1: y + 6, x2: w - 14, y2: y + 6, stroke: rule, 'stroke-width': 1 }));
+        return;
+      }
       y += ROW;
       if (r.marker) {
         // Trends tells its series apart by shape, so the key has to show the
@@ -16450,7 +16633,8 @@ async function exportComparison() {
   // Drawn against RH cycles, the server draws against them too, off the same
   // stored map; a sample with none is not on the chart, and is left out.
   const cyc = cmpCycAxis();
-  cmpSelected().forEach(u => {
+  // In the legend's order, each under its group (December 2026).
+  grpSorted(cmpSelected(), u => cmpCurveId(u.key, u.step)).forEach(u => {
     if (CMP_HIDDEN.has(cmpKey(u.key, u.step))) return;
     if (cyc && !CMP_CYC.get(u.key)) return;
     const sr = CMP_SERIES.get(cmpKey(u.key, CMP_TYPE + '::' + u.step));
@@ -16476,7 +16660,8 @@ async function exportComparison() {
                         ...(cyc ? { x: 'cycles' } : {}),
                         // An activation step joined to its sample's earlier ones starts where the chart draws it.
                         ...(CMP_TYPE === 'activation' && CMP_OPT.ajoin ? { offset_h: cmpActOffset(u.key, u.step) } : {}),
-                        ...(CMP_TYPE === 'activation' ? { dash: Math.max(0, cmpStepVocab().indexOf(u.step)) } : {}) }));
+                        ...(CMP_TYPE === 'activation' ? { dash: Math.max(0, cmpStepVocab().indexOf(u.step)) } : {}),
+                        ...grpSent(cmpCurveId(u.key, u.step)) }));
   });
   const btn = document.getElementById('cmpExport');
   const stamp = new Date().toISOString().replace(/[-:]/g, '').slice(0, 15) + 'Z';
@@ -23793,10 +23978,11 @@ function bfPasses(entry, sel, but) {
 }
 
 // A field's values in order: A–Z with numbers as numbers (so ranges by size), then no tape, then Not recorded. Two that
-// read alike as numbers ("ML-02", "ML-2") still have an order of their own, so a tick never moves them.
-function bfOrder(values) {
+// read alike as numbers ("ML-02", "ML-2") still have an order of their own, so a tick never moves them. `text`: how a
+// value reads, where that is not the value (a person's name, for Comparisons' groups).
+function bfOrder(values, text = v => v) {
   const rank = v => (!v ? 2 : v[0] === ' ' ? 1 : 0);
-  return values.slice().sort((a, b) => rank(a) - rank(b) || a.localeCompare(b, undefined, { numeric: true })
+  return values.slice().sort((a, b) => rank(a) - rank(b) || text(a).localeCompare(text(b), undefined, { numeric: true })
     || (a < b ? -1 : a > b ? 1 : 0));
 }
 
@@ -24019,6 +24205,433 @@ function bfRedraw(tab) {
   if (had && (!pop.contains(now) || now.disabled)) {
     (pop.querySelector('.bf-cell.open') || pop.querySelector('.bf-find input')).focus({ preventScroll: true });
   }
+}
+
+// ── Grouping Comparisons' legend (December 2026) ─────────────────────────────────────────────────────────────────────
+// The legend's curves under headings: by what their sample is (its stand, who analysed it, the month it was run), by what
+// its cell was built from (the Cell build filter's fields, loadings in its ranges), or by their own step or conditions. On
+// every chart type, the custom plot too; where a type's curves have no such field (a whole test has no step) the legend is
+// as it is with no groups, and the choice waits for a type that has it.
+//   With Colour by group each group has one of the palette's colours, its own from then on (grpHues), and its samples are
+// shades of it. With it off each sample has the colour it has with no groups, moved on only where another sample of its group
+// has it, so a group's curves are told apart. A sample is one shade, or one colour, in every group it has a curve in
+// (grpDeal). Pointing at a heading, or at a sample under one, brings its curves forward.
+//   A group is the value stored, whatever it is called here. Its name is typed over as a sample's is, for the chart type and
+// the field shown (CMP_GNAME); nothing stored changes. Groups are A–Z until a heading is dragged. A saved view keeps all of
+// it (grpSaved); an exported image has the headings (grpRows), and the server's figure and workbook follow (grpSent).
+const GRP_FIELDS = [['Sample', ['stand', 'who', 'month']], ['Cell build', ['membrane', 'membrane_lot']],
+  ...SB_SIDES.map(side => [side.replace(/^./, c => c.toUpperCase()), BF_ROWS.map(([row]) => sbKey(side, row))]), ['Curve', ['step', 'cond']]];
+const GRP_NAMES = { stand: 'Test stand', who: 'Analysed by', month: 'Run month', step: 'Step', cond: 'Conditions' };
+const GRP_MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+// Nine shades of each of the palette's colours (CMP_PAL), in its order: five apart enough to tell, then four halfway between
+// those. On the dark surface each colour's own first, none so pale that the colour is lost; on the light one, where a pale
+// line hardly shows, all darker. Every one is 3:1 or more on its surface.
+const GRP_SHADES = {
+  dark: [['#47b5ff', '#0c81c1', '#8acbfd', '#239ae2', '#0b6ea7', '#6cc0fe', '#198dd1', '#36a7f0', '#0c77b4'],
+         ['#f87171', '#c74d4f', '#fd9996', '#df5f60', '#b13c40', '#fb8683', '#d35657', '#eb6868', '#bc4547'],
+         ['#4ade80', '#0fa655', '#91efaa', '#1fc266', '#069149', '#71e795', '#17b45d', '#37d073', '#0a9b4f'],
+         ['#fbbf24', '#bd8d08', '#ffd98a', '#dba50b', '#a67c07', '#fdcc62', '#cc9909', '#ebb219', '#b18408'],
+         ['#c084fc', '#955dca', '#d0a7fe', '#aa70e3', '#814bb3', '#c896fd', '#9f66d6', '#b57aef', '#8b54be'],
+         ['#a3e635', '#76ad01', '#bff182', '#8ac90f', '#689903', '#b1ec61', '#80bb08', '#96d725', '#6fa302'],
+         ['#22d3ee', '#119aaf', '#84e6f9', '#10b6ce', '#0a8799', '#5fddf4', '#11a8be', '#1ac4de', '#0e90a4'],
+         ['#fb923c', '#bc6307', '#feb683', '#de7715', '#a25509', '#fda463', '#cd6d0e', '#ec842b', '#af5c08']],
+  light: [['#0683c6', '#025b8b', '#339ce1', '#046ea7', '#05476d', '#218fd3', '#036499', '#0578b6', '#04517c'],
+          ['#bf3d43', '#8e0f20', '#da5c5d', '#a82530', '#700214', '#cd4d50', '#9b1b28', '#b33139', '#7f081a'],
+          ['#089149', '#00642f', '#0fab57', '#017a3b', '#004e23', '#0b9e50', '#006f35', '#048542', '#005929'],
+          ['#9c750e', '#6d5000', '#bc8d06', '#846205', '#553e04', '#ac810b', '#785902', '#906b09', '#614702'],
+          ['#8b4ec2', '#622792', '#a36bda', '#7739ab', '#4d1775', '#975dce', '#6c309e', '#8144b6', '#571f83'],
+          ['#588200', '#3a5804', '#6c9e01', '#496c03', '#2b4300', '#629000', '#416204', '#507702', '#324d02'],
+          ['#0c889a', '#045d6a', '#15a3b9', '#0a7281', '#064852', '#1195a9', '#076775', '#0b7d8d', '#05525e'],
+          ['#b55f05', '#7e4001', '#d6751e', '#994f03', '#633000', '#c56a13', '#8b4702', '#a75704', '#703800']] };
+const GRP_CARET = '<svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" '
+  + 'stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>';
+
+// The field, the switch, and by field the order dragged, what is folded and each group's colour (its place in the palette).
+let GRP = { by: '', colour: true, order: {}, fold: {}, hue: {} };
+let CMP_GNAME = {};           // chart type -> {field -> {a group's value -> the name shown}}
+let GRP_NOW = null;           // the legend's groups as last drawn (grpRead); null with none
+let GRP_EDIT = null;          // the group whose name is being typed, by its value
+let GRP_HOT = '';             // what is pointed at: 'g' and a group's value, 's' and a sample's key, or ''
+let GRP_DRAG = null;          // the group being dragged, by its value
+let GRP_OPTS = '';            // the list of fields as last written
+
+const grpMany = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
+// An object's own value, and the object with one more: a group can be called anything, "constructor" and "__proto__" too.
+const grpAt = (o, v) => (o && Object.prototype.hasOwnProperty.call(o, v) ? o[v] : undefined);
+const grpWith = (o, v, x) => Object.fromEntries([...Object.entries(o || {}).filter(([k]) => k !== v), [v, x]]);
+
+// ── the fields ──
+// What the chart type shown can be grouped by, [[section, fields]]: not a step where its curves are whole tests or a test's
+// series, nor conditions where they are whole tests, nor who analysed a sample with no sign-in.
+function grpFields() {
+  const custom = CMP_TYPE === CP_TYPE, test = custom ? cpX().fam === 'dur' : cmpUnitWord(CMP_TYPE) === 'test';
+  const has = k => (k === 'who' ? !!LK_ME : k === 'step' ? !test : k === 'cond' ? custom || !cmpWholeType(CMP_TYPE) : true);
+  return GRP_FIELDS.map(([name, keys]) => [name, keys.filter(has)]).filter(([, keys]) => keys.length);
+}
+// The field the legend is grouped by, '' for none: the one picked, where the chart type shown has it.
+const grpBy = () => (grpFields().some(([, keys]) => keys.includes(GRP.by)) ? GRP.by : '');
+function grpLabel(field) {
+  if (field === 'step' && CMP_TYPE !== CP_TYPE && cmpUnitWord(CMP_TYPE) === 'cell') return 'Cell';
+  return GRP_NAMES[field] || bfName(field).replace(/^./, c => c.toUpperCase());
+}
+// What a curve ({id, key, run, step, cond}) has for a field, as stored; '' for nothing recorded. Of several who analysed a
+// sample, the one its Analysed by cell shows (ownCell). A run month is the run date's: an analysis date never stands for it.
+function grpValue(it, field) {
+  const run = it.run || {};
+  if (field === 'step' || field === 'cond') return String(it[field] || '');
+  if (field === 'stand') return String(run.stand || '').trim();
+  if (field === 'who') return lkBy(run).slice(-1)[0] || (lkClaims(run)[0] || {}).e || '';
+  if (field === 'month') return String(run.run_date || '').slice(0, 7);
+  return bfListed(run, field);
+}
+// How a value reads. A person is named, you as well: the image and the workbook are for others too.
+function grpText(field, v) {
+  if (!v) return 'Not recorded';
+  if (field === 'who') return grpAt(_viewPeople, v) || (LK_ME && LK_ME.email === v && LK_ME.name) || lkPerson(v);
+  if (field === 'month') return `${GRP_MONTHS[Number(v.slice(5)) - 1] || v.slice(5)} ${v.slice(0, 4)}`;
+  return GRP_NAMES[field] ? v : bfText(field, v);
+}
+// Values in the groups' order: as dragged, new ones after those; else as the Cell build filter lists them (bfOrder), people
+// by their names, and no cell named after those that are.
+function grpOrder(field, values) {
+  const az = bfOrder(values, field === 'who' ? v => grpText(field, v) : undefined), none = az.indexOf(CMP_NOCELL);
+  if (none >= 0) az.push(...az.splice(none, 1));
+  const kept = (GRP.order[field] || []).filter(v => values.includes(v)), last = kept[kept.length - 1] === '' ? kept.splice(-1) : [];
+  return [...kept, ...az.filter(v => !kept.includes(v) && !last.includes(v)), ...last];
+}
+const grpNames = field => (CMP_GNAME[CMP_TYPE] || {})[field] || {};
+
+// ── the groups ──
+// A group's colour, by its value: the one it was given first, whatever comes and goes, on every chart type and wherever its
+// heading is dragged. One that has none takes the first no other has had; when all are taken, one no group here has, and
+// past eight groups the one fewest have. Two that came to share one so are parted once there are colours enough again.
+function grpHues(field, values) {
+  const all = GRP_SHADES.dark.map((_, c) => c), had = GRP.hue[field] || {}, hue = new Map();
+  const uses = c => [...hue.values()].filter(x => x === c).length;
+  let shared = Math.max(0, values.length - all.length);
+  values.forEach(v => {
+    const c = grpAt(had, v);
+    if (c !== undefined && (!uses(c) || shared-- > 0)) hue.set(v, c);
+  });
+  const gone = Object.entries(had).filter(([v]) => !hue.has(v));
+  values.filter(v => !hue.has(v)).forEach(v => {
+    const fresh = all.find(c => !uses(c) && !gone.some(([, x]) => x === c));
+    hue.set(v, fresh !== undefined ? fresh : all.reduce((a, c) => (uses(c) < uses(a) ? c : a)));
+  });
+  GRP = { ...GRP, hue: { ...GRP.hue, [field]: Object.fromEntries([...gone.filter(([, c]) => !uses(c)), ...hue]) } };
+  return hue;
+}
+// Deals each sample one of n numbers for all its groups: from its own on (`from`), the first that fewest of the others in them
+// have, above all in a group with a number for each. Dealt twice, so that each has those after it to go by too.
+function grpDeal(groups, samples, n, from) {
+  const had = groups.map(() => new Array(n).fill(0)), dealt = new Map();
+  const mine = new Map(samples.map(k => [k, groups.flatMap((g, i) => (g.keys.includes(k) ? [[had[i], g.keys.length > n ? 1 : 1000]] : []))]));
+  [1, 2].forEach(() => samples.forEach(k => {
+    const its = mine.get(k), uses = c => its.reduce((a, [h, weight]) => a + h[c] * weight, 0);
+    if (dealt.has(k)) its.forEach(([h]) => { h[dealt.get(k)]--; });
+    let best = from(k) % n;
+    for (let j = 1, c = best; j < n && uses(best); j++) { c = (c + 1) % n; if (uses(c) < uses(best)) best = c; }
+    its.forEach(([h]) => { h[best]++; });
+    dealt.set(k, best);
+  }));
+  return dealt;
+}
+// The groups of the legend's curves (`items`, in the legend's order; `order`, every sample on the chart in it), or null with
+// none: {field, own: whether the field is a curve's own, samples: `order`, groups, paint: each curve's colour by its id,
+// tone: a sample's colour with the switch off, a curve of it on the chart or not}. A group is {v: its value, text: as it
+// reads, name: as shown, named: whether typed, items, keys: its samples, folded, hue: its colour's place, shade: its colour,
+// tint: its samples' colours, cond: under a step, its conditions, mixed: whether they differ}.
+function grpRead(items, order) {
+  const field = grpBy();
+  if (!field) return null;
+  const got = new Map(), names = grpNames(field), fold = GRP.fold[field], own = field === 'step' || field === 'cond';
+  const shades = GRP_SHADES[grpLight() ? 'light' : 'dark'], paint = new Map();
+  items.forEach(it => { const v = grpValue(it, field); if (!got.has(v)) got.set(v, []); got.get(v).push(it); });
+  const values = grpOrder(field, [...got.keys()]), hues = grpHues(field, values);
+  const groups = values.map(v => {
+    const its = got.get(v), text = grpText(field, v), hue = hues.get(v), name = grpAt(names, v);
+    const conds = field === 'step' ? [...new Set(its.map(it => it.cond || ''))] : [];
+    return { v, text, name: name || text, named: !!name, items: its, keys: [...new Set(its.map(it => it.key))], folded: !!grpAt(fold, v),
+             hue, shade: shades[hue][0], tint: new Map(), cond: conds.length > 1 ? 'conditions differ' : conds[0] || '', mixed: conds.length > 1 };
+  });
+  const dealt = grpDeal(groups, order, GRP.colour ? shades[0].length : CMP_PAL.length, k => (GRP.colour ? 0 : order.indexOf(k)));
+  groups.forEach(g => {
+    g.keys.forEach(k => g.tint.set(k, GRP.colour ? shades[g.hue][dealt.get(k)] : CMP_PAL[dealt.get(k)]));
+    g.items.forEach(it => paint.set(it.id, g.tint.get(it.key)));
+  });
+  return { field, own, samples: order, groups, paint, tone: k => (GRP.colour || !dealt.has(k) ? '' : CMP_PAL[dealt.get(k)]) };
+}
+// Whether the page is on its light surface.
+function grpLight() {
+  const m = /^#([0-9a-f]{2})/i.exec(getComputedStyle(document.documentElement).getPropertyValue('--surface').trim());
+  return !!m && parseInt(m[1], 16) > 127;
+}
+// The colour a sample has in its group, '' where its curves are under more than one or it has none on the chart.
+function grpTint(k) {
+  const g = GRP_NOW && !GRP_NOW.own && GRP_NOW.groups.find(x => x.tint.has(k));
+  return g ? g.tint.get(k) : '';
+}
+// A chip's colour in the custom plot's list, for the curve `id` of the sample `k`, whose own colour is `own`: its curve's,
+// else its sample's. '' where it is not known: a curve not on the chart yet, whose step's group would colour it.
+function grpChip(id, k, own) {
+  if (!GRP_NOW) return own;
+  return GRP_NOW.paint.get(id) || (GRP_NOW.own && GRP.colour ? '' : GRP_NOW.tone(k) || grpTint(k) || own);
+}
+// A list in the legend's order: under its groups, else as it is. `id` gives a member's curve.
+function grpSorted(list, id) {
+  if (!GRP_NOW) return list;
+  const by = new Map(list.map(x => [id(x), x]));
+  return GRP_NOW.groups.flatMap(g => g.items.filter(it => by.has(it.id)).map(it => by.get(it.id)));
+}
+// A group with every curve hidden, on either kind of chart.
+const grpOff = g => g.items.every(it => (CMP_TYPE === CP_TYPE ? !!CP.hidden[it.id] : CMP_HIDDEN.has(it.id)));
+// What the colours say, for the line beside the chart types.
+const grpHint = () => (grpBy() && GRP.colour ? 'Colour is the group, its shade the sample' : 'Colour is the sample');
+
+// What dragging a sample's handle does: `i`, its group's place, where the legend is grouped.
+const grpHandle = i => (i == null ? 'Drag to reorder — order sets the colour'
+  : `Drag to reorder within its group — order sets the ${GRP.colour ? 'shade' : 'colour'}`);
+
+// ── the bar and the headings ──
+// The bar over the legend: the fields, each with how many groups it makes of the curves on the chart (`items`), the switch
+// and Fold all. The list is written only when what it says changes, so one left open stays as it is.
+function grpDrawBar(items) {
+  const at = id => document.getElementById(id), by = grpBy();
+  const opts = '<option value="">None</option>' + grpFields().map(([name, keys]) => `<optgroup label="${name}">${keys.map(k =>
+    `<option value="${k}">${escapeHtml(grpLabel(k))}${items.length ? ` (${new Set(items.map(it => grpValue(it, k))).size})` : ''}</option>`)
+    .join('')}</optgroup>`).join('');
+  if (GRP_OPTS !== opts) { at('cmpGroupBy').innerHTML = opts; GRP_OPTS = opts; }
+  at('cmpGroupBy').value = by;
+  at('cmpGroupBar').classList.toggle('on', !!by);
+  at('cmpGroupColour').classList.toggle('on', GRP.colour);
+  at('cmpGroupColour').setAttribute('aria-checked', String(GRP.colour));
+  const groups = GRP_NOW ? GRP_NOW.groups : [];
+  at('cmpGroupFold').textContent = groups.length && groups.every(g => g.folded) ? 'Open all' : 'Fold all';
+  at('cmpGroupFold').disabled = !groups.length;
+  at('cmpNameHint').textContent = by ? 'Click a sample or group name to rename it.' : 'Click a sample’s name to rename it for the plots.';
+}
+// What a group has, of these of its curves: ["2 samples", "4 curves"]; whole tests by their number alone, and under a step or
+// conditions only the curves.
+function grpCount(items) {
+  const n = new Set(items.map(it => it.key)).size, curves = grpMany(items.length, 'curve');
+  if (GRP_NOW.own) return [curves];
+  return CMP_TYPE !== CP_TYPE && cmpUnitWord(CMP_TYPE) === 'test' ? [grpMany(n, 'test')] : [grpMany(n, 'sample'), curves];
+}
+// A group: its heading, over its samples or curves (`body`) unless it is folded. Its colour is before its name, or with the
+// switch off, folded, its samples'.
+function grpHtml(g, i, body) {
+  const off = grpOff(g), name = escapeAttr(g.name), typing = GRP_EDIT === g.v;
+  const sub = typing ? '' : [g.named ? g.text : '', g.cond].filter(Boolean).join(' · ');
+  const tints = GRP.colour ? [g.shade] : g.folded ? [...new Set(g.tint.values())] : [];
+  const count = grpCount(g.items);
+  return `<div class="cmp-group" ondragover="grpDragOver(event,${i})" ondragleave="grpDragLeave(event)" ondrop="grpDragDrop(event,${i})">
+    <div class="cmp-gh${off ? ' off' : ''}" data-hot="g${i}" draggable="${typing ? 'false' : 'true'}" ondragstart="grpDragStart(event,${i})" ondragend="grpDragEnd()">
+      <button type="button" class="cmp-gfold" aria-expanded="${g.folded ? 'false' : 'true'}" aria-label="${g.folded ? 'Open' : 'Fold'} ${name}"
+        data-help="cmp.group.fold" onclick="grpFold(${i})">${GRP_CARET}</button>
+      ${tints.length ? `<span class="cmp-gsws${tints.length > 3 ? ' many' : ''}">${tints.map(c => `<span class="cmp-sw" style="background:${c}"></span>`).join('')}</span>` : ''}
+      ${grpNameHtml(g, i)}${sub ? `<span class="cmp-gsub" title="${escapeAttr(sub)}">${escapeHtml(sub)}</span>` : ''}
+      <span class="cmp-gnote">${count.map((c, j) => `<span>${j ? ' · ' : ''}${c}</span>`).join('')}</span>
+      <span class="cmp-sacts">
+        <button type="button" class="cmp-act" aria-label="${off ? 'Show' : 'Hide'} every curve of ${name}"
+          data-help="cmp.group.toggle" onclick="grpToggle(${i})">${off ? '○' : '●'}</button>
+        <button type="button" class="cmp-act" aria-label="Remove every curve of ${name}"
+          data-help="cmp.group.x" onclick="grpRemove(${i})">×</button></span>
+    </div>${g.folded ? '' : body}</div>`;
+}
+// Its name, as a sample's (cmpNameHtml): a click to type over it, a field while it is typed, and ↺ once it is another.
+function grpNameHtml(g, i) {
+  if (GRP_EDIT === g.v) {
+    return `<input class="cmp-rename" value="${escapeAttr(CMP_NAME_DRAFT)}" aria-label="Name shown for ${escapeAttr(g.text)}"
+      oninput="CMP_NAME_DRAFT=this.value;cmpCaret(this)" onkeyup="cmpCaret(this)" onmouseup="cmpCaret(this)" onselect="cmpCaret(this)"
+      onblur="if (!CMP_DRAWING) grpNameKeep()" onkeydown="grpNameKey(event)">`;
+  }
+  const was = g.named ? ` data-note="${escapeAttr(`Stored as ${g.text}.`)}"` : '';
+  return `<button type="button" class="nm cmp-rename-target${g.v || g.named ? '' : ' none'}" data-g="${i}"
+      data-help="cmp.group.rename" onclick="grpRename(${i})"${was}>${escapeHtml(g.name)}</button>`
+    + (g.named ? `<button type="button" class="cmp-act" aria-label="${escapeAttr(`Back to the stored name, ${g.text}`)}"
+      data-help="cmp.group.restore" onclick="grpRestore(${i})"${was}>↺</button>` : '');
+}
+
+// ── what the bar and the headings do ──
+// The chart is drawn otherwise: what the custom plot says of its last export or opening no longer holds (cpChanged).
+function grpChanged() { if (CMP_TYPE === CP_TYPE) cpChanged(); cmpRender(); }
+function grpSetBy(field) { GRP = { ...GRP, by: field }; GRP_EDIT = null; grpChanged(); }
+function grpSetColour() { GRP = { ...GRP, colour: !GRP.colour }; grpChanged(); }
+// Folds the groups given, or opens them, by their values.
+function grpSetFold(values, on) {
+  const { field } = GRP_NOW, left = Object.entries(GRP.fold[field] || {}).filter(([v]) => !values.includes(v));
+  GRP = { ...GRP, fold: { ...GRP.fold, [field]: Object.fromEntries([...left, ...(on ? values.map(v => [v, true]) : [])]) } };
+}
+function grpFold(i) { const g = GRP_NOW.groups[i]; grpSetFold([g.v], !g.folded); grpAgain(g.v, cmpRender); }
+function grpFoldAll() {
+  if (!GRP_NOW || !GRP_NOW.groups.length) return;
+  grpSetFold(GRP_NOW.groups.map(g => g.v), !GRP_NOW.groups.every(g => g.folded));
+  cmpRender();
+}
+// ● and ○: every curve of the group hidden, or shown again once all of them are.
+function grpToggle(i) {
+  const g = GRP_NOW.groups[i], show = grpOff(g);
+  if (CMP_TYPE === CP_TYPE) {
+    const hidden = { ...CP.hidden };
+    g.items.forEach(it => { if (show) delete hidden[it.id]; else hidden[it.id] = true; });
+    CP.hidden = hidden;
+  } else g.items.forEach(it => { if (show) CMP_HIDDEN.delete(it.id); else CMP_HIDDEN.add(it.id); });
+  grpAgain(g.v, grpChanged);
+}
+// ×: its samples off the chart, as a sample's own × takes one, or where it is of steps or conditions, its curves.
+function grpRemove(i) {
+  const g = GRP_NOW.groups[i], { own } = GRP_NOW;
+  if (CMP_TYPE === CP_TYPE) {
+    const fam = cpX().fam, keys = new Set(g.keys);
+    cpDropCurves(fam, own ? g.items.map(it => it.id) : (CP.curves[fam] || []).filter(id => keys.has((cpParse(id) || [])[0])));
+    return;
+  }
+  if (!own) g.keys.forEach(k => CMP_SEL.delete(k));
+  else g.items.forEach(it => {
+    const steps = CMP_SEL.get(it.key);
+    if (steps) { steps.delete(it.step); if (!steps.size) CMP_SEL.delete(it.key); }
+  });
+  cmpRender();
+}
+// Draws the page again (`draw`) after a heading's own button, which is drawn anew: the keyboard goes back to it.
+function grpAgain(v, draw) {
+  const on = document.activeElement, key = on && on.closest && on.closest('.cmp-gh') ? on.dataset.help : '';
+  draw();
+  const i = key && GRP_NOW ? GRP_NOW.groups.findIndex(g => g.v === v) : -1;
+  const head = i < 0 ? null : document.querySelectorAll('#cmpCurves .cmp-gh')[i], to = head && head.querySelector(`[data-help="${key}"]`);
+  if (to) to.focus({ preventScroll: true });
+}
+
+// ── a group's name, typed over ──
+function grpRename(i) {
+  GRP_EDIT = GRP_NOW.groups[i].v;
+  CMP_NAME_DRAFT = GRP_NOW.groups[i].name;
+  CMP_NAME_FRESH = true;
+  CMP_NAME_SEL = null;
+  cmpRender();
+}
+// A blank name, or the stored one typed back, is the stored one again. `left`: kept as its field is left (cmpSetAlias).
+function grpSetName(v, name, left) {
+  const field = grpBy(), typed = String(name == null ? '' : name).trim(), mine = { ...grpNames(field) };
+  delete mine[v];
+  CMP_GNAME = { ...CMP_GNAME, [CMP_TYPE]: { ...(CMP_GNAME[CMP_TYPE] || {}),
+    [field]: !typed || typed === grpText(field, v) ? mine : grpWith(mine, v, typed) } };
+  GRP_EDIT = null; CMP_NAME_DRAFT = ''; CMP_NAME_SEL = null;
+  if (left) cmpRenderAfterPress(); else cmpRender();
+}
+function grpRestore(i) { CMP_NAME_REFOCUS = { g: GRP_NOW.groups[i].v, by: 0 }; grpSetName(GRP_NOW.groups[i].v, ''); }
+function grpNameKeep() { if (GRP_EDIT !== null) grpSetName(GRP_EDIT, CMP_NAME_DRAFT, true); }
+// As a sample's name (cmpRenameKey): Enter keeps it, Tab keeps it and goes on to the next name, Escape leaves it.
+function grpNameKey(ev) {
+  if (ev.key !== 'Enter' && ev.key !== 'Tab' && ev.key !== 'Escape') return;
+  ev.preventDefault();
+  CMP_NAME_REFOCUS = { g: GRP_EDIT, by: ev.key === 'Tab' ? (ev.shiftKey ? -1 : 1) : 0 };
+  if (ev.key === 'Escape') { GRP_EDIT = null; CMP_NAME_DRAFT = ''; CMP_NAME_SEL = null; cmpRender(); return; }
+  CMP_PRESS = null;                                    // left by the keyboard: no press to wait for
+  ev.target.blur();
+}
+
+// ── a heading dragged ──
+// Its group goes before or after the one it is let go on; a sample is dragged within its own (cmpDragOver).
+function grpDragStart(ev, i) {
+  GRP_DRAG = GRP_NOW.groups[i].v;
+  ev.dataTransfer.effectAllowed = 'move';
+  try { ev.dataTransfer.setData('text/plain', GRP_NOW.groups[i].name); } catch (e) { /* Firefox needs something set */ }
+  ev.currentTarget.parentElement.classList.add('dragging');
+}
+function grpDragOver(ev, i) {
+  if (GRP_DRAG === null || GRP_NOW.groups[i].v === GRP_DRAG) return;
+  ev.preventDefault();
+  ev.dataTransfer.dropEffect = 'move';
+  const el = ev.currentTarget, r = el.getBoundingClientRect(), above = ev.clientY - r.top < r.height / 2;
+  el.classList.toggle('drop-above', above);
+  el.classList.toggle('drop-below', !above);
+}
+function grpDragLeave(ev) {
+  if (!ev.currentTarget.contains(ev.relatedTarget)) ev.currentTarget.classList.remove('drop-above', 'drop-below');
+}
+function grpDragDrop(ev, i) {
+  if (GRP_DRAG === null) return;
+  ev.preventDefault();
+  const src = GRP_DRAG, at = GRP_NOW.groups[i].v, above = ev.currentTarget.classList.contains('drop-above');
+  grpDragEnd();
+  if (src === at) return;
+  // Among every group there is, so that one this chart has no curve of keeps its place: those of the samples picked, and
+  // those placed before.
+  const { field, own, samples, groups } = GRP_NOW, runs = own ? [] : samples.map(cmpRunFor).filter(Boolean);
+  const every = new Set([...groups.map(g => g.v), ...runs.map(run => grpValue({ run }, field)), ...(GRP.order[field] || [])]);
+  const order = grpOrder(field, [...every]).filter(v => v !== src);
+  order.splice(order.indexOf(at) + (above ? 0 : 1), 0, src);
+  GRP = { ...GRP, order: { ...GRP.order, [field]: order } };
+  grpChanged();
+}
+function grpDragEnd() {
+  GRP_DRAG = null;
+  document.querySelectorAll('#cmpCurves .cmp-group').forEach(e => e.classList.remove('dragging', 'drop-above', 'drop-below'));
+}
+
+// ── what is pointed at ──
+// A heading, or a sample under one, pointed at (or reached by the keyboard): its curves stay as they are and the rest of
+// the chart is faded, by classes on the chart as drawn. Nothing fades where none of its curves is drawn.
+function grpOver(ev) {
+  const el = ev.target && ev.target.closest ? ev.target.closest('#cmpCurves [data-hot]') : null, hot = el ? el.dataset.hot : '';
+  const g = hot[0] === 'g' && GRP_NOW ? GRP_NOW.groups[Number(hot.slice(1))] : null;
+  const now = hot[0] === 'g' ? (g ? 'g' + g.v : '') : hot;
+  if (now !== GRP_HOT) grpPoint(now);
+}
+function grpPoint(hot) {
+  GRP_HOT = hot;
+  const svg = document.querySelector('#cmpChart svg');
+  if (!svg) return;
+  const ids = new Set(!hot || !GRP_NOW ? [] : GRP_NOW.groups.flatMap(g => (hot === 'g' + g.v ? g.items
+    : hot[0] === 's' ? g.items.filter(it => it.key === hot.slice(1)) : [])).map(it => it.id));
+  svg.querySelectorAll('.lit').forEach(e => e.classList.remove('lit'));
+  const on = ids.size ? [...svg.querySelectorAll('[data-c]')].filter(e => ids.has(e.dataset.c)) : [];
+  on.forEach(e => e.classList.add('lit'));
+  svg.classList.toggle('pointed', on.length > 0);
+}
+document.addEventListener('mouseover', grpOver);
+document.addEventListener('focusin', ev => { if (ev.target.matches && ev.target.matches(':focus-visible')) grpOver(ev); });
+document.documentElement.addEventListener('mouseleave', () => { if (GRP_HOT) grpPoint(''); });
+
+// ── kept with a view, and sent with an export ──
+// What a saved view keeps: the field, the switch, what is folded, the order dragged, the groups' colours, and the chart type's
+// names.
+function grpSaved() { return { by: GRP.by, colour: GRP.colour, fold: GRP.fold, order: GRP.order, hue: GRP.hue, names: CMP_GNAME[CMP_TYPE] || {} }; }
+// A saved view opened, for its chart type (CMP_TYPE, set before this). One saved before groups opens with none, the switch
+// as it is; its type's names go, as its samples' do. Anything a view edited by hand has that is not of these is let go.
+function grpOpen(saved) {
+  const s = saved && typeof saved === 'object' && !Array.isArray(saved) ? saved : null, str = v => typeof v === 'string';
+  const known = GRP_FIELDS.flatMap(([, keys]) => keys), of = (o, take) => Object.fromEntries(known
+    .map(k => [k, take(o && typeof o === 'object' ? grpAt(o, k) : undefined)]).filter(([, v]) => v));
+  const pairs = (o, ok) => { const got = o && typeof o === 'object' && !Array.isArray(o) ? Object.entries(o).filter(([, v]) => ok(v)) : []; return got.length ? got : null; };
+  GRP = !s ? { ...GRP, by: '' } : { by: known.includes(s.by) ? s.by : '', colour: s.colour !== false,
+    fold: of(s.fold, o => { const got = pairs(o, v => v === true); return got && Object.fromEntries(got); }),
+    order: of(s.order, a => (Array.isArray(a) && a.some(str) ? [...new Set(a.filter(str))] : null)),
+    hue: of(s.hue, o => { const got = pairs(o, v => Number.isInteger(v) && v >= 0 && v < GRP_SHADES.dark.length); return got && Object.fromEntries(got); }) };
+  const names = of(s && s.names, o => { const got = pairs(o, v => str(v) && v.trim()); return got && Object.fromEntries(got.map(([v, n]) => [v, n.trim()])); });
+  CMP_GNAME = { ...CMP_GNAME };
+  if (Object.keys(names).length) CMP_GNAME[CMP_TYPE] = names; else delete CMP_GNAME[CMP_TYPE];
+  GRP_EDIT = null;
+}
+// An exported legend's rows, given as [a curve's id, its row]: under their groups' headings, a group with none of them left
+// out, folded ones as well.
+function grpRows(rows) {
+  if (!GRP_NOW) return rows.map(([, row]) => row);
+  const by = new Map(rows);
+  return GRP_NOW.groups.flatMap(g => {
+    const mine = g.items.filter(it => by.has(it.id));
+    return !mine.length ? [] : [{ head: true, name: g.name, color: GRP.colour ? g.shade : '', note: grpCount(mine)[0] },
+      ...mine.map(it => by.get(it.id))];
+  });
+}
+// The image's word on it: ["grouped by test stand"].
+const grpBits = () => (!GRP_NOW ? [] : [`grouped by ${GRP_NOW.field === 'who' ? 'who analysed it' : grpLabel(GRP_NOW.field).replace(/^./, c => c.toLowerCase())}`]);
+// A curve's group as the server is told it, {} with none: what it is by, its place in the legend (two can read alike), its
+// name as read and as stored, and with Colour by group its colour's place in the palette.
+function grpSent(id) {
+  const at = GRP_NOW ? GRP_NOW.groups.findIndex(x => x.items.some(it => it.id === id)) : -1, g = at < 0 ? null : GRP_NOW.groups[at];
+  return !g ? {} : { group: { by: grpLabel(GRP_NOW.field), place: at, name: g.name, stored: g.text, ...(GRP.colour ? { hue: g.hue } : {}) } };
 }
 
 // ── Sample details: what a sample is and how it did (December 2026) ──────────────────────────────────────────────────

@@ -594,7 +594,7 @@ function real(src) {
      P.win.phSearch(D, 'pt loading', Object.values(menu)).scripts.map(s => s.name).sort(),
      ['Electrolyzer Durability', 'Electrolyzer Pol Curve', 'FC Durability', 'Fuel Cell Full Analysis']);
   eq('real words: every guide starts', Object.keys(D.guides).every(g => { P.H.open(); P.ph('sec', 'guides'); P.ph('start', g); const ok = P.peek().guide && P.peek().guide.id === g; P.ph('end'); return ok; }), true);
-  eq('real words: 47 capabilities, 37 without the admin code', [D.caps.reduce((n, a) => n + a.items.length, 0), D.caps.reduce((n, a) => n + a.items.filter(c => !c.admin).length, 0)], [47, 37]);
+  eq('real words: 48 capabilities, 38 without the admin code', [D.caps.reduce((n, a) => n + a.items.length, 0), D.caps.reduce((n, a) => n + a.items.filter(c => !c.admin).length, 0)], [48, 38]);
 }
 
 // ── the page around Help, in its source ──────────────────────────────────────────────────────────────────────────

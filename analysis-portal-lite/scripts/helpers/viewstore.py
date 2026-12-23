@@ -19,6 +19,7 @@ The viewer is read-only (fork F). Nothing here writes to JSONBin.
 import bisect
 import json
 import math
+import re
 import threading
 import time
 from collections import OrderedDict
@@ -768,6 +769,31 @@ def sidecar_on_cycles(sidecar: Dict[str, Any], hours: List[float],
     return sidecar
 
 
+# The most of a heading's words the page's export carries on, and what no cell
+# of a workbook can hold.
+LEGEND_WORDS_MAX = 200
+_CONTROL = re.compile(r'[\x00-\x1f\x7f-\x9f]')
+
+
+def legend_group(value: Any) -> Optional[Dict[str, Any]]:
+    """The heading a curve is under in a grouped Comparisons legend, as the
+    page sends it with an export (December 2026): `by`, what the legend is
+    grouped by ("Test stand"); `name`, the heading as it shows; `stored`, what
+    is stored; `place`, which heading it is, as two can read alike; and `hue`,
+    its colour's place in the page's palette, None where the chart does not
+    colour by group. None for a curve with no heading."""
+    if not isinstance(value, dict):
+        return None
+    words = {k: ' '.join(_CONTROL.sub(' ', str(value.get(k) or '')).split())[:LEGEND_WORDS_MAX]
+             for k in ('by', 'name', 'stored')}
+    if not words['by'] or not (words['name'] or words['stored']):
+        return None
+    place, hue = (n if isinstance(n, int) and not isinstance(n, bool) and n >= 0 else None
+                  for n in (value.get('place'), value.get('hue')))
+    return {'by': words['by'], 'name': words['name'] or words['stored'], 'stored': words['stored'] or words['name'],
+            'place': place, 'hue': hue}
+
+
 def materialize_for_compare(selections: List[Dict[str, str]],
                             root: Path) -> List[Dict[str, str]]:
     """Stage historical plots for the comparison script.
@@ -855,6 +881,10 @@ def materialize_for_compare(selections: List[Dict[str, str]],
         dash = sel.get('dash')
         if isinstance(dash, int) and not isinstance(dash, bool) and dash >= 0:
             source['dash'] = dash
+        # The heading it is under in the chart's legend (December 2026).
+        group = legend_group(sel.get('group'))
+        if group:
+            source['group'] = group
         sources.append(source)
     return sources
 
@@ -906,7 +936,8 @@ def custom_plot_curves(curves: List[Dict[str, Any]], x: str = '') -> List[Dict[s
     stored where both are numbers, as the chart shades them, else [None,
     None]; None for a part with no band, or none shaded), `band` (for a
     curve with a band: 'shaded', 'none stored' where its plot holds none
-    now, or 'not shaded'; '' for any other) and `reason`: why a curve has no
+    now, or 'not shaded'; '' for any other), `group` (the heading it is under
+    in the legend, legend_group, None for none) and `reason`: why a curve has no
     parts — its plot not stored, its parts no longer where the chart found
     them (stored again since), or, against RH cycles, its test counting none.
     Each record is read once, and each plot once, however many curves come
@@ -920,6 +951,7 @@ def custom_plot_curves(curves: List[Dict[str, Any]], x: str = '') -> List[Dict[s
         c = c if isinstance(c, dict) else {}
         key = str(c.get('key') or '')
         row: Dict[str, Any] = {'key': key, **{f: str(c.get(f) or '') for f in CUSTOM_CURVE_FIELDS},
+                               'group': legend_group(c.get('group')),
                                'parts': [], 'bands': [], 'band': '', 'reason': ''}
         out.append(row)
         src = c.get('src') if isinstance(c.get('src'), dict) else {}

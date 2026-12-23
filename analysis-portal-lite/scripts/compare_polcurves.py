@@ -26,7 +26,8 @@ from openpyxl.styles import Font, PatternFill, Alignment
 from openpyxl.utils import get_column_letter
 
 from scripts.helpers.plot_compare import (
-    find_sidecar, load_sidecar, render_overlay_comparison, is_band_edge
+    find_sidecar, load_sidecar, render_overlay_comparison, is_band_edge,
+    legend_groups, group_shade, group_word, heading, headed_legend
 )
 from scripts.helpers.record import plot_conditions as _index_conditions
 from scripts.helpers.record import _strip_extension, reading_name
@@ -386,6 +387,15 @@ def _parse_metrics_from_text(text_str):
     return result
 
 
+def _put(ws, row, column, value):
+    """A cell, its text as text: openpyxl writes a string that begins with '='
+    as a formula, and a group or a sample can be named one."""
+    cell = ws.cell(row=row, column=column, value=value)
+    if isinstance(cell.value, str) and cell.value.startswith('='):
+        cell.data_type = 's'
+    return cell
+
+
 def export_comparison_excel(items, plot_type, filepath):
     """Side-by-side Excel: Metrics sheet + one sheet per source axis."""
     wb = Workbook()
@@ -433,13 +443,18 @@ def export_comparison_excel(items, plot_type, filepath):
                 all_keys.append(k)
                 seen.add(k)
 
-    if all_keys:  # only create Metrics sheet if any metrics found
+    # Under a grouped legend's headings (December 2026), each sample's: as it
+    # shows, and beside it what is stored, headed by what that is.
+    grouped = legend_groups(items)
+    group_heads = ['Group', grouped[0][0]['by']] if grouped else []
+    first = 2 + len(group_heads)                       # the first metric's column
+    if all_keys or grouped:  # only create Metrics sheet if any metrics found, or groups to give
         ws = wb.create_sheet('Metrics')
-        # Header row: Sample | metric1 | metric2 | ...
+        # Header row: Sample | (Group | what it is by |) metric1 | metric2 | ...
         ws.cell(row=1, column=1, value='Sample').font = hdr_font
         ws.cell(row=1, column=1).fill = hdr_fill
         ws.cell(row=1, column=1).alignment = Alignment(horizontal='center')
-        for ki, k in enumerate(all_keys):
+        for ki, k in enumerate(group_heads + all_keys):
             c = ws.cell(row=1, column=ki + 2, value=k)
             c.font = hdr_font
             c.fill = hdr_fill
@@ -449,7 +464,10 @@ def export_comparison_excel(items, plot_type, filepath):
         # Data rows
         for ri, item in enumerate(items):
             s_label = item['label']
-            ws.cell(row=ri + 2, column=1, value=s_label).font = Font(bold=True)
+            _put(ws, ri + 2, 1, s_label).font = Font(bold=True)
+            if grouped:
+                _put(ws, ri + 2, 2, item['group']['name'])
+                _put(ws, ri + 2, 3, item['group']['stored'])
             for ki, k in enumerate(all_keys):
                 v = sample_metrics.get(s_label, {}).get(k, '')
                 # Try numeric conversion
@@ -458,11 +476,11 @@ def export_comparison_excel(items, plot_type, filepath):
                     import re as _re
                     m = _re.match(r'^([-+]?\d+\.?\d*(?:[eE][-+]?\d+)?)', str(v).strip())
                     if m:
-                        ws.cell(row=ri + 2, column=ki + 2, value=float(m.group(1)))
+                        ws.cell(row=ri + 2, column=ki + first, value=float(m.group(1)))
                     else:
-                        ws.cell(row=ri + 2, column=ki + 2, value=str(v))
+                        ws.cell(row=ri + 2, column=ki + first, value=str(v))
                 except Exception:
-                    ws.cell(row=ri + 2, column=ki + 2, value=str(v))
+                    ws.cell(row=ri + 2, column=ki + first, value=str(v))
         ws.row_dimensions[1].height = 30
 
     # ─────────────────────────────────────────────────────────────────
@@ -494,7 +512,7 @@ def export_comparison_excel(items, plot_type, filepath):
             n_cols_per_sample = 2 * len(traces)
             col_end = col + n_cols_per_sample - 1
 
-            cell = ws.cell(row=1, column=col, value=label)
+            cell = _put(ws, 1, col, label)
             cell.font = label_font
             cell.fill = label_fill
             cell.alignment = Alignment(horizontal='center')
@@ -650,6 +668,7 @@ def _compare_generic(items, output_dir, params):
             'sidecar': it['sidecar'],
             'sample_name': sample_name,
             'band': it.get('band') is not False,
+            'group': it.get('group'),
         })
     if str(plot_type).startswith('fcdur'):
         clean_items = _panels_by_label(clean_items)
@@ -745,7 +764,9 @@ def _plot_type_to_subfolder(plot_type):
 # in the chart's order), dash the step's as the chart dashes it (dash, the
 # step's place among the chart's), else its place among the run's.
 # Every stored point is drawn. Each legend entry carries its curve's j_max,
-# V @ j_max and Duration as its readout gives them. The workbook has a Curves sheet (a
+# V @ j_max and Duration as its readout gives them. Under a grouped legend (December
+# 2026) the entries are under its headings, a run a shade of its group's colour where
+# the chart colours by group. The workbook has a Curves sheet (a
 # row per curve) and a Data sheet (each curve's hours, current density and
 # voltage, every stored point).
 _ACT_HOURS = {'hr': 1.0, 'h': 1.0, 'min': 1 / 60, 's': 1 / 3600}
@@ -814,7 +835,7 @@ def _compare_activation(items, output_dir, params):
         cond = _parse_full_conditions(it.get('filename', ''), it['sidecar'])
         sample = it.get('sample_name', '') or label
         curves.append(dict(got, label=label, sample=sample, offset=float(off) if given else 0.0, joined=given,
-                           run=it.get('run') or sample, dash_at=it.get('dash'),
+                           run=it.get('run') or sample, dash_at=it.get('dash'), group=it.get('group'),
                            step=cond.pop('step', ''), cond=_format_conditions_subtitle(cond, _flows_of(it.get('filename', '')))))
     if not curves:
         raise RuntimeError('No activation figure here has a current density to draw.')
@@ -831,6 +852,12 @@ def _compare_activation(items, output_dir, params):
         c['dash'] = _ACT_DASHES[at % len(_ACT_DASHES)]
         places[c['run']] = places.get(c['run'], 0) + 1
     joined = any(c['joined'] for c in curves)
+    groups = legend_groups(curves)
+    for g, at in groups:
+        runs = list(dict.fromkeys(curves[i]['run'] for i in at))
+        if g['hue'] is not None:
+            for i in at:
+                curves[i]['colour'] = group_shade(g['hue'], runs.index(curves[i]['run']), len(runs))
 
     sub_dir = os.path.join(output_dir, _plot_type_to_subfolder(plot_type))
     os.makedirs(sub_dir, exist_ok=True)
@@ -852,9 +879,9 @@ def _compare_activation(items, output_dir, params):
     if image_format and image_format != 'none':
         plot_path = os.path.join(sub_dir, f'{plot_type}{fname_suffix}.{image_format}')
         try:
-            n = len(curves)
-            fig = plt.figure(figsize=(10.5, 7.0 + 0.22 * n))
-            gs = fig.add_gridspec(4, 1, height_ratios=[2.1, 1.0, 0.1, 0.1 + 0.13 * n], hspace=0.12,
+            n, rows = len(curves), len(curves) + len(groups)
+            fig = plt.figure(figsize=(10.5, 7.0 + 0.22 * rows))
+            gs = fig.add_gridspec(4, 1, height_ratios=[2.1, 1.0, 0.1, 0.1 + 0.13 * rows], hspace=0.12,
                                   left=0.09, right=0.97, top=0.9, bottom=0.01)
             axj = fig.add_subplot(gs[0])
             axv = fig.add_subplot(gs[1], sharex=axj)
@@ -873,11 +900,16 @@ def _compare_activation(items, output_dir, params):
             plt.setp(axj.get_xticklabels(), visible=False)
             fig.suptitle(title, fontsize=15, fontweight='bold', y=0.975)
             fig.text(0.5, 0.935, f"{len(samples)} sample{'' if len(samples) == 1 else 's'} · {n} curve{'' if n == 1 else 's'} · "
-                     + ('steps joined end to end' if joined else 'each from its file’s start') + ' · every point',
+                     + ('steps joined end to end' if joined else 'each from its file’s start') + ' · every point'
+                     + (' · ' + group_word(curves).lower() if groups else ''),
                      ha='center', fontsize=10.5)
-            handles, labels = axj.get_legend_handles_labels()
-            axt.legend(handles, labels, loc='upper center', ncol=1, fontsize=9, bbox_to_anchor=(0.5, 1.0),
-                       handlelength=3.2)
+            how = dict(loc='upper center', ncol=1, fontsize=9, bbox_to_anchor=(0.5, 1.0), handlelength=3.2)
+            if groups:
+                lines = axj.get_lines()                      # a curve each, in their order
+                headed_legend(axt, [e for g, at in groups for e in
+                                    [heading(g), *((lines[i], legend_text(curves[i]), False) for i in at)]], **how)
+            else:
+                axt.legend(*axj.get_legend_handles_labels(), **how)
             fig.savefig(plot_path, dpi=150)
             plt.close(fig)
             out_files.append(os.path.relpath(plot_path, output_dir))
@@ -893,15 +925,20 @@ def _compare_activation(items, output_dir, params):
         hdr_font, hdr_fill = Font(bold=True, color='FFFFFF'), PatternFill('solid', fgColor='1F4E79')
         heads = ['Curve', 'Sample', 'Step', 'Conditions', 'j_max (A/cm²)', 'V @ j_max (V)', 'Duration (min)',
                  'Starts at (h)', 'Stored time unit', 'Points']
+        # Each curve's group as it shows, and what is stored for it unless the
+        # sheet has that already (a step, conditions).
+        by = groups[0][0]['by'] if groups else ''
+        group_heads = {'name': 'Group', **({} if by in heads else {'stored': by})} if groups else {}
+        heads[2:2] = group_heads.values()
         for ci, h in enumerate(heads, 1):
             cell = ws.cell(row=1, column=ci, value=h)
             cell.font, cell.fill = hdr_font, hdr_fill
-            ws.column_dimensions[get_column_letter(ci)].width = 30 if ci in (1, 4) else 16
+            ws.column_dimensions[get_column_letter(ci)].width = 30 if h in ('Curve', 'Conditions') else 16
         for ri, c in enumerate(curves, 2):
-            for ci, v in enumerate([c['label'], c['sample'], c['step'], c['cond'],
+            for ci, v in enumerate([c['label'], c['sample'], *(c['group'][k] for k in group_heads), c['step'], c['cond'],
                                     _act_value(c['values'], 'j_max'), _act_value(c['values'], 'V @ j_max'),
                                     _act_value(c['values'], 'Duration'), c['offset'], c['unit'], len(c['t'])], 1):
-                ws.cell(row=ri, column=ci, value=v)
+                _put(ws, ri, ci, v)
         if skipped:
             ws.cell(row=len(curves) + 3, column=1, value='Not drawn (no current density or time unit stored): '
                     + ', '.join(skipped))
@@ -1020,6 +1057,9 @@ def run(input_dir, output_dir, params=None):
             'offset_h': src.get('offset_h'),
             'dash': src.get('dash'),
             'run': src.get('output_dir', ''),
+            # The heading it is under in the chart's legend, where that is
+            # grouped (viewstore.legend_group, December 2026).
+            'group': src.get('group') if isinstance(src.get('group'), dict) else None,
         })
 
     if not by_group and skipped and all(s.endswith('(no ECSA CV)') for s in skipped):

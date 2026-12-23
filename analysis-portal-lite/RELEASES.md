@@ -8,6 +8,10 @@ read New for 21 days), `quiet: yes` (listed, lighting nothing) and `admin: yes` 
 an Admin tag, lighting nothing), then a few sentences. A change to the words alone needs no note. The check
 (scripts/helpers/test_help.py) reads this file, and `--release` stamps it once a note is at the top.
 
+## 2026-12-22 · Group the legend in Comparisons
+show: cmp.group, cmp.group.colour
+Group by, over the legend, puts a chart’s curves under headings: by test stand, who analysed them or run month, by any part of the cell build, with loadings in ranges of 0.05 mg/cm², or by step or conditions. Colour by group gives each group a colour, which it keeps as samples come and go, and its samples shades of it; turn it off and each sample has its own colour, to compare the curves within a group. Rest the pointer on a heading and its curves come forward. Click a group’s name to type your own, as with a sample’s; ↺ puts the stored one back. A heading folds its group, hides or removes its curves, and can be dragged to another place. It works on every chart type, the custom plot too; a fuel cell’s durability test, drawn whole, has no step or conditions to group by. A saved view keeps the groups and their names, the exported image has the headings, and the workbook has a Group column with what is stored beside it. In the legend, a curve with no stored values no longer takes the height of three.
+
 ## 2026-12-22 · Loading ranges in the Cell build filter
 quiet: yes
 Under Cell build in Recall and in Comparisons, the anode’s and the cathode’s loadings are listed in ranges of 0.05 mg/cm², each with how many samples are in it, rather than one by one. A range includes its first number, not its last: a loading of 0.40 is in 0.40–0.45. Ranges ticked side by side read as one, and the search takes a loading (0.4) or a range of your own (0.35-0.45). A sample’s own loading still reads as it was entered, in the Cell build column and in its details.
