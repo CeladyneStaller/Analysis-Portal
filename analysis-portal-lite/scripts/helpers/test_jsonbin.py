@@ -16,6 +16,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 from scripts.helpers import jsonbin  # noqa: E402
 
+_real_request = jsonbin._request          # before any mock stands in for it
+
 _passed = 0
 _failed = 0
 
@@ -1031,6 +1033,205 @@ def missing_runs(url, method='GET', body=None, extra_headers=None):
 jsonbin._request = missing_runs
 check('missing runs normalised', jsonbin.fetch_index(),
       {'schema': 2, 'runs': []})
+
+print("the index, packed once it is large")
+# Through the real _request, so what is measured is what is sent; the store
+# answers a read with what was last written.
+import base64  # noqa: E402
+import contextlib  # noqa: E402
+import io  # noqa: E402
+import runpy  # noqa: E402
+from scripts.helpers.record import SIDECAR_ENCODING  # noqa: E402
+
+
+class Wire:
+    """JSONBin's end of the wire for one bin: the bytes each write sent, and the record a read gets back."""
+
+    def __init__(self, record):
+        self.record, self.sent = record, []
+
+    def __call__(self, req, timeout=None):
+        if req.data is not None:
+            self.sent.append(req.data)
+            self.record = json.loads(req.data)
+        return io.BytesIO(json.dumps({'record': self.record, 'metadata': {}}).encode())
+
+
+def indexed(i, **kw):
+    """An index entry of the shape a push writes. Every name and number is invented."""
+    return {'job_id': f'jp{i}', 'sample_name': f'2611{i % 28 + 1:02d}_PK-S{i}', 'script': 'Fuel Cell Full Analysis',
+            'timestamp': f'2026-11-{i % 28 + 1:02d}T10:00:00Z', 'bin_id': f'BP{i:03d}',
+            'Data': [{'Analysis': 'polcurve', 'step': f'{s}{i}', 'Conditions': {'T_C': 80, 'RH_pct': 100},
+                      'key_values': {'OCV': round(0.9 + i / 9973, 6), 'V @ 1 A/cm²': round(0.6 + i / 997, 6)}} for s in 'bc'],
+            'by': ['alex.kim@example.com'], **kw}
+
+
+PACK = {'schema': 2, 'runs': [indexed(i) for i in range(1, 61)], 'people': {'alex.kim@example.com': 'Alex Kim'},
+        'not_duplicates': [{'keys': ['BP001', 'BP002'], 'marked': '2026-11-20T00:00:00Z', 'note': ''}]}
+_over, _open = jsonbin.INDEX_PACK_OVER, jsonbin._ureq.urlopen
+_env = os.environ.pop('JSONBIN_INDEX_PACK_OVER', None)
+read_as = []
+for setting in (None, '123'):
+    if setting:
+        os.environ['JSONBIN_INDEX_PACK_OVER'] = setting
+    read_as.append(runpy.run_path(jsonbin.__file__)['INDEX_PACK_OVER'])
+os.environ.pop('JSONBIN_INDEX_PACK_OVER')
+if _env is not None:
+    os.environ['JSONBIN_INDEX_PACK_OVER'] = _env
+check('up to 400,000 B an index is sent as it is, or to the size JSONBIN_INDEX_PACK_OVER gives', read_as, [400_000, 123])
+jsonbin._request = _real_request
+wire = jsonbin._ureq.urlopen = Wire({'schema': 2, 'runs': []})
+plain = len(json.dumps(PACK).encode())
+try:
+    jsonbin.INDEX_PACK_OVER = plain
+    jsonbin._write_index(PACK)
+    check('an index right at that size: sent as it is, and measured so',
+          (json.loads(wire.sent[-1]) == PACK, len(wire.sent[-1]), jsonbin.index_bytes(PACK)), (True, plain, plain))
+    jsonbin.INDEX_PACK_OVER = plain - 1
+    jsonbin._write_index(PACK)
+    small = wire.record
+    check('one byte over: its entries packed into one, in under a third of the bytes, and measured so',
+          (len(small['runs']), len(wire.sent[-1]) < plain / 3, jsonbin.index_bytes(PACK)), (1, True, len(wire.sent[-1])))
+    check('... the rest of it as it was', {k: v for k, v in small.items() if k != 'runs'},
+          {k: v for k, v in PACK.items() if k != 'runs'})
+    check('... and a read gives back every entry as it was, in its order', jsonbin.fetch_index(), PACK)
+
+    # What a portal from before this makes of it. It took an index whose
+    # `runs` is not a list for an empty one, and wrote its own run back alone.
+    (stand_in,) = small['runs']
+    check('a portal from before: finds a list with one entry, which has what it reads of any',
+          (isinstance(small['runs'], list),
+           {k: stand_in.get(k) for k in ('job_id', 'bin_id', 'script', 'Data', 'timestamp')}),
+          (True, {'job_id': '', 'bin_id': '', 'script': '', 'Data': [], 'timestamp': '2026-11-28T10:00:00Z'}))
+    check('... and by its name says how many samples it stands for, and what lists them', stand_in['sample_name'],
+          '[60 samples, do not remove: only a newer version of this portal can list them]')
+    theirs = indexed(90, bin_id='BOLD', sample_name=PACK['runs'][3]['sample_name'])
+    wire.record = dict(small, runs=small['runs'] + [theirs])
+    check('... which adds its own run after it: a read gives back both', jsonbin.fetch_index(),
+          dict(PACK, runs=PACK['runs'] + [theirs]))
+    jsonbin._write_index(jsonbin.fetch_index())
+    check('... and the next write packs them together', (len(wire.record['runs']), jsonbin.fetch_index()['runs']),
+          (1, PACK['runs'] + [theirs]))
+    no_bin, no_bin_2 = ({k: v for k, v in indexed(i).items() if k != 'bin_id'} for i in (94, 93))
+    jsonbin._write_index(dict(PACK, runs=PACK['runs'] + [no_bin]))
+    wire.record['runs'] = [theirs] + wire.record['runs'] + [no_bin_2]
+    check('... the packed ones first, wherever they stand, and one with no bin is never taken for another',
+          jsonbin.fetch_index()['runs'], PACK['runs'] + [no_bin, theirs, no_bin_2])
+    # A push it was finishing as the index was first packed looks for its
+    # sample's entry, finds none, and adds one: the same bin, twice. So does a
+    # Restore there, of an entry no newer.
+    late = dict(PACK['runs'][3], timestamp='2026-11-30T09:00:00Z', job_id='jlate', n_jobs=2)
+    wire.record = dict(small, runs=small['runs'] + [late, theirs])
+    check('... a sample it analysed again in the bin it had: listed once, as last analysed', jsonbin.fetch_index()['runs'],
+          PACK['runs'][:3] + PACK['runs'][4:] + [late, theirs])
+    same, before_ = dict(PACK['runs'][3], stand='FCTS 9'), dict(PACK['runs'][4], timestamp='2026-11-01T00:00:00Z')
+    wire.record = dict(small, runs=small['runs'] + [same, before_, theirs])
+    check('... and one it only put back: listed once, as packed', jsonbin.fetch_index()['runs'], PACK['runs'] + [theirs])
+    jsonbin.INDEX_PACK_OVER = 1000
+    jsonbin._write_index(dict(small, runs=small['runs'] + [theirs]))
+    jsonbin.INDEX_PACK_OVER = plain - 1
+    check('an index still holding packed entries, written back whole: packed once, not twice', jsonbin.fetch_index()['runs'],
+          PACK['runs'] + [theirs])
+    # As written on 22 December 2026: a later version must still read it.
+    wire.record = {'schema': 2, 'runs': [{'job_id': '', 'bin_id': '', 'sample_name': '[2 samples]', 'packed': {
+        'encoding': 'gzip+base64',
+        'data': 'H4sIAAAAAAAC/3WOPQvCMBCG/0q5udW7gB0yWeniIoLiYC0h1QzBpghJhVLy373gJhWOl+P9gKeZwWv36o0atDMgQZRESOq4PxQnghw6'
+                'Oyj74GDHVjKCdcYH3qQyirIgKpDOhBLTXblS66BBNjNUg+4nbz1XDWsOPpi06zb8P82k3rofDcczXLJtRlm1vrvbiNgJkLgqKcY2'
+                '5ouI4osofhHFP0SxhNjG9gN3cF5oAgEAAA=='}}]}
+    check('the stored form itself, as first written: read', jsonbin.fetch_index()['runs'], [
+        {'sample_name': '261101_PIN-S1', 'bin_id': 'BPIN1', 'timestamp': '2026-11-01T10:00:00Z',
+         'Data': [{'Analysis': 'eis', 'step': 'b5', 'key_values': {'V @ 1 A/cm²': 0.61}}]},
+        {'sample_name': '261102_PIN-S2', 'bin_id': 'BPIN2', 'timestamp': '2026-11-02T10:00:00Z', 'Data': []}])
+
+    odd = dict(PACK, runs=PACK['runs'] + [indexed(91, script='Ω·cm² ✓', stand='bad \udce9 name', Data=[
+        {'Analysis': 'eis', 'step': 'b5', 'key_values': {'HFR': float('nan'), 'n': 1e-300, 'd': 0.1 + 0.2}}])])
+    jsonbin._write_index(odd)
+    check('a value that is not a number becomes none; any text, and every digit, comes back as it was',
+          jsonbin.fetch_index()['runs'][-1], indexed(91, script='Ω·cm² ✓', stand='bad \udce9 name', Data=[
+              {'Analysis': 'eis', 'step': 'b5', 'key_values': {'HFR': None, 'n': 1e-300, 'd': 0.30000000000000004}}]))
+    jsonbin.INDEX_PACK_OVER = _over
+    large = dict(PACK, runs=[indexed(i) for i in range(1, 2601)])
+    jsonbin._write_index(large)
+    check('by the settings as they are, an index past the transport limit as plain JSON is well within it',
+          (len(json.dumps(large).encode()) > 900_000, len(wire.sent[-1]) < 300_000, jsonbin.fetch_index() == large),
+          (True, True, True))
+    jsonbin.INDEX_PACK_OVER = 0
+    jsonbin._write_index({'schema': 2, 'runs': []})
+    check('an index with no entries is never packed', wire.record, {'schema': 2, 'runs': []})
+
+    # Packed entries that cannot be read must stop everything: an index read
+    # without them would be written back without them.
+    held = stand_in['packed']
+    broken = {'cut short': dict(held, data=held['data'][:-40]), 'of another kind': dict(held, encoding='other'),
+              'with no data': {'encoding': SIDECAR_ENCODING}, 'emptied': {}, 'no list': 'x',
+              'altered': dict(held, data=base64.b64encode(bytes(reversed(base64.b64decode(held['data'])))).decode())}
+    said = {}
+    for what, packed in broken.items():
+        wire.record = dict(small, runs=[dict(stand_in, packed=packed)])
+        try:
+            said[what] = f"read as {len(jsonbin.fetch_index()['runs'])} entries"
+        except RuntimeError as e:
+            said[what] = 'the packed entries of the index could not be read' in str(e)
+    check('packed entries it cannot read: refused, never taken for none', said, dict.fromkeys(broken, True))
+    said = []
+    for answer in ({}, {'message': 'Try again'}, {'record': None, 'metadata': {}}):
+        jsonbin._ureq.urlopen = lambda req, timeout=None: io.BytesIO(json.dumps(answer).encode())
+        try:
+            said.append(jsonbin.fetch_index())
+        except RuntimeError as e:
+            said.append(str(e))
+    check('nor an answer with no index in it for an empty one', said, [
+        'JSONBin answered without the index: {}', "JSONBin answered without the index: {'message': 'Try again'}",
+        "JSONBin answered without the index: {'record': None, 'metadata': {}}"])
+finally:
+    jsonbin.INDEX_PACK_OVER, jsonbin._ureq.urlopen = _over, _open
+
+# A push onto a packed index, and what the diagnosis tool says of one.
+tmp = tempfile.mkdtemp()
+bs = BlockStore(); install(bs)
+try:
+    jsonbin.INDEX_PACK_OVER = 0
+    out = make_output(tmp)
+    for n_ in range(1, 6):
+        push(out, sample_name=f'26110{n_}_PUSH-S{n_}', job_id=f'jq{n_}')
+    before = jsonbin.fetch_index()['runs']
+    r = push(out, sample_name='261103_PUSH-S3', job_id='jq9')
+    after = jsonbin.fetch_index()['runs']
+    check('a push onto a packed index: merged into its sample\'s entry, the others as they were, packed again',
+          (r['pushed'], r['reason'], r['merged'], r['n_runs'], len(bs.index['runs']), after[2]['n_jobs'], after[2]['job_id'],
+           [e for i, e in enumerate(after) if i != 2] == [e for i, e in enumerate(before) if i != 2]),
+          (True, None, True, 5, 1, 2, 'jq9', True))
+    check('... which says how large the index is as sent', r['index_bytes'], len(json.dumps(bs.index).encode()))
+    r = push(out, sample_name='261120_PUSH-S6', job_id='jq10')
+    check('... and one of a new sample: added after them', (r['n_runs'], [e['sample_name'] for e in jsonbin.fetch_index()['runs']][-2:]),
+          (6, ['261105_PUSH-S5', '261120_PUSH-S6']))
+    kept = json.loads(json.dumps(bs.index))
+    bs.index['runs'][0]['packed']['data'] = bs.index['runs'][0]['packed']['data'][:-40]
+    cut = json.loads(json.dumps(bs.index))
+    r = push(out, sample_name='261103_PUSH-S3', job_id='jq11')
+    check('... with the packed entries unreadable: not pushed, says why, and the index is left as it is',
+          (r['pushed'], 'the packed entries of the index could not be read' in r['reason'], bs.index == cut), (False, True, True))
+    bs.index = kept
+
+    def diagnosed():
+        with contextlib.redirect_stdout(io.StringIO()) as said_:
+            runpy.run_path(str(Path(jsonbin.__file__).with_name('diagnose_jsonbin.py')), run_name='__main__')
+        return [ln.strip() for ln in said_.getvalue().splitlines() if 'index body' in ln or 'packed' in ln]
+
+    whole = jsonbin.fetch_index()
+    size = len(json.dumps(bs.index).encode())
+    check('the diagnosis tool: its size as sent, and what it would be as plain JSON', diagnosed(),
+          [f"ok  index body {size:,} B of the 900,000 B transport limit ({size / 900_000:.0%}); every push and admin "
+           f"write sends it whole", f"its entries are sent packed: as plain JSON it would be {len(json.dumps(whole).encode()):,} B"])
+    jsonbin.INDEX_PACK_OVER = _over
+    size = len(json.dumps(whole).encode())
+    check('... and of one sent as it is, its size alone', diagnosed(),
+          [f"ok  index body {size:,} B of the 900,000 B transport limit ({size / 900_000:.0%}); every push and admin "
+           f"write sends it whole"])
+finally:
+    jsonbin.INDEX_PACK_OVER = _over
+    shutil.rmtree(tmp)
+install(Mock())
 
 configure(False)
 print(f"\n{_passed} passed, {_failed} failed")

@@ -148,6 +148,17 @@ finally:
     jsonbin.MAX_BODY_BYTES = limit
 check('an index that would not fit: said so, nothing applied, and it fails',
       (code, 'TOO CLOSE TO THE LIMIT' in out, 'Not applied: the index would not fit.' in out), (1, True, True))
+packs = jsonbin.INDEX_PACK_OVER
+jsonbin.INDEX_PACK_OVER = 0
+try:
+    code, out = run(fc_backup, '--fuel-cell', '--json', str(tmp / 'packed.json'))
+finally:
+    jsonbin.INDEX_PACK_OVER = packs
+packed = json.loads((tmp / 'packed.json').read_text())
+check('an index large enough to be sent packed: the same rehearsal, its size as sent', (
+    code, 'Applied to the in-memory copy: 4 entr(ies) rebuilt, 2 record(s) rewritten, 0 failed.' in out, 'the rebuild is idempotent' in out,
+    packed['preview']['entries'] == fc['preview']['entries'], packed['preview']['index_bytes']['now'] < size['now'],
+    packed['preview']['index_bytes']['after'] < size['after']), (0, True, True, True, True, True))
 
 check('no HTTP call was made, from any of it', calls, [])
 

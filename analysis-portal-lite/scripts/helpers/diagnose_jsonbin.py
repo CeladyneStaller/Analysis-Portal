@@ -89,6 +89,9 @@ _size = jsonbin.index_bytes(index)
 print(f"{OK if _size <= jsonbin.INDEX_WARN_SHARE * jsonbin.MAX_BODY_BYTES else BAD}index body "
       f"{_size:,} B of the {jsonbin.MAX_BODY_BYTES:,} B transport limit "
       f"({_size / jsonbin.MAX_BODY_BYTES:.0%}); every push and admin write sends it whole")
+_plain = jsonbin._body_bytes(index)
+if _plain > jsonbin.INDEX_PACK_OVER:
+    print(f"{INFO}its entries are sent packed: as plain JSON it would be {_plain:,} B")
 
 if not runs:
     print(f"{INFO}The index is EMPTY. If analyses reported pushed=true, they")

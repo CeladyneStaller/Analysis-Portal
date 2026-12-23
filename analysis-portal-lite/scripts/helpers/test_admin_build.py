@@ -13,6 +13,7 @@ import copy
 import json
 import os
 import random
+import re
 import sys
 import tempfile
 import threading
@@ -477,6 +478,32 @@ refused('an index it would fill: nothing written', ['The index would grow to', '
 check('…and nothing was', [c for c in CALLS if c[0] != 'GET'], [])
 jsonbin.MAX_BODY_BYTES = jsonbin.index_bytes(INDEX) + admin.INDEX_HEADROOM - 500
 check('…one already past it: an edit that shrinks it is taken', go(['B1'], {'membrane': 'B', 'membrane_lot': ''}, apply=True)['applied'], True)
+# Once it is large its entries are sent packed (jsonbin.INDEX_PACK_OVER), and that size counts: the index past the limit
+# as plain JSON, as the store's was in December 2026, takes the edit.
+packs = jsonbin.INDEX_PACK_OVER
+store(*ALL)
+size = len(json.dumps(INDEX).encode())
+jsonbin.MAX_BODY_BYTES = size + admin.INDEX_HEADROOM
+refused('an index as large as it may get, sent as it is: refused', ['The index would grow to', 'nothing was written'], go, ['B3', 'B4'], {'membrane': 'BM-99', 'membrane_lot': 'ML-99'}, apply=True)
+jsonbin.INDEX_PACK_OVER = size - 1
+r = go(['B3', 'B4'], {'membrane': 'BM-99', 'membrane_lot': 'ML-99'}, apply=True)
+check('…sent packed: saved', (r['applied'], r['saved'], 'index_error' in r), (True, 2, False))
+now = jsonbin.fetch_index()
+check('…the index packed in the store, both builds in it, the other samples as they were',
+      (len(INDEX['runs']), len(json.dumps(INDEX)) < size, [e['build']['values'].get('membrane_lot') for e in now['runs'] if e['bin_id'] in ('B3', 'B4')],
+       [e for e in now['runs'] if e['bin_id'] not in ('B3', 'B4')] == [build_index_entry(BINS[b], b) for b in ('B1', 'B2', 'B5', 'B6')]),
+      (1, True, ['ML-99', 'ML-99'], True))
+check('…and Admin lists every sample from it', sorted(x['sample_name'] for x in admin.list_samples()['samples']), sorted(r_['sample_name'] for r_ in ALL))
+jsonbin.MAX_BODY_BYTES = jsonbin.index_bytes(now) + admin.INDEX_HEADROOM + 4
+CALLS.clear()
+try:
+    said = str(go(['B1'], {'membrane_lot': 'ML-7Q2X9'}, apply=True))
+except ValueError as e:
+    said = str(e)
+grown = int((re.search(r'The index would grow to ([\d,]+) B', said) or ['', '0'])[1].replace(',', ''))
+check('…packed and still too large: refused, by the size it would be sent at', (jsonbin.MAX_BODY_BYTES - admin.INDEX_HEADROOM < grown < size, 'nothing was written' in said), (True, True))
+check('…and nothing was', [c for c in CALLS if c[0] != 'GET'], [])
+jsonbin.INDEX_PACK_OVER = packs
 jsonbin.MAX_BODY_BYTES = limit
 
 print("only what its preview showed")

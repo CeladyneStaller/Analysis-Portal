@@ -9,7 +9,8 @@ Environment variables
 ---------------------
   JSONBIN_API_KEY         Master Key from the jsonbin.io account
   JSONBIN_COLLECTION_ID   Collection that groups the detail bins
-  JSONBIN_INDEX_BIN_ID    Bin holding {"schema": 2, "runs": [...]}
+  JSONBIN_INDEX_BIN_ID    Bin holding {"schema": 2, "runs": [...]}, its runs
+                          packed once it is large (see "The index, packed")
 
 If any is missing, push_job_metrics() returns a skip result and does nothing,
 so environments without JSONBin configured behave normally.
@@ -34,6 +35,8 @@ Two JSONBin quirks are load-bearing here:
     so every request sends browser-like headers.
 """
 
+import base64
+import gzip
 import hashlib
 import json
 import os
@@ -52,6 +55,7 @@ except ImportError:  # pragma: no cover
     _uerr = None
 
 from scripts.helpers.record import (
+    SIDECAR_ENCODING,
     attach_sidecars,
     build_detail_record,
     build_index_entry,
@@ -553,37 +557,114 @@ def delete_detail_bin(bin_id: str) -> None:
 #  Index bin
 # ─────────────────────────────────────────────────────────────────────
 
+# ── The index, packed ──
+#
+# Every push and admin write sends the index whole, under the same transport
+# limit as a record, and it holds every unit of every sample, about 200 B each:
+# in December 2026 it reached that limit. So past INDEX_PACK_OVER its entries
+# are sent compressed, as a record's plot data is, at about a sixth of their
+# size. fetch_index gives them back as they were, so what reads or writes the
+# index need not know, and a backup holds it as plain JSON as before.
+#
+# `runs` stays a list, the packed entries one entry in it. A portal from before
+# this -- a rollback, a container finishing a job while its successor starts, a
+# CLI tool from an older checkout -- takes an index whose `runs` is not a list
+# for an empty one, and would write it back holding its own run alone. This one
+# it writes back with its run added beside the packed entries, and fetch_index
+# reads both. It lists them as one sample, by the name that entry carries, and
+# its admin can remove that one like any other: hence the name.
+INDEX_PACK_OVER = int(os.environ.get('JSONBIN_INDEX_PACK_OVER', 400_000))
+PACKED_KEY = 'packed'
+
+
+def _body_bytes(body: Dict[str, Any]) -> int:
+    """A request body's size in bytes, as _request serializes it."""
+    return len(json.dumps(json_safe(body), allow_nan=False).encode('utf-8'))
+
+
+def _index_body(index: Dict[str, Any]) -> Dict[str, Any]:
+    """What an index write sends: the index as it is or, past
+    INDEX_PACK_OVER, with its entries packed."""
+    runs = _unpacked(index.get('runs') or [])
+    if not runs or _body_bytes(index) <= INDEX_PACK_OVER:
+        return index
+    raw = json.dumps(json_safe(runs), allow_nan=False, separators=(',', ':')).encode('utf-8')
+    return dict(index, runs=[{
+        'job_id': '', 'bin_id': '', 'script': '', 'Data': [],
+        'sample_name': f'[{len(runs)} samples, do not remove: only a newer version of this portal can list them]',
+        'timestamp': max(str(r.get('timestamp') or '') for r in runs),
+        PACKED_KEY: {'encoding': SIDECAR_ENCODING,
+                     'data': base64.b64encode(gzip.compress(raw, 9)).decode('ascii')}}])
+
+
+def _unpacked(runs: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    """The entries of a stored index: any packed ones, then those beside them.
+
+    Raises when the packed ones cannot be read: an index read without them
+    would be written back without them.
+    """
+    held: List[Dict[str, Any]] = []
+    beside: List[Dict[str, Any]] = []
+    for entry in runs:
+        packed = entry.get(PACKED_KEY) if isinstance(entry, dict) else None
+        if packed is None:
+            beside.append(entry)
+            continue
+        try:
+            if packed['encoding'] != SIDECAR_ENCODING:
+                raise ValueError(f'unknown encoding {packed["encoding"]!r}')
+            held += json.loads(gzip.decompress(base64.b64decode(packed['data'])))
+        except Exception as e:
+            raise RuntimeError(f'the packed entries of the index could not be read '
+                               f'({type(e).__name__}: {e})') from e
+    if not held:
+        return beside
+    # An older portal can list a packed sample again beside them: a push it was
+    # finishing as the index was first packed, or a Restore there. Of two
+    # entries for one bin, the one analysed later stands.
+    when = lambda e: str(e.get('timestamp') or '')              # noqa: E731
+    packed_at = {e['bin_id']: when(e) for e in held if e.get('bin_id')}
+    beside = [e for e in beside
+              if e.get('bin_id') not in packed_at or when(e) > packed_at[e['bin_id']]]
+    again = {e['bin_id'] for e in beside if e.get('bin_id')}
+    return [e for e in held if e.get('bin_id') not in again] + beside
+
+
 def fetch_index() -> Dict[str, Any]:
-    """Read the current index. Returns a well-formed record even if empty."""
+    """Read the current index, its entries unpacked. Returns a well-formed
+    record even if empty."""
     payload = _request(f"{_JSONBIN_BASE}/{_index_bin_id()}/latest", method='GET')
     record = payload.get('record') if isinstance(payload, dict) else None
     if record is None:
-        record = payload
+        # Not an empty index: taken for one, the next push would replace the
+        # stored index with its own entry alone.
+        raise RuntimeError(f'JSONBin answered without the index: {str(payload)[:120]}')
     if not isinstance(record, dict):
         record = {}
     if not isinstance(record.get('runs'), list):
         record = {'schema': 2, 'runs': []}
     record.setdefault('schema', 2)
+    record['runs'] = _unpacked(record['runs'])
     return record
 
 
 def _write_index(record: Dict[str, Any]) -> None:
-    """Overwrite the index bin.
+    """Overwrite the index bin, its entries packed once they are large.
 
     X-Bin-Private is deliberately omitted: on a PUT it causes JSONBin to create
     a new bin rather than update the target.
     """
-    _request(f"{_JSONBIN_BASE}/{_index_bin_id()}", method='PUT', body=record)
+    _request(f"{_JSONBIN_BASE}/{_index_bin_id()}", method='PUT', body=_index_body(record))
 
 
 # The share of the transport limit past which a push says how large the
-# index has grown (every unit of every sample is in it, about 200 B each).
+# index has grown.
 INDEX_WARN_SHARE = 0.8
 
 
 def index_bytes(index: Dict[str, Any]) -> int:
-    """The body an index write sends, in bytes (as _request serializes it)."""
-    return len(json.dumps(json_safe(index), allow_nan=False).encode('utf-8'))
+    """The body an index write sends, in bytes: packed when it would be."""
+    return _body_bytes(_index_body(index))
 
 
 def append_index_entry(entry: Dict[str, Any]) -> int:
