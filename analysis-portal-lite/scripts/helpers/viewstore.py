@@ -23,8 +23,9 @@ import re
 import threading
 import time
 from collections import OrderedDict
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Set, Tuple
+from typing import Any, Dict, Iterable, List, Optional, Set, Tuple
 
 from scripts.helpers import jsonbin, registry
 from scripts.helpers.record import (
@@ -44,13 +45,14 @@ DETAIL_CACHE_SIZE = 32
 INDEX_TTL_S = 30
 
 _detail_cache: "OrderedDict[str, Dict[str, Any]]" = OrderedDict()
-# Records read for their settings only (without their characterizations' plot
-# data), keyed as the detail cache is.
+# Records read without their characterizations' plot data: for their settings,
+# for the plots a chart draws, and to be made whole (fetch_detail). Keyed by
+# the entry's name as well as its timestamp (_light_key).
 _light_cache: "OrderedDict[str, Dict[str, Any]]" = OrderedDict()
 LIGHT_CACHE_SIZE = 64
 _cache_lock = threading.Lock()
 # `gen` counts the times the copy was dropped (forget_index, clear_cache): a
-# read that was out across one is not kept.
+# read that was out across one is not kept, of the index or of a record.
 _index_cache: Dict[str, Any] = {'at': 0.0, 'data': None, 'gen': 0}
 
 
@@ -257,15 +259,21 @@ def fetch_detail(key: str) -> Dict[str, Any]:
         if cache_key in _detail_cache:
             _detail_cache.move_to_end(cache_key)
             return _detail_cache[cache_key]
+        gen = _index_cache.get('gen', 0)
 
     # With its characterizations' plot data, from their own bins. One that
     # cannot be read is named in the record and its plots go undrawn; such a
     # record is not kept, so the next read tries again.
-    record = jsonbin.fetch_detail_bin(bin_id, strict=False)
+    record = jsonbin.with_blocks(_light_record(entry), bin_id, strict=False)
     if record.get('sidecars_missing'):
+        _forget_light(entry)
         return record
 
     with _cache_lock:
+        # An admin change keeps the timestamp and drops what was read: a read
+        # that was out across it may be of the record from before.
+        if _index_cache.get('gen', 0) != gen:
+            return record
         _detail_cache[cache_key] = record
         _detail_cache.move_to_end(cache_key)
         while len(_detail_cache) > DETAIL_CACHE_SIZE:
@@ -281,27 +289,47 @@ def index_entry(key: str) -> Optional[Dict[str, Any]]:
     return entry
 
 
-def fetch_record_light(key: str) -> Tuple[Dict[str, Any], Dict[str, Any]]:
-    """(index entry, record) for a sample, the record without its
-    characterizations' plot data: what the settings of its runs are read
-    from. Cached against the entry's timestamp and name: a rename keeps the
-    timestamp, and one made outside the portal clears no cache."""
-    entry = index_entry(key)
-    if entry is None or not entry.get('bin_id'):
-        raise KeyError(f'no indexed run matching {key!r}')
-    bin_id = entry['bin_id']
-    cache_key = f"{bin_id}@{entry.get('timestamp', '')}@{entry.get('sample_name', '')}"
+def _light_key(entry: Dict[str, Any]) -> str:
+    return f"{entry['bin_id']}@{entry.get('timestamp', '')}@{entry.get('sample_name', '')}"
+
+
+def _light_record(entry: Dict[str, Any]) -> Dict[str, Any]:
+    """The record of an index entry, without its characterizations' plot data."""
+    cache_key = _light_key(entry)
     with _cache_lock:
         if cache_key in _light_cache:
             _light_cache.move_to_end(cache_key)
-            return entry, _light_cache[cache_key]
-    record = jsonbin.fetch_detail_bin(bin_id, hydrate=False)
+            return _light_cache[cache_key]
+        gen = _index_cache.get('gen', 0)
+    record = jsonbin.fetch_detail_bin(entry['bin_id'], hydrate=False)
     with _cache_lock:
+        if _index_cache.get('gen', 0) != gen:       # as fetch_detail
+            return record
         _light_cache[cache_key] = record
         _light_cache.move_to_end(cache_key)
         while len(_light_cache) > LIGHT_CACHE_SIZE:
             _light_cache.popitem(last=False)
-    return entry, record
+    return record
+
+
+def _forget_light(entry: Dict[str, Any]) -> None:
+    """Not to keep a record one of whose characterization bins could not be
+    read: an analysis stored since may have replaced the bin, and the record
+    read again names the new one."""
+    with _cache_lock:
+        _light_cache.pop(_light_key(entry), None)
+
+
+def fetch_record_light(key: str) -> Tuple[Dict[str, Any], Dict[str, Any]]:
+    """(index entry, record) for a sample, the record without its
+    characterizations' plot data: what the settings of its runs are read
+    from, and a chart's plots (_Stored). Cached against the entry's timestamp
+    and name: a rename keeps the timestamp, and one made outside the portal
+    clears no cache."""
+    entry = index_entry(key)
+    if entry is None or not entry.get('bin_id'):
+        raise KeyError(f'no indexed run matching {key!r}')
+    return entry, _light_record(entry)
 
 
 def cache_stats() -> Dict[str, Any]:
@@ -311,6 +339,8 @@ def cache_stats() -> Dict[str, Any]:
             'detail_cached': len(_detail_cache),
             'detail_capacity': DETAIL_CACHE_SIZE,
             'detail_keys': list(_detail_cache.keys()),
+            'light_cached': len(_light_cache),
+            'blocks_cached': len(jsonbin._block_cache),
             'index_age_s': (round(time.time() - _index_cache['at'], 1)
                             if _index_cache['data'] is not None else None),
             'index_ttl_s': INDEX_TTL_S,
@@ -461,29 +491,57 @@ def _whole(xs: List[Any], ys: List[Any]) -> Dict[str, List[Any]]:
     return {'x': list(xs[:n]), 'y': list(ys[:n])}
 
 
-def _read_record(key: str, memo: Optional[Dict[str, Any]] = None):
-    """A run's detail record and its decoded sidecars, read once per `memo`.
+class _Stored:
+    """A run's stored record and its plot data, read as far as a chart needs.
 
-    A batch asks for several plots of one record, and decoding is of the whole
-    record every time; a key that cannot be read fails once per memo too (an
-    unknown key reads the index again before it fails). Without a memo, as
-    before: read and decoded on every call.
+    A durability test keeps each characterization's plot data in a bin of its
+    own (jsonbin, "Characterization bins"): a long test has a dozen or more,
+    each a request of its own, and its OCV is in none of them. So the record is
+    read without them, and `plots` reads those that hold what is asked for.
     """
-    if memo is not None and key in memo:
-        got = memo[key]
-        if isinstance(got, BaseException):
-            raise got
-        return got
-    try:
-        detail = fetch_detail(key)
-        got = (detail, decode_sidecars(detail))
-    except Exception as e:                                  # noqa: BLE001
-        if memo is not None:
+
+    def __init__(self, key: str) -> None:
+        self._entry, self.detail = fetch_record_light(key)
+        self.sidecars = dict(decode_sidecars(self.detail))    # added to by `read`
+        self._read: Dict[str, Optional[Exception]] = {}       # bin -> why it could not be read
+
+    def read(self, bin_id: str) -> None:
+        """One of its characterization bins: read once, and one that cannot be
+        fails once too, and says so to each plot asked of it."""
+        if bin_id not in self._read:
+            try:
+                self.sidecars.update(jsonbin.bin_plots(self.detail, bin_id))
+                self._read[bin_id] = None
+            except Exception as e:                          # noqa: BLE001
+                self._read[bin_id] = e
+                _forget_light(self._entry)
+        if self._read[bin_id] is not None:
+            raise self._read[bin_id]
+
+    def plots(self, names: Iterable[str]) -> Dict[str, Any]:
+        """The plot data read so far, these plots' with it."""
+        for bin_id in jsonbin.bins_holding(self.detail, names):
+            self.read(bin_id)
+        return self.sidecars
+
+
+def _read_record(key: str, memo: Optional[Dict[str, Any]] = None) -> _Stored:
+    """A run's record and plot data (_Stored), read once per `memo`.
+
+    A batch asks for several plots of one record, and decoding is of all its
+    plot data every time; a key that cannot be read fails once per memo too (an
+    unknown key reads the index again before it fails). Without a memo, read
+    and decoded on every call.
+    """
+    memo = {} if memo is None else memo
+    if key not in memo:
+        try:
+            memo[key] = _Stored(key)
+        except Exception as e:                              # noqa: BLE001
             memo[key] = e
-        raise
-    if memo is not None:
-        memo[key] = got
-    return got
+    if isinstance(memo[key], Exception):
+        raise memo[key]
+    return memo[key]
 
 
 def _unit_plot(detail: Dict[str, Any], sidecars: Dict[str, Any],
@@ -522,6 +580,11 @@ def _unit_names(detail: Dict[str, Any], analysis: str, step: str) -> List[str]:
             if not analysis or bucket == analysis
             for name, entry in plots.items()
             if str((entry.get('conditions') or {}).get('step') or '') == step]
+
+
+def _names_asked(detail: Dict[str, Any], analysis: str, step: str, plot: str = '') -> List[str]:
+    """The plots a request's answer is among: the one it names, or its unit's."""
+    return [plot] if plot else _unit_names(detail, analysis, step)
 
 
 def _unit_plots(detail: Dict[str, Any], sidecars: Dict[str, Any],
@@ -573,10 +636,9 @@ def plot_series(key: str, analysis: str = '', step: str = '',
     all-cycles sidecar is excluded at write time, so this is an ordinary
     outcome rather than an error.
     """
-    detail, sidecars = _read_record(key, memo)
-    if not sidecars:
-        return None
-
+    rec = _read_record(key, memo)
+    detail = rec.detail
+    sidecars = rec.plots(_names_asked(detail, analysis, step, plot))
     name = plot or _unit_plot(detail, sidecars, analysis, step, plot_type)
     sc = sidecars.get(name)
     if not sc:
@@ -627,15 +689,56 @@ def plot_series(key: str, analysis: str = '', step: str = '',
     return out
 
 
+# How many reads of the store a batch has out at once, and all batches together:
+# a page asks for many curves in several batches at once.
+READS_AT_ONCE = 4
+_all_reads = threading.BoundedSemaphore(8)
+
+
+def _read_ahead(selections: List[Dict[str, str]], memo: Dict[str, Any]) -> None:
+    """Read what a batch's answers are made from, a few reads at once: each
+    sample's record, then the characterization bins that hold its plots. One
+    that cannot be read is kept as its error (_read_record, _Stored.read), for
+    the answers that need it."""
+    def quietly(read, *args) -> None:
+        try:
+            read(*args)
+        except Exception:                                   # noqa: BLE001
+            pass
+
+    def in_turn(read, *args) -> None:
+        with _all_reads:
+            quietly(read, *args)
+
+    bins: Dict[Tuple[str, str], _Stored] = {}
+
+    def look(sel: Dict[str, str]) -> None:
+        key = str(sel.get('key') or '')
+        rec = _read_record(key, memo)
+        names = _names_asked(rec.detail, str(sel.get('analysis') or ''),
+                             str(sel.get('step') or ''), str(sel.get('plot') or ''))
+        bins.update({(key, b): rec for b in jsonbin.bins_holding(rec.detail, names)})
+
+    keys = list(dict.fromkeys(str(sel.get('key') or '') for sel in selections))
+    if len(keys) > 1:
+        quietly(fetch_index)             # once, before they all look for it
+    with ThreadPoolExecutor(READS_AT_ONCE) as pool:
+        list(pool.map(lambda key: in_turn(_read_record, key, memo), keys))
+        for sel in selections:
+            quietly(look, sel)
+        list(pool.map(lambda at: in_turn(bins[at].read, at[1]), bins))
+
+
 def plot_series_batch(selections: List[Dict[str, str]]) -> Dict[str, Any]:
     """Series for several plots in one call.
 
     A chart of twenty curves is twenty sidecars; asking for them one at a time
-    would be twenty round trips against a cache that already holds the detail
-    records after the first. Selections that are not stored come back in
-    `missing` rather than failing the batch — one unavailable curve should not
-    cost the other nineteen. Each record is read and decoded once per call,
-    however many of its plots the batch asks for.
+    would be twenty round trips. Selections that are not stored come back in
+    `missing` with the reason 'no stored plot data', rather than failing the
+    batch — one unavailable curve should not cost the other nineteen — and so
+    do those that could not be read this time, with the error as their reason.
+    Each record is read and decoded once per call, however many of its plots
+    the batch asks for, and several are read at once (_read_ahead).
 
     A selection with a `plot_type` and `every` (true) is answered with every
     plot of that type in its unit, each a series of its own, in stored order;
@@ -644,6 +747,7 @@ def plot_series_batch(selections: List[Dict[str, str]]) -> Dict[str, Any]:
     """
     out, missing = [], []
     memo: Dict[str, Any] = {}
+    _read_ahead(selections or [], memo)
     for sel in selections or []:
         key = str(sel.get('key') or '')
         analysis, step = str(sel.get('analysis') or ''), str(sel.get('step') or '')
@@ -653,9 +757,10 @@ def plot_series_batch(selections: List[Dict[str, str]]) -> Dict[str, Any]:
                     memo=memo)
         try:
             if sel.get('every') is True and plot_type:
-                detail, sidecars = _read_record(key, memo)
+                rec = _read_record(key, memo)
+                sidecars = rec.plots(_unit_names(rec.detail, analysis, step))
                 got = [s for s in (plot_series(key, analysis, step, name, '', **opts)
-                                   for name in _unit_plots(detail, sidecars, analysis,
+                                   for name in _unit_plots(rec.detail, sidecars, analysis,
                                                            step, plot_type)) if s]
             else:
                 got = plot_series(key, analysis, step, str(sel.get('plot') or ''),
@@ -673,7 +778,8 @@ def plot_series_batch(selections: List[Dict[str, str]]) -> Dict[str, Any]:
 
 
 def materialize_sidecars(key: str, dest_dir: Path,
-                         plots: Optional[List[str]] = None) -> List[str]:
+                         plots: Optional[List[str]] = None,
+                         memo: Optional[Dict[str, Any]] = None) -> List[str]:
     """Write a run's stored sidecars to disk in analysis-output layout.
 
     Produces `{dest_dir}/_plot_data/{plot}.json`, which is exactly what
@@ -682,13 +788,14 @@ def materialize_sidecars(key: str, dest_dir: Path,
 
     Returns the plot names actually written. Requested plots whose sidecars were
     not stored are skipped silently; callers should compare against the returned
-    list rather than assume.
+    list rather than assume. Without `plots`, all of them. `memo`: as
+    plot_series has it.
     """
-    detail = fetch_detail(key)
-    sidecars = decode_sidecars(detail)
-    if plots is not None:
+    if plots is None:
+        sidecars = decode_sidecars(fetch_detail(key))
+    else:
         wanted = set(plots)
-        sidecars = {k: v for k, v in sidecars.items() if k in wanted}
+        sidecars = {k: v for k, v in _read_record(key, memo).plots(plots).items() if k in wanted}
 
     dest = Path(dest_dir) / '_plot_data'
     dest.mkdir(parents=True, exist_ok=True)
@@ -822,21 +929,22 @@ def materialize_for_compare(selections: List[Dict[str, str]],
 
     available: Dict[str, set] = {}
     dirs: Dict[str, Path] = {}
+    memo: Dict[str, Any] = {}
     for i, (key, plots) in enumerate(by_run.items()):
         # Directory names come from the position rather than the key: a key may
         # be a sample name, and those contain characters that are awkward on a
         # filesystem.
         run_dir = Path(root) / f'run{i}'
         dirs[key] = run_dir
-        available[key] = set(materialize_sidecars(key, run_dir, plots))
+        available[key] = set(materialize_sidecars(key, run_dir, plots, memo))
 
     sources: List[Dict[str, Any]] = []
     for sel in selections:
         key, plot = _key(sel), sel['plot']
         if plot not in available.get(key, set()):
             continue
-        detail = fetch_detail(key)
-        sidecars = decode_sidecars(detail)
+        rec = _read_record(key, memo)
+        detail, sidecars = rec.detail, rec.sidecars
         plot_type = str((sidecars.get(plot) or {}).get('plot_type', ''))
         name = plot
         if sel.get('x') == 'cycles' and plot_type in ON_CYCLES_PLOT_TYPES:
@@ -1013,7 +1121,7 @@ def custom_plot_curves(curves: List[Dict[str, Any]], x: str = '') -> List[Dict[s
         if x == 'cyc':
             if key not in maps:
                 try:
-                    maps[key] = rh_cycle_map(_read_record(key, memo)[1])
+                    maps[key] = rh_cycle_map(_read_record(key, memo).sidecars)
                 except Exception as e:                  # noqa: BLE001
                     maps[key] = e
             if isinstance(maps[key], Exception):

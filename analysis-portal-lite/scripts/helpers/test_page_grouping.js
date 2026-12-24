@@ -702,7 +702,7 @@ const BREAKS = [
   ['a saved word on the last export kept', 'function grpChanged() { if (CMP_TYPE === CP_TYPE) cpChanged(); cmpRender(); }', 'function grpChanged() { cmpRender(); }'],
   ['the custom plot’s words silent on groups', "? grpHint() + '; the marker is the quantity", "? 'Colour is the sample; the marker is the quantity"],
   ['a name field left on another field', 'GRP = { ...GRP, by: field }; GRP_EDIT = null; grpChanged(); }', 'GRP = { ...GRP, by: field }; grpChanged(); }'],
-  ['a row silent on why it is not drawn', "nodata ? 'no plot data' : cmpActNote(k, u.step, sr) || (at.mixed", "(at.mixed"],
+  ['a row silent on why it is not drawn', "not || cmpActNote(k, u.step, sr) || (at.mixed", "(at.mixed"],
   ['a row’s line that does not break', '.cmp-gline { display: flex; flex-wrap: wrap;', '.cmp-gline { display: flex;'],
   ['a chip in the sample’s own colour', "GRP_NOW.tone(k) || grpTint(k) || own)", 'grpTint(k) || own)'],
   ['a group dragged onto itself', 'if (GRP_DRAG === null || GRP_NOW.groups[i].v === GRP_DRAG) return;', 'if (GRP_DRAG === null) return;'],

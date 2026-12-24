@@ -35,6 +35,7 @@ from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
 
 from fastapi import FastAPI, UploadFile, File, Form, Query, HTTPException, Request
 from fastapi.responses import HTMLResponse, FileResponse, JSONResponse, StreamingResponse, Response
+from starlette.concurrency import run_in_threadpool
 
 from app import signin
 from app import helpwords
@@ -484,8 +485,10 @@ def view_runs(sample: str = Query(None), script: str = Query(None),
 
 
 @app.get("/api/view/runs/{key}")
-async def view_run_detail(key: str):
-    """One run's detail bin: full metrics, summary, and plot inventory.
+def view_run_detail(key: str):
+    """One run's detail bin: full metrics, summary, and plot inventory. A plain
+    function: a long durability test is a dozen reads of the store or more,
+    which on the event loop held up every other request until they were in.
 
     `key` identifies a run by bin id, sample name or job id. Bin id is the
     unambiguous one and is what the UI sends, since a sample may still have
@@ -575,6 +578,8 @@ async def view_render(payload: dict):
 
     Server-side matplotlib (fork A): reuses the comparison renderer so the output
     matches the Analysis tab exactly. A single-item overlay is just the plot.
+    Only the read of the store is in a worker thread: pyplot is for one thread
+    at a time, so the drawing stays on the event loop.
     """
     from scripts.helpers import viewstore
     from scripts.helpers.plot_compare import render_overlay_comparison, load_sidecar
@@ -589,7 +594,7 @@ async def view_render(payload: dict):
 
     render_dir = JOBS_DIR / f"view-render-{uuid.uuid4().hex[:8]}"
     try:
-        written = viewstore.materialize_sidecars(key, render_dir, plots=[plot])
+        written = await run_in_threadpool(viewstore.materialize_sidecars, key, render_dir, plots=[plot])
         if not written:
             raise HTTPException(
                 404, f"plot {plot!r} has no stored sidecar (an electrode cleaning's "
@@ -650,7 +655,7 @@ async def view_compare(payload: dict):
 
     # Stage sidecars into per-source directories under this job's input.
     try:
-        sources = viewstore.materialize_for_compare(selections, input_dir)
+        sources = await run_in_threadpool(viewstore.materialize_for_compare, selections, input_dir)
     except Exception as e:
         shutil.rmtree(JOBS_DIR / job_id, ignore_errors=True)
         raise HTTPException(502, f"could not stage historical sidecars: {e}")
@@ -735,9 +740,10 @@ async def view_compare(payload: dict):
 
 
 @app.get("/api/view/export")
-async def view_export(key: str = Query(...), analysis: str = Query(None),
-                      plot: str = Query(None)):
-    """Export stored analysis data as xlsx.
+def view_export(key: str = Query(...), analysis: str = Query(None),
+                plot: str = Query(None)):
+    """Export stored analysis data as xlsx. A plain function, as
+    view_run_detail is.
 
     Three scopes, narrowing: the whole sample, one characterization, or one
     plot. Built entirely from the stored detail record — no source files and no
@@ -817,9 +823,9 @@ def view_series(payload: dict):
     Comparisons tab can redraw on every toggle without a round trip and without
     an executor job. Read-only; nothing is rendered or analysed. A plain
     function, run in a worker thread: its reads of the store (a JSONBin GET
-    per record not cached, and decoding it) would otherwise stall every other
-    request while they run, and the custom plot lists what each test stores
-    through it.
+    per record not cached, and one per characterization bin a curve is in, and
+    decoding them) would otherwise stall every other request while they run,
+    and the custom plot lists what each test stores through it.
 
     Each selection is {key, analysis, step} — the analysis's main plot for
     that unit — or names one plot outright with `plot`, or one type of plot

@@ -5645,6 +5645,7 @@ function viewForgetRuns(keys) {
   CMP_EPOCH += 1;
   const theirs = id => keys.some(k => id.startsWith(k + '::'));
   [...CMP_SERIES.keys()].forEach(id => { if (theirs(id)) CMP_SERIES.delete(id); });
+  [...CMP_FAILED.keys()].forEach(id => { if (theirs(id)) CMP_FAILED.delete(id); });
   keys.forEach(k => { CMP_CYC.delete(k); delete _detailCache[k]; });
   [...CP_FAILED].forEach(id => { if (theirs(id)) CP_FAILED.delete(id); });
   Object.keys(_thumbUrls).forEach(id => {
@@ -8863,7 +8864,8 @@ let CMP_OPT = { irfree: false, power: false, j065: false, x_cyc: false, bin_h: 0
 // by, sort: Analysed by; build: Cell build, {field: the values ticked} (bfPasses) (December 2026)
 let CF = { stand: '', step: '', cond: '', has: '', by: new Set(), build: new Map(), sort: '' };
 let CMP_SERIES = new Map();         // "key::analysis::step" -> series payload
-let CMP_LOADING = false;
+const CMP_ASKED = new Set();        // CMP_SERIES keys being read
+const CMP_FAILED = new Map();       // ... the store could not be read for -> { tries, due, last } (cmpLoadSeries)
 // Bumped when a sample's fetched data is dropped (viewForgetRuns): a fetch
 // sent before then keeps nothing from its answer.
 let CMP_EPOCH = 0;
@@ -9300,7 +9302,7 @@ function cmpStatData(stat) {
     const [key, step] = id.split('::');
     const run = cmpRunFor(key);
     const sr = CMP_SERIES.get(cmpKey(key, CMP_TYPE + '::' + step));
-    if (!run || !sr) return null;
+    if (!run || cmpStateOf(key, step)) return null;
     // ECSA averages the last CV cycle rather than whatever the chart draws; Activation the current density as drawn.
     const line = CMP_TYPE === 'ecsa' ? cmpEcsaLastCycle(sr)
       : CMP_TYPE === 'activation' ? cmpActLine(key, step, sr, 'j') : cmpPickLine(sr);
@@ -9342,10 +9344,7 @@ function cmpStatData(stat) {
   if (mode === 'param') {
     // Averaged at each frequency, so the arc is never treated as a function
     // of either impedance axis.
-    const parts = stat.ids.map(id => {
-      const [key, step] = id.split('::');
-      return cmpEisParam(CMP_SERIES.get(cmpKey(key, CMP_TYPE + '::' + step)));
-    });
+    const parts = rows.map(r => cmpEisParam(CMP_SERIES.get(cmpKey(r.key, CMP_TYPE + '::' + r.step))));
     if (parts.some(x => !x)) {
       return { rows, error: 'These EIS results do not carry the frequency of '
         + 'each point, so there is nothing to align them by. A Nyquist arc is '
@@ -9387,42 +9386,95 @@ function cmpStatData(stat) {
            xlabel: rows[0].xlabel, ylabel: rows[0].ylabel, left };
 }
 
-// ── series, fetched in one batch ────────────────────────────────
+// ── series, each asked for once ─────────────────────────────────
+// Every redraw asks for what the chart has not got, less what is already on
+// its way: a sample added while others load is asked for alone. A curve the
+// store could not be read for is asked for again by itself, this long after
+// each failure; after the last, once it is taken off and put back.
+const CMP_RETRY_MS = [3000, 10000, 30000];
 async function cmpLoadSeries() {
+  if (CMP_TYPE === CP_TYPE) return;     // a retry come due with the custom plot shown
+  // Filed under the type they were asked for: the type can change while the
+  // request is out, and the durability types share one analysis and step.
+  const type = CMP_TYPE;
   // Plotted curves and the members of every statistical curve. A mean's
   // members need never have been plotted — and after a saved view is opened
   // they usually have not been — so gathering only from cmpSelected() left
   // those series unfetched and the restored mean reading "mean of 0".
   const need = new Map();
-  cmpSelected().forEach(s => need.set(cmpCurveId(s.key, s.step), { key: s.key, step: s.step }));
+  const add = (key, step) => need.set(cmpKey(key, type + '::' + step), { key, step });
+  cmpSelected().forEach(s => add(s.key, s.step));
   CMP_STATS.forEach(st => {
-    if (st.type && st.type !== CMP_TYPE) return;
+    if (st.type && st.type !== type) return;
     (st.ids || []).forEach(id => {
       const [key, step] = id.split('::');
-      if (key && step) need.set(id, { key, step });
+      if (key && step) add(key, step);
     });
   });
-  const want = [...need.values()].filter(s =>
-    !CMP_SERIES.has(cmpKey(s.key, CMP_TYPE + '::' + s.step)));
-  if (!want.length) { if (CMP_LOADING) { CMP_LOADING = false; cmpRender(); } return; }
-  // Filed under the type they were asked for: the type can change while the
-  // request is out, and the durability types share one analysis and step.
-  const type = CMP_TYPE;
+  [...CMP_FAILED.keys()].forEach(ck => { if (!need.has(ck)) CMP_FAILED.delete(ck); });
+  const want = [...need.keys()].filter(ck => !CMP_SERIES.has(ck) && !CMP_ASKED.has(ck)
+    && (!CMP_FAILED.has(ck) || CMP_FAILED.get(ck).due));
+  if (!want.length) return;
+  want.forEach(ck => {
+    CMP_ASKED.add(ck);
+    // Its RH cycles too, if they could not be read (cmpCycAsk, as it is drawn).
+    const { key } = need.get(ck);
+    if (CMP_CYC.get(key) === false) CMP_CYC.delete(key);
+  });
   const epoch = CMP_EPOCH;
-  CMP_LOADING = true;
-  try {
-    const d = await cmpReadUnits(type, want);
-    // A sample stored again while this was out (viewForgetRuns) may have
-    // been answered from its old record: kept for none, asked for again.
-    if (epoch !== CMP_EPOCH) return;
-    cmpFileUnits(type, d);
-  } catch (e) {
-    console.error('series:', e);
-  } finally {
-    CMP_LOADING = false;
-    cmpRender();
-  }
+  const d = await cmpReadUnits(type, want.map(ck => need.get(ck)));
+  want.forEach(ck => CMP_ASKED.delete(ck));
+  // A sample stored again while this was out (viewForgetRuns) may have
+  // been answered from its old record: kept for none, asked for again.
+  if (epoch === CMP_EPOCH) cmpFailed(want, cmpFileUnits(type, d));
+  cmpRender();
 }
+// Of the curves just asked for, those not read (cmpFileUnits) are marked, and
+// asked for again when their wait is over.
+function cmpFailed(want, unread) {
+  want.forEach(ck => {
+    if (!CMP_SERIES.has(ck) && !unread.has(ck)) unread.set(ck, 'not answered');
+    if (!unread.has(ck)) CMP_FAILED.delete(ck);
+  });
+  if (unread.size) console.error('series:', [...new Set(unread.values())].join('; '));
+  const waits = new Map();            // how long -> the marks it is for
+  unread.forEach((why, ck) => {
+    const tries = ((CMP_FAILED.get(ck) || {}).tries || 0) + 1, wait = CMP_RETRY_MS[tries - 1];
+    const mark = { tries, due: false, last: !wait };
+    CMP_FAILED.set(ck, mark);
+    if (wait) waits.set(wait, [...(waits.get(wait) || []), mark]);
+  });
+  waits.forEach((marks, wait) => setTimeout(function due() {
+    // The redraw it ends in would take a range half typed for one done.
+    if (viewEditing()) { setTimeout(due, 1000); return; }
+    marks.forEach(m => { m.due = true; });
+    cmpLoadSeries();
+  }, wait));
+}
+// The step a curve waits for: its own or, once that is here, an earlier one of
+// its sample that is not, where an activation step is drawn after those
+// (cmpActOffset): until it is, where this one starts is not known.
+function cmpWaitsFor(key, step) {
+  const here = s => CMP_SERIES.has(cmpKey(key, CMP_TYPE + '::' + s));
+  if (CMP_TYPE !== 'activation' || !CMP_OPT.ajoin || !here(step)) return step;
+  // Not for one chosen that its sample no longer has: none is asked for.
+  const run = cmpRunFor(key), on = CMP_SEL.get(key), has = new Set((run ? cmpUnitsFor(run, CMP_TYPE) : []).map(u => u.step));
+  return cmpActBefore(key, step).find(s => !here(s) && (has.has(s) || !(on && on.has(s)))) || step;
+}
+// Where a curve of the type shown stands: '' once it can be drawn, 'none' with
+// no plot data stored, 'failed' when the store could not be read for it, else
+// 'loading'.
+function cmpStateOf(key, step) {
+  const ck = cmpKey(key, CMP_TYPE + '::' + cmpWaitsFor(key, step));
+  if (CMP_SERIES.has(ck)) return CMP_SERIES.get(ck) ? '' : 'none';
+  return CMP_FAILED.has(ck) ? 'failed' : 'loading';
+}
+const cmpMemberStates = st => (st.ids || []).map(id => cmpStateOf(...id.split('::')));
+const cmpLoading = () => cmpSelected().some(u => cmpStateOf(u.key, u.step) === 'loading')
+  || CMP_STATS.some(st => st.type === CMP_TYPE && cmpMemberStates(st).includes('loading'));
+// What is said of a curve the store could not be read for (CMP_UNDRAWN_WHY).
+const cmpUnread = (key, step) => (CMP_FAILED.get(cmpKey(key, CMP_TYPE + '::' + cmpWaitsFor(key, step))).last
+  ? 'could not be read' : 'could not be read yet');
 
 // What one unit of a type is read with. A fuel-cell step is its analysis's
 // plot for that step. A whole-test unit is the step-less unit of its
@@ -9456,6 +9508,24 @@ function cmpAsks(type, key, code) {
 // most 64 selections at a time, and a unit's are kept in one request, which
 // is how its answers are put together (cmpFileUnits).
 const CMP_ASK_MAX = 64;
+// An answer is waited for this long: with none, as when the connection is lost
+// without a word, what waits for it would wait for good.
+const CMP_ASK_MS = 120000;
+async function cmpAskStored(selections) {
+  const stop = new AbortController(), late = setTimeout(() => stop.abort(new Error('no answer')), CMP_ASK_MS);
+  try {
+    const r = await fetch('/api/view/series', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ selections }), signal: stop.signal,
+    });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    const d = await r.json();
+    if (!d) throw new Error('an empty answer');
+    return d;
+  } finally {
+    clearTimeout(late);
+  }
+}
 async function cmpReadUnits(type, units) {
   const batches = [[]];
   units.forEach(u => {
@@ -9464,27 +9534,30 @@ async function cmpReadUnits(type, units) {
     if (cur.length && cur.length + asks.length > CMP_ASK_MAX) batches.push(asks);
     else cur.push(...asks);
   });
-  const got = await Promise.all(batches.map(async ask => {
-    const r = await fetch('/api/view/series', {
-      method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ selections: ask }),
-    });
-    if (!r.ok) throw new Error('HTTP ' + r.status);
-    return r.json();
-  }));
+  // A request that failed read none of its own: said as the store's failures are.
+  const got = await Promise.all(batches.map(ask => cmpAskStored(ask)
+    .catch(e => ({ missing: ask.map(a => ({ ...a, reason: e.message })) }))));
   return { series: got.flatMap(d => d.series || []), missing: got.flatMap(d => d.missing || []) };
 }
 // Answers filed under the unit each is for. A selection with no stored
 // sidecar is cached as null so it is not requested again on every redraw.
 // An electrolyzer unit is its plot, carrying its iR corrections (`ir`), or
-// null when the plot itself is not stored.
+// null when the plot itself is not stored. One that could not be read, or
+// only in part, is not filed: these are returned, each with why.
 function cmpFileUnits(type, d) {
   CMP_ACT_LIST = null;   // Held at's groups read the series as they now are
   const at = st => cmpCodeOf(type, String(st || ''));
+  const unread = new Map();
+  const missed = (d.missing || []).filter(m => {
+    // Its plot not stored, or its sample no longer: nothing to ask for again.
+    if (m.reason === 'no stored plot data' || /no indexed run/.test(m.reason)) return true;
+    unread.set(cmpKey(m.key, type + '::' + at(m.step)), m.reason);
+    return false;
+  });
   if (!cmpElxType(type)) {
     (d.series || []).forEach(sr => CMP_SERIES.set(cmpKey(sr.key, type + '::' + at(sr.step)), sr));
-    (d.missing || []).forEach(m => CMP_SERIES.set(cmpKey(m.key, type + '::' + at(m.step)), null));
-    return;
+    missed.forEach(m => CMP_SERIES.set(cmpKey(m.key, type + '::' + at(m.step)), null));
+    return unread;
   }
   const units = new Map();
   const unit = (key, st) => {
@@ -9497,8 +9570,9 @@ function cmpFileUnits(type, d) {
     if (sr.plot_type === CMP_IR_PLOT) u.ir.push(sr);
     else if (!u.main) u.main = sr;
   });
-  (d.missing || []).forEach(m => unit(m.key, m.step));
-  units.forEach((u, k) => CMP_SERIES.set(k, u.main ? { ...u.main, ir: u.ir } : null));
+  missed.forEach(m => unit(m.key, m.step));
+  units.forEach((u, k) => { if (!unread.has(k)) CMP_SERIES.set(k, u.main ? { ...u.main, ir: u.ir } : null); });
+  return unread;
 }
 
 // Which line of the sidecar to draw. Only the primary series by default: a
@@ -9584,9 +9658,10 @@ function cmpActRead(sr) {
 }
 // Where a step starts on the chart (CMP_OPT.ajoin): after its sample's steps in the comparison that come before it in
 // step order (b1 before b2 before b10, bol-b1 before bol-b2), each as long as its figure (its last time), as the
-// analysis's stitched figure joins them; a step whose figure is not read yet, or has none, adds nothing. In the
-// comparison is on the chart, hidden or not, or in a mean shown: a mean stays where it was drawn when its curves are
-// taken off, and a member not on the chart starts where its curve would. Unjoined, every step is at 0.
+// analysis's stitched figure joins them; a step whose figure is not read yet, or has none, adds nothing (nothing is
+// drawn after one still to be read: cmpWaitsFor). In the comparison is on the chart, hidden or not, or in a mean
+// shown: a mean stays where it was drawn when its curves are taken off, and a member not on the chart starts where its
+// curve would. Unjoined, every step is at 0.
 function cmpActSteps(key) {
   const out = new Set(CMP_SEL.get(key) || []);
   CMP_STATS.forEach(st => {
@@ -9594,10 +9669,11 @@ function cmpActSteps(key) {
   });
   return out;
 }
+const cmpActBefore = (key, step) => [...cmpActSteps(key)]
+  .filter(s => s.localeCompare(step, undefined, { numeric: true }) < 0);
 function cmpActOffset(key, step) {
   if (!CMP_OPT.ajoin) return 0;
-  const before = s => s.localeCompare(step, undefined, { numeric: true }) < 0;
-  return [...cmpActSteps(key)].filter(before).reduce((off, s) => {
+  return cmpActBefore(key, step).reduce((off, s) => {
     const r = cmpActRead(CMP_SERIES.get(cmpKey(key, 'activation::' + s)));
     return off + (r ? r.end : 0);
   }, 0);
@@ -10375,13 +10451,8 @@ async function cmpLoadCycles(want) {
   const got = new Map();
   const epoch = CMP_EPOCH;
   try {
-    const r = await fetch('/api/view/series', {
-      method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ selections: want.map(key => ({
-        key, analysis: 'fc_durability', step: '', plot_type: CMP_CYC_PLOT, full: true })) }),
-    });
-    if (!r.ok) throw new Error('HTTP ' + r.status);
-    const d = await r.json();
+    const d = await cmpAskStored(want.map(key => ({
+      key, analysis: 'fc_durability', step: '', plot_type: CMP_CYC_PLOT, full: true })));
     (d.series || []).forEach(sr => got.set(sr.key, cmpCycMap(sr)));
     // Only a plot that is not stored is no map; a sample the store could not
     // read this time is asked for again later.
@@ -10420,6 +10491,9 @@ function cmpSetX(v) {
 // Why a durability sample on the chart draws nothing, or '' when it draws (or
 // is still being fetched): said on its row and, longer, in the note.
 const CMP_UNDRAWN_WHY = {
+  'could not be read yet': 'the store could not be read just now; trying again in a moment',
+  'could not be read': 'the store could not be read, after four tries; take the curve off the chart and add it '
+    + 'again to try once more',
   'no RH cycles counted': 'no RH cycles counted: a cycle is a fall of a Scribner FuelCell (.fcd) '
     + 'hold\'s Wet flag or, in a hold that logs none, a rise of its OCV from its wet level to its '
     + 'dry one, at a steady pace for 10 cycles or more; a test with neither held RH steady or '
@@ -10632,7 +10706,7 @@ function cmpChart(series, cfg) {
   }));
   if (!xs.length) {
     CMP_SCALE = null;
-    return `<div class="cmp-empty">${CMP_LOADING || CMP_CYC_ASKED.size ? 'Loading curves…'
+    return `<div class="cmp-empty">${cmpLoading() || CMP_CYC_ASKED.size ? 'Loading curves…'
       : cfg.empty || 'No curves selected — add one below.'}</div>`;
   }
   // Folded rather than spread into Math.max: a few samples' whole tests with
@@ -11242,7 +11316,9 @@ function cmpRenderNow() {
                data-help="cmp.stat.rename" onclick="cmpStatRename(${i})">${escapeHtml(st.name)}</button>`}
         <span class="cmp-badge">${data ? `mean of ${count}`
           : (raw && raw.error ? 'cannot average'
-             : CMP_LOADING ? 'loading…' : `mean of ${count} — no plot data`)}</span>
+             : cmpMemberStates(st).includes('loading') ? 'loading…'
+             : `mean of ${count} — ${cmpMemberStates(st).includes('failed') ? 'could not be read'
+               : cmpMemberStates(st).includes('none') ? 'no plot data' : 'no overlapping range'}`)}</span>
         <span class="cmp-act" aria-label="${st.visible
           ? 'Hide the mean and the curves it is made of' : 'Show'}"
           data-help="cmp.stat.toggle" onclick="cmpToggleStat(${i})">${st.visible ? '●' : '○'}</span>
@@ -11328,14 +11404,16 @@ function cmpRenderNow() {
         const color = cmpColorOf(k, u.step);
         const off = CMP_HIDDEN.has(cmpKey(k, u.step));
         const sr = CMP_SERIES.get(cmpKey(k, CMP_TYPE + '::' + u.step));
-        const nodata = sr === null;
+        // Where its plot data stands: on its way, not stored, or not read.
+        const state = cmpStateOf(k, u.step), nodata = state === 'none';
         // A whole test the chart cannot draw says why in place of its lifetime,
         // as does an electrolyzer curve in place of its conditions; one drawn
         // says which cycle it is (cmpElxNote).
-        const why = whole || elx ? cmpUndrawn(k, sr) : '';
+        const why = state === 'failed' ? cmpUnread(k, u.step) : whole || elx ? cmpUndrawn(k, sr) : '';
+        const not = nodata ? 'no plot data' : state === 'loading' ? 'loading…' : why;
         const mets = cmpUnitMetrics(u, k);
         // A whole test draws several series, so its row is their legend.
-        const said = !at || elx ? '' : nodata ? 'no plot data' : cmpActNote(k, u.step, sr) || (at.mixed ? u.cond || '—' : '');
+        const said = !at || elx ? '' : not || cmpActNote(k, u.step, sr) || (at.mixed ? u.cond || '—' : '');
         const head = at
           ? `${cmpDashSvg(color, cmpDashOf(u.step))}
              ${cmpNameHtml(k, u.run.sample_name, cmpKey(k, u.step))}${GRP_NOW.field === 'cond' ? `
@@ -11343,19 +11421,18 @@ function cmpRenderNow() {
              <span class="cond">${escapeHtml(said)}</span>` : ''}`
           : whole
           ? `<span class="st">whole test</span>
-             <span class="cond">${escapeHtml(nodata ? 'no plot data' : (why || u.cond || '—'))}</span>
+             <span class="cond">${escapeHtml(not || u.cond || '—')}</span>
              <span class="cmp-series">${cmpPickSeries(sr).map(s =>
                `<span class="ser">${cmpDashSvg(color, cmpSeriesDash(s.name, vocab), 18)}`
                + `${escapeHtml(s.name)}</span>`).join('')}</span>`
           : `${cmpDashSvg(color, cmpDashOf(u.step))}
              <span class="st">${escapeHtml(u.step)}</span>${elx ? '' : `
-             <span class="cond">${escapeHtml(nodata ? 'no plot data' : (cmpActNote(k, u.step, sr) || u.cond || '—'))}</span>`}`;
+             <span class="cond">${escapeHtml(not || cmpActNote(k, u.step, sr) || u.cond || '—')}</span>`}`;
         // An electrolyzer row says its conditions and the cycle drawn on a
         // line of its own, under its values: beside them they would not fit.
         const sline = !elx ? '' : `
-          <span class="cond cmp-sline">${escapeHtml(nodata ? 'no plot data'
-            : why ? 'not drawn: ' + why
-            : [at && GRP_NOW.field === 'cond' ? '' : u.cond, cmpElxNote(sr)].filter(Boolean).join(' · ') || '—')}</span>`;
+          <span class="cond cmp-sline">${escapeHtml(why ? 'not drawn: ' + why : not
+            || [at && GRP_NOW.field === 'cond' ? '' : u.cond, cmpElxNote(sr)].filter(Boolean).join(' · ') || '—')}</span>`;
         return `<div class="cmp-strow${elx ? ' elx' : ''}${off || nodata || why ? ' off' : ''}"${at ? ` data-hot="s${escapeAttr(k)}"` : ''}
                   ${nodata ? `title="No plot data stored for this ${elx ? cmpUnitWord(CMP_TYPE) : 'step'}"`
                     : why ? `title="Not drawn: ${escapeAttr(CMP_UNDRAWN_WHY[why] || why)}"`
@@ -11405,10 +11482,17 @@ function cmpRenderNow() {
   const series = [];
   const lower = [];                   // a second panel's curves (Activation's voltage)
   const undrawn = new Map();          // why -> the samples it leaves off
+  const unread = (key, step) => {
+    if (cmpStateOf(key, step) !== 'failed') return;
+    const why = cmpUnread(key, step), run = cmpRunFor(key);
+    const name = cmpNameOf(key, run && run.sample_name) + (whole ? '' : ` · ${step}`);
+    if (!undrawn.has(why)) undrawn.set(why, []);
+    if (!undrawn.get(why).includes(name)) undrawn.get(why).push(name);
+  };
   sel.forEach(u => {
     if (CMP_HIDDEN.has(cmpKey(u.key, u.step))) return;
     const sr = CMP_SERIES.get(cmpKey(u.key, CMP_TYPE + '::' + u.step));
-    if (!sr) return;
+    if (cmpStateOf(u.key, u.step)) { unread(u.key, u.step); return; }
     const color = cmpColorOf(u.key, u.step), of = GRP_NOW ? { of: cmpCurveId(u.key, u.step) } : {};
     // An electrolyzer curve the options leave out is named in the note, by
     // sample and cell.
@@ -11481,6 +11565,9 @@ function cmpRenderNow() {
   // Statistical curves for this analysis type, and the curves they are made
   // of. A contributing curve is drawn as a hairline so the mean reads as the
   // subject rather than competing with its own inputs.
+  // A mean is of the members read: one that could not be is named in the note.
+  CMP_STATS.filter(st => st.type === CMP_TYPE && st.visible)
+    .forEach(st => (st.ids || []).forEach(id => unread(...id.split('::'))));
   const stats = CMP_STATS
     .map((st, i) => ({ st, i, data: st.type === CMP_TYPE && st.visible
                                     ? cmpStatData(st) : null }))
@@ -11881,6 +11968,7 @@ function cmpUseType(k) {
   if (cmpNoStats(k) || k === CP_TYPE) { CMP_PICKING = false; CMP_PICKED = new Set(); }
   // What could not be read is asked for again on coming back to the plot.
   if (k === CP_TYPE) CP_FAILED.clear();
+  CMP_FAILED.clear();
 }
 function cmpToggleStep(k, st) {
   const kk = cmpKey(k, st);
@@ -12688,12 +12776,11 @@ async function cmpRunStats() {
   }).filter(sel => !CMP_SERIES.has(cmpKey(sel.key, CMP_TYPE + '::' + sel.step)));
   if (want.length) {
     const epoch = CMP_EPOCH, type = CMP_TYPE;
-    try {
-      const d = await cmpReadUnits(type, want);
-      // A run stored again while this was out: asked for again (viewForgetRuns).
-      if (epoch !== CMP_EPOCH) return cmpRunStats();
-      cmpFileUnits(type, d);
-    } catch (e) { alert('Could not read those curves: ' + e.message); return; }
+    const d = await cmpReadUnits(type, want);
+    // A run stored again while this was out: asked for again (viewForgetRuns).
+    if (epoch !== CMP_EPOCH) return cmpRunStats();
+    const unread = cmpFileUnits(type, d);
+    if (unread.size) { alert('Could not read those curves: ' + [...unread.values()][0]); return; }
   }
   document.getElementById('cmpStatName').value = '';
   document.getElementById('cmpSePct').value = '';
@@ -13717,12 +13804,7 @@ async function cpRead(batches) {
     }
     const by = new Map(batch.map(([ck, sel]) => [cpAnswerKey(sel), ck]));
     try {
-      const r = await fetch('/api/view/series', {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ selections: batch.map(([, sel]) => sel) }),
-      });
-      if (!r.ok) throw new Error('HTTP ' + r.status);
-      const d = await r.json();
+      const d = await cmpAskStored(batch.map(([, sel]) => sel));
       // A sample stored again meanwhile keeps nothing from it (viewForgetRuns).
       if (epoch === CMP_EPOCH) {
         const filed = new Set();
@@ -16144,6 +16226,7 @@ function cmpLoadView(name) {
     return;
   }
   CMP_TYPE = CMP_TYPES[v.type] ? v.type : CMP_TYPE;
+  CMP_FAILED.clear();
   // A step chosen in Add curves was the list's, not the view's (cmpUseType).
   CF.step = '';
   cmpShowFamilyOf(CMP_TYPE);
@@ -16337,8 +16420,9 @@ function cmpExportRows() {
     if (cmpCycAxis()) {
       Object.entries(CMP_CYC_METRIC).forEach(([h, c]) => { if (c in kv) delete kv[h]; });
     }
-    const sr = CMP_SERIES.get(cmpKey(u.key, CMP_TYPE + '::' + u.step));
-    const why = cmpUndrawn(u.key, sr);
+    const sr = CMP_SERIES.get(cmpKey(u.key, CMP_TYPE + '::' + u.step)), state = cmpStateOf(u.key, u.step);
+    const why = state === 'none' ? 'no plot data' : state === 'loading' ? 'still loading'
+      : state ? 'could not be read' : cmpUndrawn(u.key, sr);
     const cyc = cmpElxType(CMP_TYPE) && !why ? cmpElxNote(sr) : '';
     curves.push([cmpCurveId(u.key, u.step), { color: cmpColorOf(u.key, u.step), dash: cmpDashOf(u.step), weight: 2,
                 name: cmpNameOf(u.key, run && run.sample_name),
@@ -16635,7 +16719,7 @@ async function exportComparison() {
   const cyc = cmpCycAxis();
   // In the legend's order, each under its group (December 2026).
   grpSorted(cmpSelected(), u => cmpCurveId(u.key, u.step)).forEach(u => {
-    if (CMP_HIDDEN.has(cmpKey(u.key, u.step))) return;
+    if (CMP_HIDDEN.has(cmpKey(u.key, u.step)) || cmpStateOf(u.key, u.step)) return;
     if (cyc && !CMP_CYC.get(u.key)) return;
     const sr = CMP_SERIES.get(cmpKey(u.key, CMP_TYPE + '::' + u.step));
     // A whole test the chart draws nothing of (one stored before j @ 0.65 V,

@@ -1873,13 +1873,13 @@ check('a refusal is a 400 saying why',
                                         'reason': 'gas', 'note': '', 'apply': True})[1],
       (400, 'a note is required: say what happened, for whoever reads it next'))
 viewstore.clear_cache()
-dv = asyncio.run(portal.view_run_detail(key))['ocv_death_view']
+dv = portal.view_run_detail(key)['ocv_death_view']
 check('Recall is shown the deaths', [e['status'] for e in dv['events']], ['death', 'later death'])
 ev0 = dv['events'][0]
 got_, err_ = http(portal.admin_death_dismiss, {'code': 'code', 'key': key, 'event': 0,
                                                'start_h': ev0['start_h'], 'reason': 'gas',
                                                'note': 'through the route', 'apply': True})
-dv = asyncio.run(portal.view_run_detail(key))['ocv_death_view']
+dv = portal.view_run_detail(key)['ocv_death_view']
 check('... and after a change through the route, read afresh',
       (err_, got_['applied'], [e['status'] for e in dv['events']], dv['dismissals'][0]['note']),
       (None, True, ['dismissed', 'death'], 'through the route'))
@@ -1894,8 +1894,8 @@ check('... the detail route', http(portal.admin_death_detail, {'code': 'code', '
       key)
 viewstore.clear_cache()
 true('a test without the table: no deaths for Recall',
-     'ocv_death_view' not in asyncio.run(portal.view_run_detail(k3)))
-dv = asyncio.run(portal.view_run_detail(key))
+     'ocv_death_view' not in portal.view_run_detail(k3))
+dv = portal.view_run_detail(key)
 check('Recall is sent the deaths as their view, not the table or the dismissals as stored',
       ('ocv_death_view' in dv, [k for k in ('fc_deaths', 'ocv_dismissals', 'ocv_death_history') if k in dv]),
       (True, []))

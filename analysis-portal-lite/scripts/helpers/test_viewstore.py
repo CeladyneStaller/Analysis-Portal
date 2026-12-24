@@ -315,6 +315,321 @@ finally:
     unreadable.clear()
     reset()
 
+print("a chart's read of a long test: its own record, and the bins that hold what is drawn")
+# Two long tests, a short one and an unreadable one, on a store that says what
+# it was asked for, and how much at once.
+import tempfile as _tf  # noqa: E402
+import threading as _threading  # noqa: E402
+import time as _time  # noqa: E402
+from concurrent.futures import ThreadPoolExecutor as _pool  # noqa: E402
+
+LONG = '260602_LONG-{}-FCDurability-'
+OCV_ASK = {'analysis': 'fc_durability', 'step': '', 'plot_type': 'fcdur_ocv_vs_time', 'full': True}
+
+
+def curve_of(plot_type, y):
+    sc = sidecar(plot_type)
+    sc['data']['axes'][0]['lines'][0]['y'] = [y, 0]
+    return sc
+
+
+def long_test(i, blocks=('bol', '2h', '10h')):
+    """(record, its bins) of a test whose OCV starts at `i`, a pol curve and an
+    EIS measured at each of `blocks`."""
+    p = LONG.format(i)
+    bins, refs, files = {}, [], {'polcurve': {}, 'eis': {}}
+    for n, b in enumerate(blocks):
+        held = {f'{p}polcurve_c5_{b}_S': curve_of('polcurve', i + (n + 1) / 10),
+                f'{p}eis_c5_{b}_S': curve_of('eis', i + (n + 1) / 100)}
+        for name, sc in held.items():
+            files[sc['plot_type']][name] = {'conditions': {'step': f'{b}-c5'}, 'values': {}}
+        bins[f'BLK-{i}-{b}'] = {'kind': jsonbin.BLOCK_KIND, 'block': b, 'part': 1, 'sidecars': encode_sidecars(held)}
+        refs.append({'block': b, 'part': 1, 'bin': f'BLK-{i}-{b}', 'hash': f'{i}{b}', 'plots': sorted(held)})
+    own = {f'{p}fcdur_timeline': curve_of('fcdur_timeline', i), f'{p}fcdur_ocv_vs_time': curve_of('fcdur_ocv_vs_time', i)}
+    return {'schema': 2, 'job_id': f'job-L{i}', 'sample_name': f'260602_LONG-{i}', 'script': 'FC Durability',
+            'timestamp': f'2026-12-1{i}T00:00:00Z',
+            'metrics': {'fc_durability': {n: {'conditions': {}, 'values': {}} for n in own}, **files},
+            'sidecars': encode_sidecars(own), jsonbin.BLOCKS_KEY: refs}, bins
+
+
+STORE, READ, OUT_NOW, MOST, LAG = {}, [], [0], [0], [0.0]
+_lk = _threading.Lock()
+
+
+def slow_store(url, method='GET', body=None, extra_headers=None):
+    bid = url.rstrip('/').replace('/latest', '').split('/')[-1]
+    with _lk:
+        READ.append(bid)
+        OUT_NOW[0] += 1
+        MOST[0] = max(MOST[0], OUT_NOW[0])
+    try:
+        _time.sleep(LAG[0])
+        if bid in unreadable:
+            raise RuntimeError('JSONBin call failed after 3 attempts: timed out')
+        return {'record': STORE.get(bid, LONG_INDEX), 'metadata': {}}
+    finally:
+        with _lk:
+            OUT_NOW[0] -= 1
+
+
+LONG_INDEX = {'schema': 2, 'runs': []}
+for i in range(1, 7):
+    STORE[f'BIN-L{i}'], more = long_test(i)
+    STORE.update(more)
+    LONG_INDEX['runs'].append({'job_id': f'job-L{i}', 'sample_name': f'260602_LONG-{i}', 'script': 'FC Durability',
+                               'timestamp': f'2026-12-1{i}T00:00:00Z', 'bin_id': f'BIN-L{i}', 'Data': []})
+
+
+def cold():
+    reset()
+    jsonbin._block_cache.clear()
+    READ.clear()
+    MOST[0] = 0
+
+
+def first_y(answer):
+    return [s['axes'][0]['lines'][0]['y'][0] for s in answer['series']]
+
+
+def bins_read():
+    return sorted(b for b in READ if b in STORE)
+
+
+jsonbin._request = slow_store
+try:
+    cold()
+    got = viewstore.plot_series_batch([dict(OCV_ASK, key='BIN-L1')])
+    check("a test's OCV: its own record is all that is read", (first_y(got), got['missing'], bins_read()),
+          ([1], [], ['BIN-L1']))
+    READ.clear()
+    viewstore.plot_series_batch([dict(OCV_ASK, key='BIN-L1')])
+    check('... and nothing the next time', READ, [])
+    cold()
+    got = viewstore.plot_series_batch([{'key': 'BIN-L1', 'analysis': 'polcurve', 'step': '2h-c5'}])
+    check("one characterization's curve: the bin it is in as well, and no other",
+          (first_y(got), bins_read()), ([1.2], ['BIN-L1', 'BLK-1-2h']))
+    got = viewstore.plot_series_batch([{'key': 'BIN-L1', 'plot': LONG.format(1) + 'eis_c5_10h_S'}])
+    check('... asked for by its name too', (first_y(got), bins_read()), ([1.03], ['BIN-L1', 'BLK-1-10h', 'BLK-1-2h']))
+    cold()
+    every = [{'key': 'BIN-L1', 'analysis': a, 'step': f'{b}-c5'} for b in ('10h', 'bol', '2h') for a in ('eis', 'polcurve')]
+    n_bins, _of_bin = [], jsonbin.decode_sidecars
+    jsonbin.decode_sidecars = lambda d: (n_bins.append(1), _of_bin(d))[1]
+    got = viewstore.plot_series_batch(every + [dict(OCV_ASK, key='BIN-L1')])
+    jsonbin.decode_sidecars = _of_bin
+    check('all of them and its OCV, in the order asked: each bin read once, and decoded once',
+          (first_y(got), bins_read(), len(n_bins)), ([1.03, 1.3, 1.01, 1.1, 1.02, 1.2, 1],
+                                                     ['BIN-L1', 'BLK-1-10h', 'BLK-1-2h', 'BLK-1-bol'], 3))
+    whole = _dec(jsonbin.fetch_detail_bin('BIN-L1'))
+    check('... the curves a whole read of the record gives', first_y(got)[:6],
+          [whole[f"{LONG.format(1)}{s['analysis']}_c5_{s['step'].split('-')[0]}_S"]['data']['axes'][0]['lines'][0]['y'][0]
+           for s in every])
+    cold()
+    asks = [dict(OCV_ASK, key='BIN-L2'), {'key': 'BIN-L2', 'analysis': 'polcurve', 'step': 'bol-c5', 'plot_type': 'polcurve', 'every': True}]
+    check("every plot of a type in a characterization's unit: the bin it is in",
+          (first_y(viewstore.plot_series_batch(asks)), bins_read()), ([2, 2.1], ['BIN-L2', 'BLK-2-bol']))
+
+    # a bin a later analysis displaced a plot in is kept for another it still holds, listed before the new one (_carried)
+    was = STORE['BIN-L3']
+    p3 = LONG.format(3)
+    STORE['BLK-3-new'] = {'kind': jsonbin.BLOCK_KIND, 'block': 'bol', 'part': 1,
+                          'sidecars': encode_sidecars({f'{p3}polcurve_c5_bol_S': curve_of('polcurve', 33)})}
+    STORE['BIN-L3'] = dict(was, **{jsonbin.BLOCKS_KEY: was[jsonbin.BLOCKS_KEY] + [
+        {'block': 'bol', 'part': 1, 'bin': 'BLK-3-new', 'hash': 'n', 'plots': [f'{p3}polcurve_c5_bol_S']}]})
+    STORE['BIN-L3']['metrics'] = dict(was['metrics'], eis={n: v for n, v in was['metrics']['eis'].items() if '2h' not in n})
+    pol3, eis3, gone3 = ({'key': 'BIN-L3', 'plot': p3 + n} for n in ('polcurve_c5_bol_S', 'eis_c5_bol_S', 'eis_c5_2h_S'))
+    for order in ((pol3, eis3), (eis3, pol3)):
+        cold()
+        got = viewstore.plot_series_batch(list(order))
+        check('a plot analysed again is read from the later of the two bins that list it, whichever is read first',
+              {s['plot'][len(p3):]: s['axes'][0]['lines'][0]['y'][0] for s in got['series']},
+              {'polcurve_c5_bol_S': 33, 'eis_c5_bol_S': 3.01})
+    got = viewstore.plot_series_batch([gone3])
+    check('... and one the record no longer files is not stored, whatever a bin still holds',
+          (got['series'], [m['reason'] for m in got['missing']]), ([], ['no stored plot data']))
+
+    # a characterization past the transport limit is in parts, each listing its own plots
+    keep4, p4 = STORE['BIN-L4'], LONG.format(4)
+    refs4 = [r for r in keep4[jsonbin.BLOCKS_KEY] if r['block'] != '2h']
+    for part, (name, y) in enumerate(((f'{p4}eis_c5_2h_S', 4.5), (f'{p4}polcurve_c5_2h_S', 4.6)), 1):
+        STORE[f'BLK-4-part{part}'] = {'kind': jsonbin.BLOCK_KIND, 'block': '2h', 'part': part, 'sidecars': encode_sidecars({name: curve_of(name[len(p4):].split('_')[0], y)})}
+        refs4.append({'block': '2h', 'part': part, 'bin': f'BLK-4-part{part}', 'hash': str(part), 'plots': [name]})
+    STORE['BIN-L4'] = dict(keep4, **{jsonbin.BLOCKS_KEY: refs4})
+    for part, (analysis, y) in enumerate((('eis', 4.5), ('polcurve', 4.6)), 1):
+        cold()
+        got = viewstore.plot_series_batch([{'key': 'BIN-L4', 'analysis': analysis, 'step': '2h-c5'}])
+        check(f'a characterization in two parts: a plot is read from the part it is in ({part})', (first_y(got), bins_read()), ([y], ['BIN-L4', f'BLK-4-part{part}']))
+    STORE['BIN-L4'] = keep4
+    # an old record's plot data is not packed, so read as it is: what is read beside it is not put into the record kept
+    keep5 = STORE['BIN-L5']
+    STORE['BIN-L5'] = dict(keep5, sidecars=_dec(keep5))
+    cold()
+    viewstore.plot_series_batch([{'key': 'BIN-L5', 'analysis': 'polcurve', 'step': '2h-c5'}])
+    check('a record kept is left as it was read', sorted(viewstore.fetch_record_light('BIN-L5')[1]['sidecars']), sorted(_dec(keep5)))
+    STORE['BIN-L5'] = keep5
+
+    # what could not be read says so, and is read again
+    cold()
+    unreadable.add('BLK-1-2h')
+    asks = [{'key': 'BIN-L1', 'analysis': 'polcurve', 'step': '2h-c5'}, {'key': 'BIN-L1', 'analysis': 'polcurve', 'step': 'bol-c5'},
+            {'key': 'BIN-L1', 'analysis': 'eis', 'step': '2h-c5'}, dict(OCV_ASK, key='BIN-L1')]
+    got = viewstore.plot_series_batch(asks)
+    check('a characterization that cannot be read: its curves say why, none that they are not stored; the rest are drawn',
+          (first_y(got), [(m['step'], m['analysis'], m['reason']) for m in got['missing']]),
+          ([1.1, 1], [('2h-c5', a, 'RuntimeError: JSONBin call failed after 3 attempts: timed out') for a in ('polcurve', 'eis')]))
+    check('... it is tried once, not once a curve', READ.count('BLK-1-2h'), 1)
+    got = viewstore.plot_series_batch([{'key': 'BIN-L1', 'analysis': 'polcurve', 'step': '2h-c5', 'plot_type': 'polcurve', 'every': True}])
+    check('... every plot of a type in it too', (got['series'], [m['reason'][-9:] for m in got['missing']]), ([], ['timed out']))
+    unreadable.clear()
+    READ.clear()
+    got = viewstore.plot_series_batch(asks)
+    check('... and is read when next asked for, with the record that lists it', (first_y(got), got['missing'], READ),
+          ([1.2, 1.1, 1.02, 1], [], ['BIN-L1', 'BLK-1-2h']))
+    # analysed again, its index entry not written (a push that failed, or is under way): the bin it had is gone
+    keep1, p1 = STORE['BIN-L1'], LONG.format(1)
+    cold()
+    viewstore.plot_series_batch([dict(OCV_ASK, key='BIN-L1')])
+    gone1 = STORE.pop('BLK-1-2h')
+    STORE['BLK-1-again'] = dict(gone1, sidecars=encode_sidecars({f'{p1}polcurve_c5_2h_S': curve_of('polcurve', 11.2),
+                                                                 f'{p1}eis_c5_2h_S': curve_of('eis', 11.02)}))
+    STORE['BIN-L1'] = dict(keep1, **{jsonbin.BLOCKS_KEY: [dict(r, bin='BLK-1-again') if r['bin'] == 'BLK-1-2h' else r
+                                                          for r in keep1[jsonbin.BLOCKS_KEY]]})
+    unreadable.add('BLK-1-2h')
+    again = [viewstore.plot_series_batch(asks[:1]) for _ in range(2)]
+    check('a bin replaced since the record was read: not found at first, then read from the record as it now is',
+          [(first_y(a), len(a['missing'])) for a in again], [([], 1), ([11.2], 0)])
+    unreadable.clear()
+    STORE['BIN-L1'], STORE['BLK-1-2h'] = keep1, gone1
+    cold()
+    viewstore.fetch_record_light('BIN-L1')
+    STORE['BIN-L1'], old1 = dict(keep1, **{jsonbin.BLOCKS_KEY: [dict(r, bin='BLK-1-again') if r['bin'] == 'BLK-1-2h' else r
+                                                                for r in keep1[jsonbin.BLOCKS_KEY]]}), STORE.pop('BLK-1-2h')
+    unreadable.add('BLK-1-2h')
+    check('... the record read whole too', [len(viewstore.fetch_detail('BIN-L1').get('sidecars_missing') or []) for _ in range(2)], [1, 0])
+    unreadable.clear()
+    STORE['BIN-L1'], STORE['BLK-1-2h'] = keep1, old1
+    # analysed again: its index entry's timestamp moves, and the push drops the index read before
+    cold()
+    was = viewstore.plot_series_batch([dict(OCV_ASK, key='BIN-L1')]), _dec(viewstore.fetch_detail('BIN-L1'))
+    STORE['BIN-L1'] = dict(keep1, sidecars=encode_sidecars({f'{p1}fcdur_ocv_vs_time': curve_of('fcdur_ocv_vs_time', 77)}))
+    LONG_INDEX['runs'][0]['timestamp'] = '2026-12-20T00:00:00Z'
+    viewstore.forget_index()
+    now = viewstore.plot_series_batch([dict(OCV_ASK, key='BIN-L1')]), _dec(viewstore.fetch_detail('BIN-L1'))
+    check('a test analysed again is drawn from its new record, and opened in Recall from it',
+          ([first_y(w[0]) for w in (was, now)], [w[1][f'{p1}fcdur_ocv_vs_time']['data']['axes'][0]['lines'][0]['y'][0] for w in (was, now)]),
+          ([[1], [77]], [1, 77]))
+    STORE['BIN-L1'], LONG_INDEX['runs'][0]['timestamp'] = keep1, '2026-12-11T00:00:00Z'
+    # an admin change made while a read of the record is out, which keeps its timestamp
+    _read = jsonbin.fetch_detail_bin
+
+    def across(bin_id, **kw):
+        rec = _read(bin_id, **kw)
+        STORE['BIN-L1'] = dict(keep1, script='changed')
+        viewstore.clear_cache()
+        return rec
+    for what, read in (('for a chart', lambda: viewstore.fetch_record_light('BIN-L1')[1]), ('whole', lambda: viewstore.fetch_detail('BIN-L1'))):
+        cold()
+        STORE['BIN-L1'], jsonbin.fetch_detail_bin = keep1, across
+        read()
+        jsonbin.fetch_detail_bin = _read
+        check(f'a record read {what} across a change of it is not kept: the next read has the change', read()['script'], 'changed')
+    STORE['BIN-L1'] = keep1
+    cold()
+    unreadable.update(['BLK-1-2h', 'BLK-1-bol', 'BLK-1-10h'])
+    got = viewstore.plot_series_batch([dict(OCV_ASK, key='BIN-L1')])
+    check("a test's OCV is drawn with none of its characterizations readable", (first_y(got), got['missing']), ([1], []))
+    unreadable.clear()
+    cold()
+    unreadable.add('BIN-L4')
+    got = viewstore.plot_series_batch([dict(OCV_ASK, key=f'BIN-L{i}') for i in (4, 5, 6)])
+    check('a record that cannot be read costs its own curves alone, and says why',
+          (first_y(got), [m['key'] for m in got['missing']], 'timed out' in got['missing'][0]['reason']), ([5, 6], ['BIN-L4'], True))
+    unreadable.clear()
+    keep5 = STORE['BIN-L5']
+    STORE['BIN-L5'] = dict(keep5, metrics={'fc_durability': ['not as stored']})
+    cold()
+    got = viewstore.plot_series_batch([dict(OCV_ASK, key=f'BIN-L{i}') for i in (4, 5, 6)])
+    check('... and so does one that is not as a record should be', (first_y(got), [m['key'] for m in got['missing']]), ([4, 6], ['BIN-L5']))
+    STORE['BIN-L5'] = keep5
+
+    # several at once, no more than READS_AT_ONCE
+    cold()
+    LAG[0] = 0.05
+    t0 = _time.time()
+    got = viewstore.plot_series_batch([dict(OCV_ASK, key=f'BIN-L{i}') for i in (6, 2, 5, 1, 4, 3)])
+    took = _time.time() - t0
+    check('six tests: answered in the order asked, one read each and one of the index',
+          (first_y(got), len(bins_read()), sum(b not in STORE for b in READ)), ([6, 2, 5, 1, 4, 3], 6, 1))
+    check('... as many at once as it may, and no more', MOST[0], viewstore.READS_AT_ONCE)
+    check_true('... so in less than one after another', took < 6 * LAG[0], f'(took {took:.2f} s)')
+    cold()
+    viewstore.plot_series_batch([{'key': 'BIN-L1', 'analysis': 'polcurve', 'step': f'{b}-c5'} for b in ('bol', '2h', '10h')])
+    check("one test's characterizations at once too", MOST[0], 3)
+    cold()
+    viewstore.fetch_index()
+    LAG[0] = 0.03
+    with _pool(5) as five:
+        got = list(five.map(lambda i: viewstore.plot_series_batch(
+            [{'key': f'BIN-L{i}', 'analysis': 'polcurve', 'step': f'{b}-c5'} for b in ('bol', '2h', '10h')] + [dict(OCV_ASK, key=f'BIN-L{i % 6 + 1}')]), range(1, 6)))
+    check('five requests at once: all answered, with no more than 8 reads out over the whole portal',
+          ([len(g['series']) for g in got], MOST[0] <= 8, MOST[0] > viewstore.READS_AT_ONCE), ([4] * 5, True, True))
+    LAG[0] = 0.0
+
+    # another chart type of the same tests: nothing is read again
+    for i in range(7, 12):
+        STORE[f'BIN-L{i}'], more = long_test(i, blocks=[f'{h}h' for h in range(10, 25)])
+        STORE.update(more)
+        LONG_INDEX['runs'].append(dict(LONG_INDEX['runs'][0], job_id=f'job-L{i}', sample_name=f'260602_LONG-{i}', bin_id=f'BIN-L{i}'))
+    asks = {a: [{'key': f'BIN-L{i}', 'analysis': a, 'step': f'{h}h-c5'} for i in range(7, 12) for h in range(10, 25)] for a in ('polcurve', 'eis')}
+    cold()
+    n = [(len(viewstore.plot_series_batch(asks[a])['series']), len(bins_read())) for a in ('polcurve', 'eis', 'polcurve')]
+    check('five tests of fifteen characterizations: read for their pol curves, not again for their spectra', n, [(75, 80)] * 3)
+
+    # opened in Recall, with its pictures
+    cold()
+    viewstore.fetch_detail('BIN-L1')
+    with _tf.TemporaryDirectory() as d:
+        for n_ in ('polcurve_c5_bol_S', 'fcdur_ocv_vs_time'):
+            viewstore.materialize_sidecars('BIN-L1', Path(d), plots=[LONG.format(1) + n_])
+    check('a test opened in Recall and its pictures drawn: its record and each of its bins read once', sorted(b for b in READ if b in STORE),
+          ['BIN-L1', 'BLK-1-10h', 'BLK-1-2h', 'BLK-1-bol'])
+
+    # what a download and the comparison take
+    cold()
+    with _tf.TemporaryDirectory() as d:
+        names = viewstore.materialize_sidecars('BIN-L1', Path(d), plots=[LONG.format(1) + 'polcurve_c5_bol_S', 'none such'])
+        check('one plot staged: its bin alone', (names, bins_read()), ([LONG.format(1) + 'polcurve_c5_bol_S'], ['BIN-L1', 'BLK-1-bol']))
+        check('all of them staged with none named', len(viewstore.materialize_sidecars('BIN-L1', Path(d))), 8)
+    cold()
+    with _tf.TemporaryDirectory() as d:
+        picks = [{'key': k, 'plot': LONG.format(i) + n} for n in ('fcdur_ocv_vs_time', 'polcurve_c5_2h_S') for i, k in ((1, 'BIN-L1'), (2, 'BIN-L2'))]
+        src = viewstore.materialize_for_compare(picks, Path(d))
+        check('a comparison stages what it draws, each record and bin read once',
+              ([(s['sample_name'], s['plot_type'], (Path(s['output_dir']) / '_plot_data' / s['filename'].replace('.png', '.json')).exists())
+                for s in src], sorted(b for b in READ if b in STORE)),
+              ([(f'260602_LONG-{i}', t, True) for t in ('fcdur_ocv_vs_time', 'polcurve') for i in (1, 2)],
+               ['BIN-L1', 'BIN-L2', 'BLK-1-2h', 'BLK-2-2h']))
+        cold()
+        unreadable.add('BLK-2-2h')
+        try:
+            viewstore.materialize_for_compare(picks, Path(d))
+            said = 'staged without it'
+        except Exception as e:                              # noqa: BLE001
+            said = str(e)
+        check('... and says so when one cannot be read, rather than leaving it out', 'timed out' in said, True)
+        unreadable.clear()
+    cold()
+    rows = viewstore.custom_plot_curves([
+        {'key': k, 'src': src, 'pick': {'axis': 0, 'lines': [0], 'lines_labels': ['L']}}
+        for k, src in (('BIN-L1', OCV_ASK), ('BIN-L2', {'analysis': 'polcurve', 'step': '10h-c5'}))])
+    check("the custom plot's workbook reads what it holds and no more", ([bool(r['parts']) for r in rows], bins_read()),
+          ([True, True], ['BIN-L1', 'BIN-L2', 'BLK-2-10h']))
+finally:
+    jsonbin._request = mock_request
+    unreadable.clear()
+    jsonbin._block_cache.clear()
+    LAG[0] = 0.0
+    reset()
+
 print("plot inventory")
 reset()
 plots = viewstore.run_plots('job-B')
@@ -854,6 +1169,60 @@ finally:
     INDEX['runs'] = _orig
     for b in ('BIN-X', 'BIN-S', 'BIN-P', 'BIN-Q', 'BIN-B'):
         DETAILS.pop(BIN_TO_JOB.pop(b))
+    reset()
+
+print("a long read holds up no other request")
+# A long test opened in Recall, downloaded, drawn or compared is a dozen slow
+# reads of the store; a curve asked for meanwhile is answered without waiting.
+import asyncio  # noqa: E402
+import os  # noqa: E402
+from concurrent.futures import Future  # noqa: E402
+
+_jobs = _tf.mkdtemp()
+os.environ.update(JOBS_DIR=_jobs, SIGNIN='off', MPLBACKEND='Agg')
+import httpx  # noqa: E402
+
+import app.main as portal  # noqa: E402
+
+
+class _NoRun:
+    """In place of the job executor: a comparison is staged, not drawn."""
+    def submit(self, *a, **k):
+        return Future()
+
+
+async def beside(method, url, **kw):
+    """(the long request's status, whether a short test's OCV was answered before it)."""
+    order = []
+    async with httpx.AsyncClient(transport=httpx.ASGITransport(app=portal.app), base_url='http://portal') as web:
+        async def ask(name, wait, m, u, **k):
+            await asyncio.sleep(wait)
+            r = await web.request(m, u, **k)
+            order.append(name)
+            return r.status_code
+        long, short = await asyncio.gather(
+            ask('long', 0, method, url, **kw),
+            ask('short', 0.02, 'POST', '/api/view/series', json={'selections': [dict(OCV_ASK, key='BIN-L6')]}))
+    return long, short, order
+
+
+jsonbin._request, portal.executor, _ex = slow_store, _NoRun(), portal.executor
+try:
+    for what, method, url, kw in (
+            ('its run opened in Recall', 'GET', '/api/view/runs/BIN-L1', {}),
+            ('its workbook', 'GET', '/api/view/export?key=BIN-L1', {}),
+            ('a plot of it drawn', 'POST', '/api/view/render', {'json': {'key': 'BIN-L1', 'plot': LONG.format(1) + 'polcurve_c5_2h_S'}}),
+            ('a comparison of its plots', 'POST', '/api/view/compare', {'json': {'from_chart': True, 'selections': [
+                {'key': 'BIN-L1', 'plot': LONG.format(1) + f'polcurve_c5_{b}_S'} for b in ('bol', '2h', '10h')]}})):
+        cold()
+        viewstore.fetch_index()
+        LAG[0] = 0.25
+        check(f'{what}: a curve asked for meanwhile comes first', asyncio.run(beside(method, url, **kw)), (200, 200, ['short', 'long']))
+        LAG[0] = 0.0
+finally:
+    jsonbin._request, portal.executor = mock_request, _ex
+    LAG[0] = 0.0
+    shutil.rmtree(_jobs, ignore_errors=True)
     reset()
 
 print(f"\n{_passed} passed, {_failed} failed")

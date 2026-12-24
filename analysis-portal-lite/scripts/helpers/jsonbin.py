@@ -45,7 +45,7 @@ import time
 from collections import OrderedDict
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Set, Tuple
+from typing import Any, Dict, Iterable, List, Optional, Set, Tuple
 
 try:
     import urllib.request as _ureq
@@ -287,12 +287,16 @@ def _delete_bin(bin_id: str) -> None:
 # a characterization bin that cannot be read never costs the record anything;
 # a merge of several records reads them whole, so the record written gets bins
 # of its own.
+#
+# Nor does drawing a plot need all of them: a chart reads the record's own bin
+# and, of these, those that hold a plot it draws (bins_holding, bin_plots). A
+# test's OCV is in none.
 
 BLOCKS_KEY = 'sidecar_blocks'
 BLOCK_KIND = 'sidecar_block'
 _BLOCK_HEADROOM = 4_000          # bytes of a part's body that are not its plot data
 _block_cache: "OrderedDict[str, Dict[str, Any]]" = OrderedDict()
-_BLOCK_CACHE_SIZE = 64
+_BLOCK_CACHE_SIZE = 448          # some 32 long tests' (viewstore.DETAIL_CACHE_SIZE): 60 MB at 130 KB each
 _block_cache_lock = threading.Lock()
 
 
@@ -470,8 +474,14 @@ def fetch_detail_bin(bin_id: str, strict: bool = True, hydrate: bool = True) -> 
     not read -- all a write of it needs, and all most readers do.
     """
     record = _read_bin(bin_id)
+    return with_blocks(record, bin_id, strict) if hydrate else record
+
+
+def with_blocks(record: Dict[str, Any], bin_id: str, strict: bool = True) -> Dict[str, Any]:
+    """A record read without its characterizations' plot data, with it back in
+    it: the rest of fetch_detail_bin."""
     refs = [r for r in record.get(BLOCKS_KEY) or [] if isinstance(r, dict) and r.get('bin')]
-    if not refs or not hydrate:
+    if not refs:
         return record
     record = dict(record)            # what was read is left as it was read
     sidecars = decode_sidecars(record)
@@ -494,6 +504,28 @@ def fetch_detail_bin(bin_id: str, strict: bool = True, hydrate: bool = True) -> 
     if missing:
         record['sidecars_missing'] = missing
     return record
+
+
+def _holders(record: Dict[str, Any]) -> Dict[str, str]:
+    """{plot: the characterization bin its plot data is read from}. A plot two
+    bins list was displaced in the first (_carried) and is read from the last."""
+    return {n: r['bin'] for r in record.get(BLOCKS_KEY) or [] if isinstance(r, dict) and r.get('bin')
+            for n in r.get('plots') or [] if isinstance(n, str)}
+
+
+def bins_holding(record: Dict[str, Any], plots: Iterable[str]) -> List[str]:
+    """The characterization bins that hold these plots of a record read
+    without them (fetch_detail_bin(hydrate=False)), each once."""
+    held = _holders(record)
+    return list(dict.fromkeys(held[n] for n in plots if n in held))
+
+
+def bin_plots(record: Dict[str, Any], bin_id: str) -> Dict[str, Any]:
+    """The plot data a record reads from one of its characterization bins, as
+    fetch_detail_bin would give it. Raises if the bin cannot be read."""
+    held, filed = _holders(record), _filed(record)
+    return {n: sc for n, sc in decode_sidecars(_fetch_block(bin_id)).items()
+            if n in filed and held.get(n) == bin_id}
 
 
 def update_detail_bin(bin_id: str, record: Dict[str, Any],

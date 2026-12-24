@@ -75,7 +75,8 @@ function load(page) {
     var _regByName = {}, REG = { analyses: {} }, CMP_TYPE = 'activation';
     var CMP_OPT = { ajoin: true, ahold: '' }, CMP_SEL = new Map(), CMP_SERIES = new Map(), CMP_HIDDEN = new Set();
     var SELECTED = [], RUNS = [], CMP_STATS = [], CMP_VIEW = null, RENDERS = 0, CMP_PICKING = false, CMP_PICKED = new Set();
-    var VF_COND = {};
+    var VF_COND = {}, CMP_FAILED = new Map();
+    function cmpUnitsFor(run) { return (run.Data || []).map(d => ({ step: d.step })); }
     function escapeHtml(s) { return String(s); }
     function conditionSummary(c) { return c && c.T_C ? c.T_C + ' °C' : ''; }
     function anaOf(a) { return a; }
@@ -113,7 +114,7 @@ function load(page) {
     const cmpRunFor = k => RUNS.find(r => r.key === k);
     ${actBlock(page)}
     ${lineSrc(page, 'const CMP_ACT_NO_MEAN =')}
-    ${['cmpActNote', 'cmpStatData', 'cmpAverage', 'cmpAverageKV', 'cmpInterp', 'cmpMonotonicOn', 'cmpStoredStep',
+    ${['cmpActNote', 'cmpStateOf', 'cmpWaitsFor', 'cmpStatData', 'cmpAverage', 'cmpAverageKV', 'cmpInterp', 'cmpMonotonicOn', 'cmpStoredStep',
        'cmpAsks', 'unitValues', 'shownValue', 'metricDir', 'sampleMetrics', 'chartPointToData', 'cmpFitNote',
        'trRunValues', 'cmpActJoinView', 'cmpActStartsNote', 'trendPoints', 'vfCondScope'].map(n => fnSrc(page, n)).join('\n')}
     ${lineSrc(page, 'const CMP_ACT_NO_HOLD =')}
@@ -552,10 +553,10 @@ const PAGE_MUTANTS = [
    "    return { label: (Math.round(g.runs.reduce((s, x) => s + x.v, 0) / g.runs.length * 100) / 100).toFixed(2),"],
   ['a group named by its lowest', "    return { label: (Math.round(g.runs.reduce((s, x) => s + x.v * x.h, 0) / h * 100) / 100).toFixed(2),",
    "    return { label: (Math.round(g.lo * 100) / 100).toFixed(2),"],
-  ['steps joined in text order', "  const before = s => s.localeCompare(step, undefined, { numeric: true }) < 0;", "  const before = s => s.localeCompare(step) < 0;"],
-  ['a step not on the chart after them all', "  const before = s => s.localeCompare(step, undefined, { numeric: true }) < 0;", "  const before = s => s !== step;"],
-  ['a step after itself', "  const before = s => s.localeCompare(step, undefined, { numeric: true }) < 0;",
-   "  const before = s => s.localeCompare(step, undefined, { numeric: true }) <= 0;"],
+  ['steps joined in text order', "  .filter(s => s.localeCompare(step, undefined, { numeric: true }) < 0);", "  .filter(s => s.localeCompare(step) < 0);"],
+  ['a step not on the chart after them all', "  .filter(s => s.localeCompare(step, undefined, { numeric: true }) < 0);", "  .filter(s => s !== step);"],
+  ['a step after itself', "  .filter(s => s.localeCompare(step, undefined, { numeric: true }) < 0);",
+   "  .filter(s => s.localeCompare(step, undefined, { numeric: true }) <= 0);"],
   ['the join box ignored', "  if (!CMP_OPT.ajoin) return 0;\n", ''],
   ['a mean\'s steps not joined', "  CMP_STATS.forEach(st => {\n    if (st.type === 'activation' && st.visible) (st.ids", "  [].forEach(st => {\n    if (st.type === 'activation' && st.visible) (st.ids"],
   ['another chart\'s means\' steps joined', "    if (st.type === 'activation' && st.visible) (st.ids || []).forEach(id => { const [k, s] = id.split('::'); if (k === key) out.add(s); });",

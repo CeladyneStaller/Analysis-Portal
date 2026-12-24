@@ -1,5 +1,5 @@
 /* A small fake page for the page's offline harnesses (test_page_help.js, test_page_build_form.js, test_page_build_filter.js,
-   test_page_details.js, test_page_grouping.js): elements made from markup, with the attributes, classes, data, text and
+   test_page_details.js, test_page_grouping.js, test_page_loading.js): elements made from markup, with the attributes, classes, data, text and
    selectors the page's code uses of them. Not a browser: nothing is laid out, and a click runs no onclick. */
 const plainText = s => s.replace(/&(amp|lt|gt|quot|#39);/g, (x, e) => ({ amp: '&', lt: '<', gt: '>', quot: '"', '#39': "'" })[e]);
 const VOID = new Set(['input', 'br', 'img', 'meta', 'link', 'hr']);
