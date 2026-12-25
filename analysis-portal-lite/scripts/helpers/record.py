@@ -1555,6 +1555,27 @@ def entry_build(record: Dict[str, Any]) -> Optional[Dict[str, Any]]:
     return dict(came, values=values) if values else None
 
 
+def entry_area(record: Dict[str, Any]) -> Optional[float]:
+    """The geometric area (cm²) an index entry carries: what the sample's latest
+    run that kept its settings was analysed with, else the one its stored
+    results repeat, when they agree on one; None when neither tells. The R&D
+    suite's objectives can count only cells of a size (December 24)."""
+    def of(value: Any) -> Optional[float]:
+        try:
+            x = float(value) if not isinstance(value, bool) else 0.0
+        except (TypeError, ValueError):
+            return None
+        return float(f'{x:.6g}') if 0 < x < 1e6 else None
+    for job in reversed(record_jobs(record)):
+        x = of((job.get('params') or {}).get('geo_area'))
+        if x is not None:
+            return x
+    rows = record.get('summary')
+    seen = {of(r.get('geo_area')) for r in (rows if isinstance(rows, list) else [rows])
+            if isinstance(r, dict) and 'geo_area' in r} - {None}
+    return seen.pop() if len(seen) == 1 else None
+
+
 def job_entry(record: Dict[str, Any]) -> Dict[str, Any]:
     """One run's entry in a record's `jobs`, from that run's own record.
 
@@ -1680,6 +1701,9 @@ def build_index_entry(detail_record: Dict[str, Any], bin_id: str) -> Dict[str, A
     build = entry_build(detail_record)
     if build:
         entry['build'] = build
+    area = entry_area(detail_record)
+    if area is not None:
+        entry['area'] = area
     return entry
 
 
@@ -2581,9 +2605,10 @@ def merge_index_entry(existing: Optional[Dict[str, Any]],
         merged['ocv_deaths'] = json.loads(json.dumps(incoming['ocv_deaths']))
     else:
         merged.pop('ocv_deaths', None)
-    # Likewise its build (sample_build).
-    if incoming.get('build'):
-        merged['build'] = json.loads(json.dumps(incoming['build']))
-    else:
-        merged.pop('build', None)
+    # Likewise its build (sample_build) and its area.
+    for key in ('build', 'area'):
+        if incoming.get(key):
+            merged[key] = json.loads(json.dumps(incoming[key]))
+        else:
+            merged.pop(key, None)
     return merged

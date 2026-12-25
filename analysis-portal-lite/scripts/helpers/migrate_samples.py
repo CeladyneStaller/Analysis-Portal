@@ -31,7 +31,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 from scripts.helpers import deaths, jsonbin                          # noqa: E402
 from scripts.helpers.record import (                                 # noqa: E402
-    decode_sidecars, entry_build, merge_detail_record, merge_index_entry, merged_entry_units,
+    decode_sidecars, entry_area, entry_build, merge_detail_record, merge_index_entry, merged_entry_units,
 )
 
 OK, BAD, INFO = "  ok  ", " FAIL ", "      "
@@ -157,6 +157,11 @@ for name, group in dupes.items():
         merged_entry['build'] = build
     else:
         merged_entry.pop('build', None)
+    area = entry_area(merged_detail)                             # and its geometric area
+    if area is not None:
+        merged_entry['area'] = area
+    else:
+        merged_entry.pop('area', None)
     filed = {n for plots in (merged_detail.get('metrics') or {}).values() for n in plots}
     all_sidecars = {n: sc for n, sc in all_sidecars.items() if n in filed}
     # The sample's dismissals of false OCV deaths, judged against its newest

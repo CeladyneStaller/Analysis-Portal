@@ -190,6 +190,25 @@
    "where": "At the top of a finished job.",
    "find": "zip results download"
   },
+  "an.counts.open": {
+   "label": "The objective it counts toward",
+   "does": "Opens that objective’s samples in the R&D suite’s Execution, in a new tab: every sample beside this one, and what the objective reads.",
+   "group": "Jobs",
+   "where": "Under a finished analysis, when an objective in the suite follows the portal.",
+   "find": "objective kpi counts execution suite score"
+  },
+  "an.counts.build": {
+   "label": "Add its build",
+   "does": "Opens the sample’s details in Recall. The objective asks how a cell was built, so one with no build stored doesn’t count yet: add it in Admin › Cell build, or give it on the form with the sample’s next analysis.",
+   "group": "Jobs",
+   "where": "Beside a sample that would count but for its cell build."
+  },
+  "an.counts.more": {
+   "label": "Other objectives",
+   "does": "Shows the other objectives that follow the portal, each with whether this sample counts and why, or folds them away.",
+   "group": "Jobs",
+   "where": "Under a finished analysis, with several objectives."
+  },
   "an.fab.go": {
    "label": "Compare Selected",
    "does": "Opens the comparison of the plots you’ve selected: all of a type on one plot, or split by their conditions.",
@@ -361,6 +380,11 @@
   {
    "text": "Open, download and select a job’s plots, and compare them by type or by conditions",
    "key": "an.fab.go"
+  },
+  {
+   "text": "See which objective in the R&D suite a sample counts toward, or why it doesn’t",
+   "since": "2026-12-24",
+   "key": "an.counts.open"
   }
  ],
  "scripts": {

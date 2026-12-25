@@ -38,7 +38,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 from scripts.helpers import deaths, dupdetect, jsonbin            # noqa: E402
 from scripts.helpers.record import (                              # noqa: E402
-    entry_build, merge_detail_record, merge_index_entry, merged_entry_units, parse_run_date,
+    entry_area, entry_build, merge_detail_record, merge_index_entry, merged_entry_units, parse_run_date,
 )
 
 OK, BAD, INFO = "  ok  ", " FAIL ", "      "
@@ -362,6 +362,11 @@ for g in groups:
         merged_entry['build'] = build
     else:
         merged_entry.pop('build', None)
+    area = entry_area(merged_detail)                             # and its geometric area
+    if area is not None:
+        merged_entry['area'] = area
+    else:
+        merged_entry.pop('area', None)
     # The sample's dismissals of false OCV deaths, judged against its newest
     # analysis, as the admin panel's merge judges them.
     deaths.judge_merged(merged_detail, merged_entry, survivor_bin)

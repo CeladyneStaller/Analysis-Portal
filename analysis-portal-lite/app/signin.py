@@ -41,6 +41,7 @@ Open without a sign-in:
 """
 
 import base64
+import contextvars
 import hashlib
 import hmac
 import html
@@ -65,6 +66,7 @@ RETRY_MS = 5 * 60 * 1000
 COOKIE_EXTRA_S = 7 * 24 * 60 * 60
 SESSION, EMBED, PROBE = "portal_session", "portal_embed", "portal_probe"
 SAFE = ("GET", "HEAD", "OPTIONS")
+WHO = contextvars.ContextVar("portal_who", default="")     # who a request is by, for what it does further in (objectives.py)
 OPEN = {("POST", "/api/signin"), ("POST", "/api/signout"), ("GET", "/api/signin/probe"), ("GET", "/api/signin/me")}
 NOT_SET_UP = "Sign-in isn’t set up on this portal."
 SIGNIN_PAGE = Path(__file__).parent / "templates" / "signin.html"
@@ -171,12 +173,12 @@ def frame_policy(frames):
 
 
 # ── asking the broker ────────────────────────────────────────────────────────────────────────────────────────────
-def broker_post(cfg, path, body):
+def broker_post(cfg, path, body, timeout=10):
     """(status, JSON body or None) of a POST to the broker with SIGNIN_TOKEN; status 0 when it can't be reached."""
     req = urllib.request.Request(cfg.url + path, data=json.dumps(body).encode("utf-8"), method="POST",
                                  headers={"Authorization": "Bearer " + cfg.token, "Content-Type": "application/json"})
     try:
-        with urllib.request.urlopen(req, timeout=10) as r:
+        with urllib.request.urlopen(req, timeout=timeout) as r:
             status, raw = r.status, r.read()
     except urllib.error.HTTPError as e:
         status, raw = e.code, e.read()
@@ -293,6 +295,7 @@ class SigninGate:
                 if ended:
                     extra.append((b"set-cookie", cookie(name, "", 0, name == EMBED).encode("latin-1")))
         scope["portal_session"] = sess
+        WHO.set(sess["e"] if sess else "")
         if (method, path) in OPEN:
             return await self.app(scope, receive, _adding(send, extra))
         if not cfg.ready:

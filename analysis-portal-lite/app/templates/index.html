@@ -2277,6 +2277,66 @@
     margin-bottom: 8px;
   }
 
+  /* what a finished analysis's sample counts toward in the R&D suite (December 24) */
+  .job-cnts { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; margin: 2px 0 12px; }
+  .job-cnt {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    width: 100%;
+    box-sizing: border-box;
+    padding: 9px 14px 10px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--surface);
+    font-size: 13.5px;
+    line-height: 1.5;
+  }
+  .job-cnt.y { border-color: color-mix(in srgb, var(--green) 35%, transparent); background: var(--green-bg); }
+  .job-cnt.w { border-color: color-mix(in srgb, var(--amber) 35%, transparent); background: var(--amber-bg); }
+  .job-cnt p { margin: 0; overflow-wrap: anywhere; }
+  .job-cnt .s { color: color-mix(in srgb, var(--text) 74%, transparent); font-size: 12.5px; }
+  .job-cnt a { color: var(--accent); text-decoration: underline; text-underline-offset: 2px; }
+  .job-cnt .ct { flex: 1; min-width: 0; }
+  .job-cnt .ci {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 20px;
+    height: 20px;
+    margin-top: 1px;
+    border-radius: 50%;
+    background: var(--surface-raised);
+    color: var(--text-dim);
+  }
+  .job-cnt .ci svg { width: 13px; height: 13px; }
+  .job-cnt.y .ci { background: var(--green); color: var(--surface); }
+  .job-cnt.w .ci { background: var(--amber); color: var(--surface); }
+  .job-cnt.wait { color: var(--text-dim); }
+  .job-cnt button, .job-cnts > button {
+    flex: none;
+    font-family: var(--font);
+    font-size: 12.5px;
+    font-weight: 500;
+    cursor: pointer;
+  }
+  .job-cnt button {
+    align-self: center;
+    padding: 5px 12px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--surface);
+    color: var(--text);
+  }
+  .job-cnt button:hover { border-color: var(--accent); color: var(--accent); }
+  .job-cnts > button { padding: 2px 0; border: 0; background: none; color: var(--accent); }
+  .job-cnts > button:hover { text-decoration: underline; }
+  @media (max-width: 560px) {
+    .job-cnt { flex-wrap: wrap; }
+    .job-cnt .ct { flex-basis: calc(100% - 30px); }
+    .job-cnt button { margin-left: 30px; }
+  }
+
   .bar-track {
     height: 2px;
     background: var(--surface-raised);
@@ -19643,7 +19703,7 @@ function getMyJobIds() {
         if (!r.ok) continue;
         const j = await r.json();
         renderJob(j.job_id, j);
-        if (j.status === 'running' || j.push_pending) {
+        if (j.status === 'running' || j.push_pending || j.counts_pending) {
           polling[j.job_id] = setInterval(() => poll(j.job_id), 2000);
         }
       } catch(e) { /* transient; keep the id and retry next load */ }
@@ -21926,6 +21986,7 @@ document.getElementById('go').addEventListener('click', async () => {
 // ── Polling ─────────────────────────────────────
 const _pollBusy = new Set();       // jobs whose last poll is still out
 const _pollShown = new Map();      // job id -> the answer its card was drawn from
+const _pollOver = new Set();       // jobs finished and stored, whose end has been dealt with
 async function poll(id) {
   // One poll out per job at a time, so answers are taken in order.
   if (_pollBusy.has(id)) return;
@@ -21963,8 +22024,14 @@ async function poll(id) {
     // polling goes on until that is over; once stored, the history the
     // View, Comparisons and Trends tabs share is out of date.
     if (d.status === 'failed' || (d.status === 'complete' && !d.push_pending)) {
-      clearInterval(polling[id]);
-      delete polling[id];
+      // What its sample counts toward in the R&D suite can still be on its way (counts_pending): it is polled on for that
+      // alone, for the line under it (countsHtml).
+      if (!d.counts_pending) {
+        clearInterval(polling[id]);
+        delete polling[id];
+      }
+      if (_pollOver.has(id)) return;
+      _pollOver.add(id);
       const stored = d.status === 'complete' && !!d.metrics_push && d.metrics_push.pushed;
       sbRunOver(id, stored);
       if (stored) viewIndexChanged();
@@ -21975,6 +22042,38 @@ async function poll(id) {
     }
   } catch(e) { console.error(e); }
   finally { _pollBusy.delete(id); }
+}
+
+// ── What it counts toward in the R&D suite ──────
+// The line under a finished analysis (December 24, 2026): the objectives that follow this portal its sample counts toward,
+// or why it doesn't, as the R&D broker said it once the sample was stored (app/objectives.py; the job's `counts`). With
+// several, what it counts toward shows, or the first reason when it is none, and the rest is behind a button.
+const countsOpen = new Set();      // jobs with all of them shown
+const CNT_ICON = d => `<span class="ci"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">${d}</svg></span>`;
+const CNT_LOOK = { in: ['y', '<path d="M5 12.5l4.5 4.5L19 7.5"/>'], blank: ['w', '<path d="M12 6v7M12 17.4v.2"/>'] };
+function countsHtml(id, d) {
+  if (d.status !== 'complete') return '';
+  const c = d.counts, rows = c && Array.isArray(c.says) ? c.says : [];
+  if (!rows.length) {
+    return d.counts_pending && d.counts_say ? `<div class="job-cnts"><div class="job-cnt wait" role="status">${CNT_ICON('<path d="M12 7v5l3 2"/><circle cx="12" cy="12" r="9"/>')}<p>Looking up what this sample counts toward…</p></div></div>` : '';
+  }
+  const counts = rows.filter(r => r.state === 'in'), first = counts.length ? counts : rows.slice(0, 1), rest = rows.length - first.length, open = countsOpen.has(id);
+  const line = r => {
+    const [cls, icon] = CNT_LOOK[r.state] || ['', '<path d="M7 12h10"/>'];
+    const to = r.id ? ` <a href="${escapeAttr(`${c.url}?objective=${encodeURIComponent(r.id)}&tab=samples`)}" target="_blank" rel="noopener" data-help="an.counts.open">${escapeHtml(r.objective || r.id)}</a>` : '';
+    const add = r.ask === 'build' ? `<button type="button" data-help="an.counts.build" data-sample="${escapeAttr(d.sample_name || '')}" onclick="openSample(this.dataset.sample)">Add its build</button>` : '';
+    return `<div class="job-cnt ${cls}">${CNT_ICON(icon)}<div class="ct"><p>${escapeHtml(r.lead)}${to}${escapeHtml(r.tail)}</p>${r.say ? `<p class="s">${escapeHtml(r.say)}</p>` : ''}</div>${add}</div>`;
+  };
+  const more = rest ? `<button type="button" data-help="an.counts.more" aria-expanded="${open}" onclick="countsToggle('${escapeAttr(id)}')">${open ? 'Show less' : `${rest} other objective${rest === 1 ? '' : 's'}`}</button>` : '';
+  return `<div class="job-cnts">${(open ? rows : first).map(line).join('')}${more}</div>`;
+}
+function countsToggle(id) {
+  if (!countsOpen.delete(id)) countsOpen.add(id);
+  const d = jobs.get(id);
+  if (!d) return;
+  renderJob(id, d);
+  const b = document.querySelector(`#j-${CSS.escape(id)} .job-cnts > button`);
+  if (b) b.focus();
 }
 
 // ── Render job ──────────────────────────────────
@@ -22114,6 +22213,7 @@ function renderJob(id, d) {
     <div class="job-body${isCollapsed ? ' collapsed' : ''}">
       ${active ? '<div class="bar-track"><div class="bar-fill"></div></div>' : ''}
       <div class="job-msg">${esc(d.message || '')}</div>
+      ${countsHtml(id, d)}
       ${dlAllHtml}${dlHtml}${errHtml}
     </div>
   `;
@@ -24778,6 +24878,18 @@ function sdInfoHtml(from, entry) {
 function sdRows(from) { return [...document.querySelectorAll(SD_FROM[from][0])].filter(row => row.querySelector('.sd-open')); }
 const sdRowKey = (from, row) => row.dataset[SD_FROM[from][1]];
 
+// A stored sample's details over Recall, by its name: Add its build under a finished analysis, and ?sample=NAME in the
+// address, which the R&D suite's Open in the portal uses. The list is read again when it hasn't the sample, stored since.
+async function openSample(name) {
+  const find = () => _viewRuns.filter(r => r.sample_name === name).sort((a, b) => (String(a.timestamp || '') < String(b.timestamp || '') ? 1 : -1))[0];
+  switchTab('view');
+  if (!_viewLoaded || !find()) await loadViewRuns(true, true);
+  const entry = find();
+  if (entry) { sdOpen('rc', runKey(entry)); return true; }
+  alert(_viewLoaded ? `${name} isn’t stored in the portal. It may have been renamed or deleted.` : 'The stored samples couldn’t be read. Try again in a minute.');
+  return false;
+}
+
 function sdOpen(from, key) {
   SD = { from, key, sig: '', down: null, wait: 0 };
   const veil = document.getElementById('sdVeil');
@@ -25732,6 +25844,17 @@ function admCbSaidOf(res) {
 
 // Yours, and claiming, show with a sign-in only.
 vfOwnSync();
+
+// ?sample=NAME: the page opens at that sample, in Recall with its details (openSample). The address goes back to plain, so
+// reading the page again opens as it always did.
+window.addEventListener('DOMContentLoaded', () => {
+  const at = new URLSearchParams(window.location.search), name = (at.get('sample') || '').trim();
+  if (!name) return;
+  at.delete('sample');
+  const left = at.toString();
+  try { window.history.replaceState(window.history.state, '', window.location.pathname + (left ? '?' + left : '') + window.location.hash); } catch (e) { /* as it is */ }
+  openSample(name);
+});
 </script>
 
 <!-- A sample's details, over Recall or Comparisons (sdOpen; December 2026) -->

@@ -37,7 +37,7 @@ from typing import Any, Callable, Dict, Iterable, List, Optional, Set, Tuple
 from scripts.helpers import deaths, dupdetect, jsonbin, registry, viewstore
 from scripts.helpers.record import (
     BUILD_KEYS, BUILD_LOADING, BUILD_SIDES, FORBIDDEN_NAME_CHARS, MAX_SETTING_TEXT, PRE_ELX_TYPES, STAND_OPTIONS,
-    build_edits, build_index_entry, clean_claims, entry_build, is_bare, person_email, record_analysts, record_jobs,
+    build_edits, build_index_entry, clean_claims, entry_area, entry_build, is_bare, person_email, record_analysts, record_jobs,
     sample_build, trim_build, union_build_edits,
     DURABILITY_SCRIPT, char_block, decode_sidecars, guesses_stand, input_file_keys,
     merge_detail_record, merge_index_entry, merged_entry_units,
@@ -783,6 +783,11 @@ def _plan_group(g: Dict[str, Any], by_key: Dict[str, Dict[str, Any]],
         merged_entry['build'] = build
     else:
         merged_entry.pop('build', None)
+    area = entry_area(merged_detail)
+    if area is not None:
+        merged_entry['area'] = area
+    else:
+        merged_entry.pop('area', None)
     # One sample's dismissals of false OCV deaths, from every record merged,
     # judged against the newest analysis's table, and the entry's deaths read
     # off the merged record.

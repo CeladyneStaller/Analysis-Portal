@@ -497,7 +497,7 @@ check('…and Admin lists every sample from it', sorted(x['sample_name'] for x i
 jsonbin.MAX_BODY_BYTES = jsonbin.index_bytes(now) + admin.INDEX_HEADROOM + 4
 CALLS.clear()
 try:
-    said = str(go(['B1'], {'membrane_lot': 'ML-7Q2X9'}, apply=True))
+    said = str(go(['B1'], {'membrane_lot': 'ML-7Q2X9-K4V8J3'}, apply=True))
 except ValueError as e:
     said = str(e)
 grown = int((re.search(r'The index would grow to ([\d,]+) B', said) or ['', '0'])[1].replace(',', ''))

@@ -86,10 +86,11 @@ Environment variables (all optional, but for the sign-in's: see Sign-in):
 | `JOB_TTL_HOURS`| `24`    | Hours before results are cleaned up  |
 | `USAGE_URL`    | (unset) | The R&D broker, for the page's usage counts and for checking PINs |
 | `USAGE_TOKEN`  | (unset) | The broker's `USAGE_POST_TOKEN`: adds the portal's counts, nothing else |
-| `SIGNIN_TOKEN` | (unset) | The broker's `SIGNIN_TOKEN`: asks it about PINs, nothing else |
+| `SIGNIN_TOKEN` | (unset) | The broker's `SIGNIN_TOKEN`: asks it about PINs, and tells it when samples change |
 | `SESSION_SECRET` | (unset) | Signs the sign-in cookie; this server only. Changing it signs everyone out |
 | `FRAME_ANCESTORS` | (unset) | Sites that may show the portal in a frame (your Confluence site), by origin, space- or comma-separated; unset, only the portal itself |
 | `SIGNIN`       | (unset) | `off`: no sign-in at all, as before December 3 (a test portal) |
+| `EXECUTION_URL` | (the live page) | The R&D suite's Execution page, which the line under a finished analysis opens |
 | `ADMIN_CODE`   | (unset) | The Admin code; unset, Admin is off |
 
 ## Sign-in
@@ -120,6 +121,26 @@ same `SIGNIN_TOKEN`, a new `SESSION_SECRET`, `FRAME_ANCESTORS` (your Confluence 
 Tests (offline): `python3 scripts/helpers/test_signin.py` (the cookie, the gate, the routes, the hourly check, the
 header, the counts' name) and `node scripts/helpers/test_page_signin.js` (the sign-in page and the portal page's
 hook, with their mutants). The R&D repo's `calm/test/live/e2e.js --portal` runs it all for real against the broker.
+
+## Objectives that follow the portal
+
+Since December 24, 2026 an objective in the R&D suite's Execution can follow this portal: each sample its people analyse in
+its quarter gives its values to the objective's KPIs. The broker works that out from the index this portal keeps; the
+portal tells it when the index has changed (`app/objectives.py`: `POST /portal/samples` with `SIGNIN_TOKEN`, after a push,
+a claim, or an admin's change) and shows what it answers under the finished analysis: which objective the sample counts toward, or why
+it doesn't. Nothing waits for the answer, and nothing is lost without one: the broker asks again by itself. With
+`SIGNIN=off` nothing is sent, so a test portal's samples never reach the suite.
+
+An index entry has carried the sample's geometric area (`area`, in cm²) since the same day: an objective can count only
+cells of a size. A sample stored before has none until it is analysed again or its build is edited in Admin.
+
+`/?sample=NAME` opens Recall at that sample, with its details: the suite's Open in the portal.
+
+Deploy the broker first (it answers 404 to this before its December 24 patch, and is then left alone for an hour). Nothing new
+to set: `SIGNIN_TOKEN` and `USAGE_URL` are the sign-in's.
+
+Tests (offline): `python3 scripts/helpers/test_objectives.py` (what is sent and when, the answers, the job, the area) and
+`node scripts/helpers/test_page_objectives.js` (the line, the polling, opening a sample by its name).
 
 ## Usage counts
 

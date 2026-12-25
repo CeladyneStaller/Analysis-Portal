@@ -15,6 +15,9 @@ Routes:
   GET  /api/view/runs/{key}/settings  → A stored sample's settings, to fill the Analysis form from
   POST /api/view/claims               → Claim samples stored before who analysed them was recorded
 
+When the stored samples change, the R&D broker is told (app/objectives.py, December 24), and what a sample just analysed
+counts toward in the suite comes back with its job (`counts`).
+
 Every route needs a sign-in (app/signin.py, December 3): the Hub's email and PIN, checked by the R&D broker.
 Without one the API answers 401 and a page shows the sign-in; app/signin.py has the four routes the sign-in
 page itself uses, and the settings.
@@ -39,6 +42,7 @@ from starlette.concurrency import run_in_threadpool
 
 from app import signin
 from app import helpwords
+from app import objectives
 
 # ═══════════════════════════════════════════════════════════════════
 # Config
@@ -297,6 +301,7 @@ def _on_job_done(job_id: str, future):
 
 def _push_metrics(job_id: str, push_args: dict):
     """Persist a finished job's metrics and record the outcome on the job."""
+    stored = False
     try:
         from scripts.helpers.jsonbin import push_job_metrics
         # push_job_metrics performs its own configuration check and returns
@@ -306,6 +311,7 @@ def _push_metrics(job_id: str, push_args: dict):
         # record the outcome.
         push_result = push_job_metrics(**push_args)
         if push_result.get('pushed'):
+            stored = True
             # The views' copy of the index is up to 30 s old; a read made
             # now must find this run's entry as just written. Dropped before
             # push_pending clears, which is when the page reads it.
@@ -341,9 +347,29 @@ def _push_metrics(job_id: str, push_args: dict):
                 }
         print(f"[metrics] job={job_id} unexpected error: {e}", flush=True)
     finally:
+        # What it counts toward in the R&D suite is asked for once it is stored, and the job goes on being polled for
+        # it (counts_pending, set with the push over, so no poll sees both done). Nothing else waits for the answer.
+        name = str(push_args.get('sample_name') or '')
+        asked = stored and bool(name) and objectives.on()
         with jobs_lock:
             if job_id in jobs:
+                if asked:
+                    jobs[job_id]["counts_pending"] = True
+                    jobs[job_id]["counts_say"] = objectives.expected()      # the page says it is looking it up
                 jobs[job_id]["push_pending"] = False
+        if asked and not objectives.tell([name], "stored", push_args.get('by') or "",
+                                         then=lambda says: _counted(job_id, name, says)):
+            _counted(job_id, name, None)
+
+
+def _counted(job_id: str, name: str, says):
+    """What the broker said the job's sample counts toward: kept on the job, for the line under it. None: no answer."""
+    rows = (says or {}).get(name)
+    with jobs_lock:
+        if job_id in jobs:
+            if rows:
+                jobs[job_id]["counts"] = {"says": rows, "url": objectives.execution_url()}
+            jobs[job_id]["counts_pending"] = False
 
 
 # ═══════════════════════════════════════════════════════════════════
@@ -569,6 +595,7 @@ def view_claims(payload: dict, request: Request):
     # detail caches are keyed by: the views read the store afresh.
     if out.get("claimed"):
         viewstore.clear_cache()
+        objectives.tell(objectives.names_in({"claimed": out["claimed"]}), "claimed", who[0])
     return out
 
 
@@ -902,6 +929,10 @@ def _admin_call(fn, *a, **kw):
             viewstore.clear_cache()
         except Exception as e:
             print(f"[admin] view caches not cleared: {e}", flush=True)
+        # The R&D suite's objectives read these samples too.
+        if isinstance(out, dict) and (out.get("applied") is True or out.get("rebuilt")):
+            objectives.tell(objectives.names_in(out), "removed" if getattr(fn, "__name__", "") == "delete_samples" else "corrected",
+                            signin.WHO.get())
     return out
 
 

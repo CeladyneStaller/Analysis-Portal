@@ -8,6 +8,10 @@ read New for 21 days), `quiet: yes` (listed, lighting nothing) and `admin: yes` 
 an Admin tag, lighting nothing), then a few sentences. A change to the words alone needs no note. The check
 (scripts/helpers/test_help.py) reads this file, and `--release` stamps it once a note is at the top.
 
+## 2026-12-24 · What a sample counts toward
+show: an.counts.open
+An objective in the R&D suite can now follow this portal: its KPIs read the samples its people analyse. Under each finished analysis a line says which objective the sample counts toward and what it changed, or why it doesn’t count: its cell was built another way than asked, it was tested in another quarter, someone left it out, or it has no cell build stored, with a button to see its details and add one. Click the objective for all its samples in Execution, in a new tab. The values go over by themselves within about a minute of the sample being stored, and so do claims and an admin’s corrections. From the suite, Open in the portal opens a sample here at its details.
+
 ## 2026-12-23 · Long durability tests draw quickly in Comparisons
 quiet: yes
 A long durability test’s curves now load about as fast as a short one’s. To draw a test’s OCV, Comparisons used to read every characterization stored with it, and to read the samples still loading again each time another was added; now it reads only what the chart draws, once. The custom plot’s list of curves is as quick, and opening a long test in Recall no longer holds up everyone else. In the legend, a curve on its way says “loading…”. One the store could not be read for says so, and is tried again automatically, up to three times (on the custom plot, choose x again to retry); it used to say “no plot data” until the page was reloaded. “No plot data” now means that none is stored. An exported image says which curves it does not draw, and why.
